@@ -63,6 +63,12 @@ npm run dev
 
 Open the printed URL (default http://localhost:5173). First run shows onboarding: name, PIN, salary, cycle start day, wallet starting balances.
 
+## Live preview
+
+**https://asantechpvt-eng.github.io/asaan-hisab/**
+
+Open it in any browser (phone or PC) to check the app — no install needed. Every push to `main` auto-deploys the latest build via GitHub Actions (`.github/workflows/deploy-pages.yml`, built with `VITE_BASE=/asaan-hisab/`). The preview is the same encrypted offline-first app: data stays in that browser's local storage only.
+
 ## Production build
 
 ```bash
