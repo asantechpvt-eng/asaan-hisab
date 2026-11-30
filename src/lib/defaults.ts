@@ -70,5 +70,6 @@ export function migrateData(raw: unknown): AppData {
     people: Array.isArray(d.people) ? d.people : [],
     bills: Array.isArray(d.bills) ? d.bills.map((b) => ({ ...b, payments: Array.isArray(b.payments) ? b.payments : [] })) : [],
     goals: Array.isArray(d.goals) ? d.goals : [],
+    lastBackupAt: typeof d.lastBackupAt === 'string' ? d.lastBackupAt : undefined,
   }
 }

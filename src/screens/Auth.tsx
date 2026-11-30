@@ -99,10 +99,28 @@ export function Onboarding({ onDone }: { onDone: (data: AppData, pin: string, sa
   )
 }
 
-export function LockScreen({ onUnlock }: { onUnlock: (pin: string) => Promise<boolean> }) {
+export function LockScreen({
+  onUnlock,
+  biometricAvailable = false,
+  onBiometricUnlock,
+}: {
+  onUnlock: (pin: string) => Promise<boolean>
+  biometricAvailable?: boolean
+  onBiometricUnlock?: () => Promise<boolean>
+}) {
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [bioBusy, setBioBusy] = useState(false)
+
+  async function tryBiometric() {
+    if (!onBiometricUnlock || bioBusy) return
+    setBioBusy(true)
+    setError('')
+    const ok = await onBiometricUnlock()
+    if (!ok) setError('Fingerprint unlock failed. Please use your PIN.')
+    setBioBusy(false)
+  }
 
   async function tryUnlock(value: string) {
     if (!isValidPin(value) || busy) return
@@ -137,6 +155,16 @@ export function LockScreen({ onUnlock }: { onUnlock: (pin: string) => Promise<bo
         ))}
       </div>
       {error ? <div className="mt-4 rounded-xl bg-red-500/20 px-4 py-2 text-sm font-semibold text-red-100">{error}</div> : null}
+      {biometricAvailable ? (
+        <button
+          type="button"
+          onClick={() => void tryBiometric()}
+          disabled={bioBusy || busy}
+          className="mt-6 rounded-full bg-white px-7 py-3.5 text-base font-bold text-[#007D51] shadow-lg transition active:scale-95 disabled:opacity-50"
+        >
+          {bioBusy ? 'Checking…' : 'Use Fingerprint / Face Unlock'}
+        </button>
+      ) : null}
       <div className="mt-8 grid grid-cols-3 gap-3">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k, idx) =>
           k === '' ? (

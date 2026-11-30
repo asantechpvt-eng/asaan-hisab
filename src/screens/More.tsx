@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
-import type { FeatureView, VaultRecord } from '../lib/types'
+import { useEffect, useRef, useState } from 'react'
+import type { BiometricConfig, FeatureView, VaultRecord } from '../lib/types'
 import { useStore } from '../lib/store'
 import { decryptData, isValidPin } from '../lib/crypto'
 import { saveVault } from '../lib/db'
+import { disableBiometric, enableBiometric, getBiometricConfig, isBiometricSupported } from '../lib/biometric'
 import { paisaToInput, parseRupees } from '../lib/format'
 import { uid } from '../lib/defaults'
 import { Card, Field, GhostButton, Modal, PrimaryButton, inputCls } from '../components/ui'
@@ -17,8 +18,10 @@ const FEATURE_MENU: { view: FeatureView; title: string; sub: string; icon: strin
   { view: 'insights', title: 'Smart Insights', sub: 'Forecasts and tips from your own data', icon: 'S' },
 ]
 
+const BACKUP_STALE_MS = 30 * 24 * 60 * 60 * 1000
+
 export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => void }) {
-  const { data, update, changePin, exportBackup, lock } = useStore()
+  const { data, update, changePin, verifyPin, exportBackup, lock } = useStore()
   const [name, setName] = useState(data.profileName)
   const [salary, setSalary] = useState(paisaToInput(data.salary))
   const [cycleDay, setCycleDay] = useState(String(data.cycleDay))
@@ -31,7 +34,24 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   const [error, setError] = useState('')
   const [importRecord, setImportRecord] = useState<VaultRecord | null>(null)
   const [importPin, setImportPin] = useState('')
+  const [bioSupported, setBioSupported] = useState<boolean | null>(null)
+  const [bioConfig, setBioConfig] = useState<BiometricConfig | undefined>(undefined)
+  const [bioModal, setBioModal] = useState<'enable' | 'disable' | null>(null)
+  const [bioPin, setBioPin] = useState('')
+  const [bioBusy, setBioBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      const [supported, config] = await Promise.all([isBiometricSupported(), getBiometricConfig()])
+      if (!cancelled) {
+        setBioSupported(supported)
+        setBioConfig(config)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   function flash(msg: string) {
     setError('')
@@ -55,10 +75,56 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   async function doChangePin() {
     if (!isValidPin(newPin)) return fail('New PIN must be 4 to 6 digits.')
     if (newPin !== newPin2) return fail('New PINs do not match.')
+    const hadBiometric = Boolean(bioConfig)
     await changePin(newPin)
     setNewPin('')
     setNewPin2('')
-    flash('PIN changed. Use the new PIN next time you open the app.')
+    if (hadBiometric) {
+      // The wrapped PIN belongs to the old PIN — fingerprint unlock must be set up again.
+      await disableBiometric()
+      setBioConfig(undefined)
+      flash('PIN changed. Fingerprint unlock was turned off — turn it on again with your new PIN.')
+    } else {
+      flash('PIN changed. Use the new PIN next time you open the app.')
+    }
+  }
+
+  async function confirmEnableBiometric() {
+    if (bioBusy) return
+    setBioBusy(true)
+    try {
+      if (!(await verifyPin(bioPin))) {
+        fail('Incorrect PIN. Fingerprint unlock was not turned on.')
+        return
+      }
+      await enableBiometric(bioPin, data.profileName)
+      setBioConfig(await getBiometricConfig())
+      setBioModal(null)
+      setBioPin('')
+      flash('Fingerprint / Face Unlock is on. Your PIN still works as a backup.')
+    } catch (e) {
+      fail(e instanceof Error && e.message ? e.message : 'Fingerprint setup failed. Please try again.')
+    } finally {
+      setBioBusy(false)
+    }
+  }
+
+  async function confirmDisableBiometric() {
+    if (bioBusy) return
+    setBioBusy(true)
+    try {
+      if (!(await verifyPin(bioPin))) {
+        fail('Incorrect PIN. Fingerprint unlock was not turned off.')
+        return
+      }
+      await disableBiometric()
+      setBioConfig(undefined)
+      setBioModal(null)
+      setBioPin('')
+      flash('Fingerprint / Face Unlock is off. Unlock with your PIN.')
+    } finally {
+      setBioBusy(false)
+    }
   }
 
   async function addCategory() {
@@ -101,6 +167,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
       a.download = `asaan-hisab-backup-${new Date().toISOString().slice(0, 10)}.json`
       a.click()
       URL.revokeObjectURL(url)
+      await update({ ...data, lastBackupAt: new Date().toISOString() })
       flash('Encrypted backup downloaded. Keep it safe — it can only be opened with your PIN.')
     } catch {
       fail('Backup export failed. Please try again.')
@@ -127,9 +194,17 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
       return fail('Incorrect PIN for this backup file. Import cancelled.')
     }
     await saveVault(importRecord)
+    // The imported vault has its own PIN — any wrapped fingerprint PIN is stale.
+    await disableBiometric()
     setImportRecord(null)
     lock()
   }
+
+  const lastBackupAt = data.lastBackupAt
+  const backupStale = !lastBackupAt || Date.now() - Date.parse(lastBackupAt) > BACKUP_STALE_MS
+  const lastBackupLabel = lastBackupAt
+    ? new Date(lastBackupAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    : 'Never'
 
   return (
     <div className="space-y-4">
@@ -190,6 +265,29 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
       </Card>
 
       <Card>
+        <h2 className="font-bold text-[#222222]">Fingerprint / Face Unlock</h2>
+        {bioSupported === null ? (
+          <p className="mt-1 text-sm text-gray-600">Checking this device…</p>
+        ) : !bioSupported ? (
+          <p className="mt-1 text-sm text-gray-600">Fingerprint unlock is not supported on this device or browser. Your PIN lock still protects your data.</p>
+        ) : bioConfig ? (
+          <div className="mt-2 space-y-3">
+            <p className="text-sm text-gray-600">
+              Fingerprint unlock is <span className="font-bold text-[#007D51]">on</span> for this device. It is a convenience lock — anyone whose fingerprint or face is registered on this device can open the app. Your PIN remains the main protection and always works as a backup.
+            </p>
+            <GhostButton danger onClick={() => { setBioPin(''); setBioModal('disable') }}>Turn Off Fingerprint Unlock</GhostButton>
+          </div>
+        ) : (
+          <div className="mt-2 space-y-3">
+            <p className="text-sm text-gray-600">
+              Unlock with your fingerprint or face instead of typing the PIN. It is a convenience lock for this device — anyone whose fingerprint or face is registered on this device can open the app. Your PIN remains the main protection and always works as a backup.
+            </p>
+            <PrimaryButton onClick={() => { setBioPin(''); setBioModal('enable') }}>Turn On Fingerprint Unlock</PrimaryButton>
+          </div>
+        )}
+      </Card>
+
+      <Card>
         <h2 className="font-bold text-[#222222]">Categories</h2>
         <div className="mt-3 space-y-2">
           {data.categories.map((c) => (
@@ -212,8 +310,14 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
       <Card>
         <h2 className="font-bold text-[#222222]">Backup</h2>
         <p className="mt-1 text-sm text-gray-600">Your backup file is encrypted with your PIN. Cloud backup will be added in a later update.</p>
+        <p className="mt-2 text-sm text-gray-700">Last backup: <span className="font-bold text-[#222222]">{lastBackupLabel}</span></p>
+        {backupStale ? (
+          <div className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+            No backup in the last 30 days. Back up now so your data stays safe if this device is lost or damaged.
+          </div>
+        ) : null}
         <div className="mt-3 space-y-2">
-          <GhostButton onClick={() => void doExport()}>Export Encrypted Backup</GhostButton>
+          <PrimaryButton onClick={() => void doExport()}>Back Up Now</PrimaryButton>
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void onImportFile(e.target.files?.[0])} />
           <GhostButton onClick={() => fileRef.current?.click()}>Import Backup</GhostButton>
         </div>
@@ -227,6 +331,25 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
         <a href="https://asanaipos.com" target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold text-[#007D51]">asanaipos.com</a>
         <div className="mt-3"><GhostButton onClick={lock}>Lock App Now</GhostButton></div>
       </Card>
+
+      {bioModal ? (
+        <Modal title={bioModal === 'enable' ? 'Turn On Fingerprint Unlock' : 'Turn Off Fingerprint Unlock'} onClose={() => setBioModal(null)}>
+          <div className="space-y-3">
+            <p className="text-sm text-gray-700">
+              {bioModal === 'enable'
+                ? 'Enter your PIN to confirm, then follow the fingerprint prompt on this device.'
+                : 'Enter your PIN to confirm turning fingerprint unlock off.'}
+            </p>
+            <Field label="Your PIN">
+              <input className={inputCls} type="password" inputMode="numeric" value={bioPin} onChange={(e) => setBioPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••" />
+            </Field>
+            <PrimaryButton onClick={() => void (bioModal === 'enable' ? confirmEnableBiometric() : confirmDisableBiometric())} disabled={bioBusy || bioPin.length < 4}>
+              {bioBusy ? 'Please wait…' : bioModal === 'enable' ? 'Verify PIN & Set Up' : 'Verify PIN & Turn Off'}
+            </PrimaryButton>
+            <GhostButton onClick={() => setBioModal(null)}>Cancel</GhostButton>
+          </div>
+        </Modal>
+      ) : null}
 
       {renameId ? (
         <Modal title="Rename Category" onClose={() => setRenameId(null)}>

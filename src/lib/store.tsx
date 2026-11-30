@@ -8,6 +8,8 @@ interface StoreState {
   /** Persist a mutated copy of the data (re-encrypts the whole vault). */
   update: (next: AppData) => Promise<void>
   changePin: (newPin: string) => Promise<void>
+  /** True when the given PIN decrypts the current vault (used before sensitive settings changes). */
+  verifyPin: (pin: string) => Promise<boolean>
   exportBackup: () => Promise<VaultRecord>
   lock: () => void
 }
@@ -47,6 +49,18 @@ export function StoreProvider({ initialData, pin, salt, onLock, children }: Prop
     await saveVault(record)
   }, [data])
 
+  const verifyPin = useCallback(async (pin: string) => {
+    if (pin === pinRef.current) return true
+    try {
+      const record = await loadVault()
+      if (!record) return false
+      await decryptData(record, pin)
+      return true
+    } catch {
+      return false
+    }
+  }, [])
+
   const exportBackup = useCallback(async () => {
     const record = await loadVault()
     if (!record) throw new Error('No backup data found.')
@@ -54,8 +68,8 @@ export function StoreProvider({ initialData, pin, salt, onLock, children }: Prop
   }, [])
 
   const value = useMemo<StoreState>(
-    () => ({ data, update, changePin, exportBackup, lock: onLock }),
-    [data, update, changePin, exportBackup, onLock],
+    () => ({ data, update, changePin, verifyPin, exportBackup, lock: onLock }),
+    [data, update, changePin, verifyPin, exportBackup, onLock],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

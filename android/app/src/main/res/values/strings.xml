@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Asaan Hisab</string>
+    <string name="title_activity_main">Asaan Hisab</string>
+    <string name="package_name">com.asanai.asaanhisab</string>
+    <string name="custom_url_scheme">com.asanai.asaanhisab</string>
+</resources>

@@ -108,6 +108,32 @@ export interface AppData {
   people: Person[]
   bills: Bill[]
   goals: Goal[]
+  /** ISO timestamp of the last successful backup export (undefined = never) */
+  lastBackupAt?: string
+}
+
+/**
+ * Fingerprint / Face unlock config, stored OUTSIDE the encrypted vault
+ * (it must be readable while the app is locked). Holds a wrapped copy of
+ * the PIN only — never the PIN itself.
+ */
+export interface BiometricConfig {
+  /**
+   * 'prf' = PIN wrapped with a key derived from the WebAuthn PRF extension
+   * output (cryptographically bound to the authenticator).
+   * 'device' = PIN wrapped with a random device key kept in IndexedDB;
+   * a successful user-verification assertion gates unwrapping. This is a
+   * convenience lock only — the PIN remains the root of security.
+   */
+  mode: 'prf' | 'device'
+  /** base64 credential id */
+  credentialId: string
+  /** base64 PRF salt (prf mode only) */
+  prfSalt?: string
+  wrappedPin: { iv: string; ciphertext: string }
+  /** device mode only: non-extractable AES-GCM key stored in IndexedDB */
+  deviceKey?: CryptoKey
+  createdAt: number
 }
 
 /** Full-screen feature views opened from Home / More (bottom nav stays 5 tabs + Add). */

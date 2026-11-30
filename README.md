@@ -28,9 +28,20 @@ Asaan Hisab helps you plan a full salary month: set your salary and cycle start 
 - **Smart Insights** — rule-based insights computed on-device from your own data (no AI API, nothing leaves the phone): month-end forecast at current pace, fastest-growing category vs last month, categories at risk of exceeding their limit, unusually large single expenses (3× category average), saving suggestions ("cutting Food by 10% saves Rs X"), bills-due summary, khata pending summary. Every insight shows the exact numbers behind it.
 - **Home upgrades** — quick actions (Khata / Bills / Goals / Reports), bills-due strip, khata summary card, top-goal progress, top insight card.
 
+### v1.2.0 — Fingerprint unlock, Android APK, backup health
+- **Fingerprint / Face Unlock** (More → Fingerprint / Face Unlock) — WebAuthn platform authenticator with user verification required. Enabling asks for the PIN once, registers the device credential, and stores only a *wrapped* (encrypted) copy of the PIN. The lock screen then offers "Use Fingerprint / Face Unlock" with the PIN pad always available as fallback. Turning it off also requires the PIN. Changing the PIN or importing a backup automatically turns fingerprint unlock off (the wrapped copy belongs to the old PIN/vault). Browsers/devices without a platform authenticator simply hide the option.
+- **Backup health** — the Backup card shows the last backup date and warns when no backup has been exported in 30+ days. "Back Up Now" exports the same PIN-encrypted backup file. Still no cloud code.
+- **Android app** — Capacitor Android project (`android/`, appId `com.asanai.asaanhisab`, app name "Asaan Hisab", launcher icons generated from the PWA icon with brand-green `#007D51` adaptive background) plus a GitHub Actions workflow that builds a debug APK on every push to `main`.
+
+#### Fingerprint unlock — honest security note
+Fingerprint unlock is a **convenience lock, not a replacement for the PIN**. The PIN remains the root of security: the vault key is always derived from the PIN (PBKDF2 → AES-256-GCM).
+- On browsers that support the WebAuthn **PRF extension**, the wrapped PIN is encrypted with a key derived (HKDF) from the PRF output, which only the registered authenticator can produce after fingerprint/face verification — the wrapped copy is cryptographically bound to that authenticator.
+- On browsers **without PRF**, the wrapped PIN is encrypted with a random device key stored in IndexedDB, and a successful fingerprint/face check gates unwrapping. Anyone whose fingerprint or face is registered on the device can open the app, and this mode adds no cryptographic strength beyond that biometric check. The app says this plainly on the settings card.
+- The PIN itself is never stored — only the wrapped copy. If the PIN is forgotten, fingerprint unlock cannot recover the data either.
+
 ## Tech stack
 
-Vite + React + TypeScript + Tailwind CSS v4, `idb` for IndexedDB, `vite-plugin-pwa` for the manifest + service worker. Capacitor config is ready for a future Android APK (`com.asanai.asaanhisab`).
+Vite + React + TypeScript + Tailwind CSS v4, `idb` for IndexedDB, `vite-plugin-pwa` for the manifest + service worker, Capacitor 9 for the Android app (`com.asanai.asaanhisab`).
 
 ## Run locally
 
@@ -56,21 +67,49 @@ Output goes to `dist/`. Deploy `dist/` to any static host over HTTPS.
 2. Use **Add to Home Screen / Install app**.
 3. The app then opens full-screen and works offline.
 
-## Future Android APK (Capacitor)
+## Android APK
 
-Capacitor is configured (`capacitor.config.ts`, appId `com.asanai.asaanhisab`, webDir `dist`). When ready:
+The Android project lives in `android/` (Capacitor, appId `com.asanai.asaanhisab`, app name "Asaan Hisab", `versionName 1.2.0`).
+
+### Download the APK from GitHub Actions (easiest)
+
+Every push to `main` runs the **Build Android APK** workflow (`.github/workflows/build-apk.yml`), which builds a debug APK and uploads it as an artifact:
+
+1. Open the repository on GitHub → **Actions** tab.
+2. Open the latest **Build Android APK** run (green tick = success).
+3. Scroll to **Artifacts** and download **AsaanHisab-debug.apk** (a zip containing `app-debug.apk`).
+4. Copy the APK to the phone and install it (allow "install from unknown sources" if Android asks).
+
+You can also start a build manually: Actions → Build Android APK → **Run workflow**.
+
+### Build a release APK later on a Windows PC
+
+A signed release build (for sharing widely or Play Store) is done locally:
+
+1. Install **Android Studio** (includes JDK 17 + Android SDK) and **Node.js 22**.
+2. Clone this repo, then in the project folder:
+   ```bash
+   npm ci
+   npm run build
+   npx cap sync android
+   ```
+3. Open the `android/` folder in Android Studio and let Gradle sync.
+4. **Build → Generate Signed App Bundle / APK → APK**, create a keystore when asked (keep the keystore file and its passwords safe — losing them means you cannot update the app later), choose the `release` build type, and finish.
+5. The signed APK appears in `android/app/build/outputs/apk/release/`.
+
+### Rebuild after web changes (any machine with JDK 17 + Android SDK)
 
 ```bash
 npm run build
-npx cap add android
-npx cap sync
-npx cap open android   # build the APK/AAB in Android Studio
+npx cap sync android
+cd android && ./gradlew assembleDebug   # debug APK in app/build/outputs/apk/debug/
 ```
 
 ## Data & privacy notes
 
-- No server, no login, no analytics, no paid APIs in Phase 1.
+- No server, no login, no analytics, no paid APIs.
 - Receipt photos are stored as blobs in IndexedDB on the device (separate store from the encrypted vault).
+- Fingerprint unlock stores only a wrapped copy of the PIN (see the honest security note above) — the PIN itself is never stored anywhere.
 - If the PIN is forgotten, encrypted data cannot be recovered — export a backup regularly.
 
 ## Project structure
@@ -79,6 +118,7 @@ npx cap open android   # build the APK/AAB in Android Studio
 src/
   lib/         types, crypto (PBKDF2 + AES-GCM), IndexedDB, pace logic, formatting, store,
                features (khata / bills / goals / reports maths), insights (rule-based Smart Insights),
+               biometric (WebAuthn fingerprint unlock, PRF + device-key fallback),
                data migration (v1 -> v2, lossless)
   components/  shared UI (cards, pace ring, modal, transaction row), charts (SVG donut / trend / heatmap / rings)
   screens/     Auth (onboarding + lock), Home, AddTransaction, Activity, Budgets, Wallets, More,

@@ -2,13 +2,13 @@ import type { AppData, VaultRecord } from './types'
 
 const PBKDF2_ITERATIONS = 150_000
 
-function toBase64(bytes: Uint8Array): string {
+export function toBase64(bytes: Uint8Array): string {
   let binary = ''
   bytes.forEach((b) => { binary += String.fromCharCode(b) })
   return btoa(binary)
 }
 
-function fromBase64(value: string): Uint8Array {
+export function fromBase64(value: string): Uint8Array {
   const binary = atob(value)
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)

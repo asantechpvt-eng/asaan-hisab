@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { AppData, FeatureView } from './lib/types'
 import { decryptData } from './lib/crypto'
 import { loadVault } from './lib/db'
+import { disableBiometric, getBiometricConfig, unlockWithBiometric } from './lib/biometric'
 import { migrateData } from './lib/defaults'
 import { billsNeedingAttention } from './lib/features'
 import { formatPKR } from './lib/format'
@@ -67,10 +68,20 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [view, setView] = useState<FeatureView | null>(null)
   const [showAdd, setShowAdd] = useState(false)
+  const [bioAvailable, setBioAvailable] = useState(false)
 
   useEffect(() => {
     void loadVault().then((record) => setPhase(record ? 'locked' : 'onboarding'))
   }, [])
+
+  useEffect(() => {
+    if (phase !== 'locked') return
+    let cancelled = false
+    void getBiometricConfig().then((config) => {
+      if (!cancelled) setBioAvailable(Boolean(config))
+    })
+    return () => { cancelled = true }
+  }, [phase])
 
   useEffect(() => {
     if (phase === 'ready' && session) notifyDueBills(session.data)
@@ -87,6 +98,21 @@ export default function App() {
       setSession({ data, pin, salt: record.salt })
       setPhase('ready')
       return true
+    } catch {
+      return false
+    }
+  }
+
+  async function biometricUnlock(): Promise<boolean> {
+    try {
+      const pin = await unlockWithBiometric()
+      const ok = await unlock(pin)
+      if (!ok) {
+        // Wrapped PIN no longer opens the vault (e.g. PIN changed elsewhere) — drop the stale config.
+        await disableBiometric()
+        setBioAvailable(false)
+      }
+      return ok
     } catch {
       return false
     }
@@ -124,7 +150,7 @@ export default function App() {
   }
 
   if (phase === 'locked' || !session) {
-    return <LockScreen onUnlock={unlock} />
+    return <LockScreen onUnlock={unlock} biometricAvailable={bioAvailable} onBiometricUnlock={biometricUnlock} />
   }
 
   return (
