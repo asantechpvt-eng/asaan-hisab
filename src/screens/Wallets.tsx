@@ -4,7 +4,8 @@ import { useStore } from '../lib/store'
 import { totalBalance, walletBalance } from '../lib/pace'
 import { formatPKR, parseRupees, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Card, Field, GhostButton, Modal, PrimaryButton, inputCls } from '../components/ui'
+import { Card, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, PrimaryButton, SectionHeader, inputCls } from '../components/ui'
+import { walletIcon, Icon } from '../components/icons'
 
 const KIND_LABEL: Record<Wallet['kind'], string> = {
   cash: 'Cash',
@@ -12,6 +13,14 @@ const KIND_LABEL: Record<Wallet['kind'], string> = {
   easypaisa: 'Easypaisa',
   jazzcash: 'JazzCash',
   custom: 'Custom wallet',
+}
+
+const KIND_COLOR: Record<Wallet['kind'], string> = {
+  cash: '#007D51',
+  bank: '#130B59',
+  easypaisa: '#059669',
+  jazzcash: '#e11d48',
+  custom: '#7c3aed',
 }
 
 export function WalletsScreen() {
@@ -61,27 +70,42 @@ export function WalletsScreen() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold text-[#130B59]">Wallets</h1>
-      <div className="rounded-3xl bg-gradient-to-br from-[#130B59] to-[#007D51] p-5 text-white shadow-md">
-        <div className="text-xs font-semibold uppercase tracking-wide text-white/70">Total Balance</div>
-        <div className="mt-1 text-3xl font-extrabold">{formatPKR(total)}</div>
-      </div>
+    <div className="space-y-5">
+      <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">Wallets</h1>
 
-      <div className="space-y-3">
-        {data.wallets.map((w) => (
-          <Card key={w.id} className="flex items-center justify-between">
-            <div>
-              <div className="font-bold text-[#222222]">{w.name}</div>
-              <div className="text-xs text-gray-500">{KIND_LABEL[w.kind]}</div>
-            </div>
-            <div className="text-lg font-extrabold text-[#130B59]">{formatPKR(walletBalance(data, w.id))}</div>
-          </Card>
-        ))}
+      <HeroCard>
+        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Total Balance</div>
+        <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(total)}</div>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <HeroPill label="Wallets" value={`${data.wallets.length} active`} icon="wallet" />
+          <HeroPill label="Largest" value={formatPKR(Math.max(0, ...data.wallets.map((w) => walletBalance(data, w.id))))} icon="piggy" />
+        </div>
+      </HeroCard>
+
+      <div>
+        <SectionHeader title="My Wallets" />
+        <div className="mt-3 space-y-3">
+          {data.wallets.map((w) => (
+            <Card key={w.id} className="flex items-center gap-3.5 !p-4">
+              <IconTile icon={walletIcon(w.kind)} color={KIND_COLOR[w.kind]} size={50} iconSize={23} className="rounded-[16px]" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-extrabold text-[#222222]">{w.name}</div>
+                <div className="text-xs font-medium text-gray-400">{KIND_LABEL[w.kind]}</div>
+              </div>
+              <div className="shrink-0 text-lg font-extrabold tracking-tight text-[#130B59]">{formatPKR(walletBalance(data, w.id))}</div>
+            </Card>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <GhostButton onClick={() => { setError(''); setShowTransfer(true) }}>Transfer Money</GhostButton>
+        <button
+          type="button"
+          onClick={() => { setError(''); setShowTransfer(true) }}
+          className="flex items-center justify-center gap-2 rounded-full bg-[#130B59] px-4 py-3.5 text-base font-bold text-white shadow-[0_8px_20px_rgba(19,11,89,0.3)] transition active:scale-[0.99]"
+        >
+          <Icon name="swap" size={18} strokeWidth={2.2} /> Transfer
+        </button>
         <GhostButton onClick={() => { setError(''); setShowAdd(true) }}>Add Wallet</GhostButton>
       </div>
 
@@ -94,7 +118,7 @@ export function WalletsScreen() {
             <Field label="Starting balance (Rs)">
               <input className={inputCls} value={newBalance} onChange={(e) => setNewBalance(e.target.value)} inputMode="decimal" placeholder="0" />
             </Field>
-            {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+            {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
             <PrimaryButton onClick={() => void addWallet()}>Add Wallet</PrimaryButton>
           </div>
         </Modal>
@@ -120,7 +144,7 @@ export function WalletsScreen() {
             <Field label="Amount (Rs)">
               <input className={inputCls} value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} inputMode="decimal" placeholder="0" />
             </Field>
-            {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+            {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
             <PrimaryButton onClick={() => void doTransfer()}>Transfer</PrimaryButton>
           </div>
         </Modal>

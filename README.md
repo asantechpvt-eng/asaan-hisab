@@ -39,6 +39,17 @@ Fingerprint unlock is a **convenience lock, not a replacement for the PIN**. The
 - On browsers **without PRF**, the wrapped PIN is encrypted with a random device key stored in IndexedDB, and a successful fingerprint/face check gates unwrapping. Anyone whose fingerprint or face is registered on the device can open the app, and this mode adds no cryptographic strength beyond that biometric check. The app says this plainly on the settings card.
 - The PIN itself is never stored — only the wrapped copy. If the PIN is forgotten, fingerprint unlock cannot recover the data either.
 
+### v1.3.0 — Premium design rework
+
+Visual pass only — no feature, data, encryption, or flow changes. The UI now follows a premium fintech design language in the AsanAI brand colours (`#007D51` green, `#130B59` navy, `#222222` ink):
+
+- Deep emerald gradient hero cards (Total Balance, Budgets, Wallets, Khata, Goals) with translucent inner stat pills and an eye toggle to hide amounts on Home.
+- White content cards with thin borders, soft shadows, and generous spacing; bold headings with grey secondary text; pill badges and pill buttons.
+- Colourful rounded-square icon tiles (hand-drawn inline SVG glyphs — no emoji, no icon fonts, fully offline) for categories, wallets, quick actions, and menu rows.
+- Home recomposed: greeting + date → balance hero → tinted Income/Expenses/Savings mini-cards → 8-action Quick Actions grid → mint budget-alert strip → budget pace ring → expense-overview donut → recent transactions.
+- Bottom navigation with SVG icons and a large protruding circular "+" button; restyled onboarding and a glass PIN pad on the lock screen.
+- All charts remain hand-rolled SVG (donut, trend with gradient fill, heatmap, pace rings).
+
 ## Tech stack
 
 Vite + React + TypeScript + Tailwind CSS v4, `idb` for IndexedDB, `vite-plugin-pwa` for the manifest + service worker, Capacitor 9 for the Android app (`com.asanai.asaanhisab`).
@@ -69,7 +80,7 @@ Output goes to `dist/`. Deploy `dist/` to any static host over HTTPS.
 
 ## Android APK
 
-The Android project lives in `android/` (Capacitor, appId `com.asanai.asaanhisab`, app name "Asaan Hisab", `versionName 1.2.0`).
+The Android project lives in `android/` (Capacitor, appId `com.asanai.asaanhisab`, app name "Asaan Hisab", `versionName 1.3.0`).
 
 ### Download the APK from GitHub Actions (easiest)
 

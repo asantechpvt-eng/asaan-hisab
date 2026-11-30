@@ -4,18 +4,19 @@ import { useStore } from '../lib/store'
 import { decryptData, isValidPin } from '../lib/crypto'
 import { saveVault } from '../lib/db'
 import { disableBiometric, enableBiometric, getBiometricConfig, isBiometricSupported } from '../lib/biometric'
-import { paisaToInput, parseRupees } from '../lib/format'
+import { formatPKR, paisaToInput, parseRupees } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Card, Field, GhostButton, Modal, PrimaryButton, inputCls } from '../components/ui'
+import { Avatar, Card, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, PrimaryButton, SectionHeader, SmallButton, inputCls } from '../components/ui'
+import { categoryIcon, Icon, type IconName } from '../components/icons'
 
 const PALETTE = ['#007D51', '#130B59', '#e11d48', '#d97706', '#2563eb', '#7c3aed', '#0891b2', '#db2777', '#059669', '#6b7280']
 
-const FEATURE_MENU: { view: FeatureView; title: string; sub: string; icon: string }[] = [
-  { view: 'khata', title: 'Khata / Udhaar', sub: 'Track money given and received per person', icon: 'K' },
-  { view: 'bills', title: 'Bills & Reminders', sub: 'Monthly bills, due dates and payment history', icon: 'B' },
-  { view: 'goals', title: 'Savings Goals', sub: 'Save towards a target, step by step', icon: 'G' },
-  { view: 'reports', title: 'Reports', sub: 'Category charts, trends and month comparison', icon: 'R' },
-  { view: 'insights', title: 'Smart Insights', sub: 'Forecasts and tips from your own data', icon: 'S' },
+const FEATURE_MENU: { view: FeatureView; title: string; sub: string; icon: IconName; color: string }[] = [
+  { view: 'khata', title: 'Khata / Udhaar', sub: 'Track money given and received per person', icon: 'book', color: '#130B59' },
+  { view: 'bills', title: 'Bills & Reminders', sub: 'Monthly bills, due dates and payment history', icon: 'receipt', color: '#7c3aed' },
+  { view: 'goals', title: 'Savings Goals', sub: 'Save towards a target, step by step', icon: 'target', color: '#d97706' },
+  { view: 'reports', title: 'Reports', sub: 'Category charts, trends and month comparison', icon: 'chart', color: '#0891b2' },
+  { view: 'insights', title: 'Smart Insights', sub: 'Forecasts and tips from your own data', icon: 'spark', color: '#db2777' },
 ]
 
 const BACKUP_STALE_MS = 30 * 24 * 60 * 60 * 1000
@@ -207,29 +208,45 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
     : 'Never'
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold text-[#130B59]">More</h1>
-      {message ? <div className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">{message}</div> : null}
-      {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+    <div className="space-y-5">
+      <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">More</h1>
+      {message ? <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div> : null}
+      {error ? <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
 
+      {/* Profile header */}
+      <HeroCard navy>
+        <div className="flex items-center gap-3.5">
+          <Avatar name={data.profileName} size={56} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-xl font-extrabold tracking-tight">{data.profileName}</div>
+            <div className="text-sm text-white/70">Asaan Hisab member</div>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <HeroPill label="Monthly salary" value={formatPKR(data.salary)} icon="cash" />
+          <HeroPill label="Cycle starts" value={`Day ${data.cycleDay}`} icon="calendar" />
+        </div>
+      </HeroCard>
+
+      {/* Features menu */}
       <Card className="!p-2">
-        <div className="divide-y divide-gray-50">
+        <div className="divide-y divide-[#f0f4f1]">
           {FEATURE_MENU.map((item) => (
-            <button key={item.view} type="button" onClick={() => onNavigate(item.view)} className="flex w-full items-center gap-3 px-2 py-3 text-left">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#007D51] text-sm font-extrabold text-white">{item.icon}</span>
+            <button key={item.view} type="button" onClick={() => onNavigate(item.view)} className="flex w-full items-center gap-3.5 px-3 py-3.5 text-left transition active:opacity-70">
+              <IconTile icon={item.icon} color={item.color} pastel size={46} iconSize={21} />
               <span className="min-w-0 flex-1">
-                <span className="block font-bold text-[#222222]">{item.title}</span>
-                <span className="block truncate text-xs text-gray-500">{item.sub}</span>
+                <span className="block font-extrabold text-[#222222]">{item.title}</span>
+                <span className="block truncate text-xs text-gray-400">{item.sub}</span>
               </span>
-              <span className="text-lg text-gray-300">›</span>
+              <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
             </button>
           ))}
         </div>
       </Card>
 
       <Card>
-        <h2 className="font-bold text-[#222222]">Profile & Salary Cycle</h2>
-        <div className="mt-3 space-y-3">
+        <SectionHeader title="Profile & Salary Cycle" />
+        <div className="mt-4 space-y-3.5">
           <Field label="Your name">
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
@@ -250,8 +267,8 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
       </Card>
 
       <Card>
-        <h2 className="font-bold text-[#222222]">Change PIN</h2>
-        <div className="mt-3 space-y-3">
+        <SectionHeader title="Change PIN" />
+        <div className="mt-4 space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <Field label="New PIN (4-6 digits)">
               <input className={inputCls} type="password" inputMode="numeric" value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••" />
@@ -265,21 +282,24 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
       </Card>
 
       <Card>
-        <h2 className="font-bold text-[#222222]">Fingerprint / Face Unlock</h2>
+        <div className="flex items-center gap-3.5">
+          <IconTile icon="fingerprint" color="#007D51" pastel size={46} iconSize={21} />
+          <SectionHeader title="Fingerprint / Face Unlock" />
+        </div>
         {bioSupported === null ? (
-          <p className="mt-1 text-sm text-gray-600">Checking this device…</p>
+          <p className="mt-2 text-sm text-gray-600">Checking this device…</p>
         ) : !bioSupported ? (
-          <p className="mt-1 text-sm text-gray-600">Fingerprint unlock is not supported on this device or browser. Your PIN lock still protects your data.</p>
+          <p className="mt-2 text-sm leading-relaxed text-gray-600">Fingerprint unlock is not supported on this device or browser. Your PIN lock still protects your data.</p>
         ) : bioConfig ? (
-          <div className="mt-2 space-y-3">
-            <p className="text-sm text-gray-600">
+          <div className="mt-2 space-y-3.5">
+            <p className="text-sm leading-relaxed text-gray-600">
               Fingerprint unlock is <span className="font-bold text-[#007D51]">on</span> for this device. It is a convenience lock — anyone whose fingerprint or face is registered on this device can open the app. Your PIN remains the main protection and always works as a backup.
             </p>
             <GhostButton danger onClick={() => { setBioPin(''); setBioModal('disable') }}>Turn Off Fingerprint Unlock</GhostButton>
           </div>
         ) : (
-          <div className="mt-2 space-y-3">
-            <p className="text-sm text-gray-600">
+          <div className="mt-2 space-y-3.5">
+            <p className="text-sm leading-relaxed text-gray-600">
               Unlock with your fingerprint or face instead of typing the PIN. It is a convenience lock for this device — anyone whose fingerprint or face is registered on this device can open the app. Your PIN remains the main protection and always works as a backup.
             </p>
             <PrimaryButton onClick={() => { setBioPin(''); setBioModal('enable') }}>Turn On Fingerprint Unlock</PrimaryButton>
@@ -288,35 +308,39 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
       </Card>
 
       <Card>
-        <h2 className="font-bold text-[#222222]">Categories</h2>
-        <div className="mt-3 space-y-2">
+        <SectionHeader title="Categories" />
+        <div className="mt-4 space-y-2">
           {data.categories.map((c) => (
-            <div key={c.id} className="flex items-center gap-2 rounded-xl bg-gray-50 px-3 py-2">
-              <span className="inline-block h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
-              <span className="flex-1 truncate font-medium text-[#222222]">{c.name}</span>
-              <button type="button" onClick={() => { setRenameId(c.id); setRenameValue(c.name) }} className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-[#130B59] border border-gray-200">Rename</button>
+            <div key={c.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3 py-2.5">
+              <IconTile icon={categoryIcon(c.id, c.name)} color={c.color} pastel size={36} iconSize={17} />
+              <span className="flex-1 truncate font-semibold text-[#222222]">{c.name}</span>
+              <SmallButton onClick={() => { setRenameId(c.id); setRenameValue(c.name) }}>Rename</SmallButton>
               {c.custom ? (
-                <button type="button" onClick={() => void deleteCategory(c.id)} className="rounded-lg bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700 border border-red-100">Delete</button>
+                <SmallButton tone="danger" onClick={() => void deleteCategory(c.id)}>Delete</SmallButton>
               ) : null}
             </div>
           ))}
         </div>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3.5 flex gap-2">
           <input className={inputCls} value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="New category name" />
-          <button type="button" onClick={() => void addCategory()} className="shrink-0 rounded-xl bg-[#007D51] px-4 font-bold text-white">Add</button>
+          <button type="button" onClick={() => void addCategory()} className="shrink-0 rounded-full bg-[#007D51] px-5 font-extrabold text-white shadow-[0_6px_16px_rgba(0,125,81,0.35)] transition active:scale-95">Add</button>
         </div>
       </Card>
 
       <Card>
-        <h2 className="font-bold text-[#222222]">Backup</h2>
-        <p className="mt-1 text-sm text-gray-600">Your backup file is encrypted with your PIN. Cloud backup will be added in a later update.</p>
+        <div className="flex items-center gap-3.5">
+          <IconTile icon="shield" color="#130B59" pastel size={46} iconSize={21} />
+          <SectionHeader title="Backup" />
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-gray-600">Your backup file is encrypted with your PIN. Cloud backup will be added in a later update.</p>
         <p className="mt-2 text-sm text-gray-700">Last backup: <span className="font-bold text-[#222222]">{lastBackupLabel}</span></p>
         {backupStale ? (
-          <div className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+          <div className="mt-2.5 flex items-start gap-2.5 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-sm font-semibold text-amber-800">
+            <Icon name="alert" size={17} className="mt-0.5 shrink-0" />
             No backup in the last 30 days. Back up now so your data stays safe if this device is lost or damaged.
           </div>
         ) : null}
-        <div className="mt-3 space-y-2">
+        <div className="mt-3.5 space-y-2.5">
           <PrimaryButton onClick={() => void doExport()}>Back Up Now</PrimaryButton>
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void onImportFile(e.target.files?.[0])} />
           <GhostButton onClick={() => fileRef.current?.click()}>Import Backup</GhostButton>
@@ -324,17 +348,19 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
       </Card>
 
       <Card>
-        <h2 className="font-bold text-[#222222]">About</h2>
-        <p className="mt-1 text-sm text-gray-600">
+        <SectionHeader title="About" />
+        <p className="mt-2 text-sm leading-relaxed text-gray-600">
           Asaan Hisab by <span className="font-semibold">AsanAI POS</span> — fully AI-integrated advanced software. We build every type of software.
         </p>
-        <a href="https://asanaipos.com" target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold text-[#007D51]">asanaipos.com</a>
-        <div className="mt-3"><GhostButton onClick={lock}>Lock App Now</GhostButton></div>
+        <a href="https://asanaipos.com" target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 font-bold text-[#007D51]">
+          asanaipos.com <Icon name="chevronRight" size={14} strokeWidth={2.4} />
+        </a>
+        <div className="mt-3.5"><GhostButton onClick={lock}>Lock App Now</GhostButton></div>
       </Card>
 
       {bioModal ? (
         <Modal title={bioModal === 'enable' ? 'Turn On Fingerprint Unlock' : 'Turn Off Fingerprint Unlock'} onClose={() => setBioModal(null)}>
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <p className="text-sm text-gray-700">
               {bioModal === 'enable'
                 ? 'Enter your PIN to confirm, then follow the fingerprint prompt on this device.'
@@ -353,7 +379,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
 
       {renameId ? (
         <Modal title="Rename Category" onClose={() => setRenameId(null)}>
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <Field label="Category name">
               <input className={inputCls} value={renameValue} onChange={(e) => setRenameValue(e.target.value)} />
             </Field>
@@ -364,7 +390,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
 
       {importRecord ? (
         <Modal title="Import Backup" onClose={() => setImportRecord(null)}>
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <p className="text-sm text-gray-700">Enter the PIN of this backup file. Importing will replace all current data on this device.</p>
             <Field label="Backup PIN">
               <input className={inputCls} type="password" inputMode="numeric" value={importPin} onChange={(e) => setImportPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••" />

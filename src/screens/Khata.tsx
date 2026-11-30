@@ -4,7 +4,8 @@ import { useStore } from '../lib/store'
 import { khataEntries, khataTotals, personBalance } from '../lib/features'
 import { formatDateLabel, formatPKR, parseRupees, paisaToInput, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Card, Field, GhostButton, Modal, PrimaryButton, inputCls } from '../components/ui'
+import { Avatar, Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, SmallButton, inputCls } from '../components/ui'
+import { Icon } from '../components/icons'
 
 export function KhataScreen() {
   const { data, update } = useStore()
@@ -32,54 +33,52 @@ export function KhataScreen() {
     return <PersonDetail person={selected} onBack={() => setSelectedId(null)} />
   }
 
+  const net = totals.receivable - totals.payable
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-3xl bg-[#007D51] p-4 text-white shadow-sm">
-          <div className="text-xs font-semibold uppercase tracking-wide text-white/75">To Receive</div>
-          <div className="mt-1 text-2xl font-extrabold">{formatPKR(totals.receivable)}</div>
-          <div className="text-xs text-white/75">People owe you</div>
+    <div className="space-y-5">
+      <HeroCard>
+        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Khata Summary</div>
+        <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">
+          {net >= 0 ? '+' : '−'}{formatPKR(Math.abs(net))}
         </div>
-        <div className="rounded-3xl bg-[#130B59] p-4 text-white shadow-sm">
-          <div className="text-xs font-semibold uppercase tracking-wide text-white/75">To Pay</div>
-          <div className="mt-1 text-2xl font-extrabold">{formatPKR(totals.payable)}</div>
-          <div className="text-xs text-white/75">You owe people</div>
+        <div className="mt-1.5 text-xs font-medium text-white/75">{net >= 0 ? 'Net receivable — people owe you overall' : 'Net payable — you owe people overall'}</div>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <HeroPill label="To Receive" value={formatPKR(totals.receivable)} icon="arrowDown" />
+          <HeroPill label="To Pay" value={formatPKR(totals.payable)} icon="arrowUp" />
         </div>
-      </div>
+      </HeroCard>
 
       {data.people.length === 0 ? (
         <Card>
-          <p className="py-6 text-center text-sm text-gray-500">
-            No people in your khata yet. Add a person to track udhaar — money you gave or received.
-          </p>
+          <EmptyState icon="book" title="No people in your khata yet" body="Add a person to track udhaar — money you gave or received." />
         </Card>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {data.people.map((p) => {
             const balance = personBalance(data, p.id)
             return (
               <button key={p.id} type="button" onClick={() => setSelectedId(p.id)} className="block w-full text-left">
-                <Card className="flex items-center gap-3 !p-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#130B59] text-base font-extrabold text-white">
-                    {p.name.charAt(0).toUpperCase()}
-                  </div>
+                <Card className="flex items-center gap-3.5 !p-4">
+                  <Avatar name={p.name} size={50} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-bold text-[#222222]">{p.name}</div>
-                    <div className="text-xs text-gray-500">{p.phone ?? 'No phone saved'}</div>
+                    <div className="truncate font-extrabold text-[#222222]">{p.name}</div>
+                    <div className="text-xs font-medium text-gray-400">{p.phone ?? 'No phone saved'}</div>
                   </div>
                   {balance > 0 ? (
                     <div className="text-right">
                       <div className="font-extrabold text-[#007D51]">{formatPKR(balance)}</div>
-                      <div className="text-[11px] font-semibold text-gray-500">owes you</div>
+                      <div className="text-[11px] font-bold text-gray-400">owes you</div>
                     </div>
                   ) : balance < 0 ? (
                     <div className="text-right">
                       <div className="font-extrabold text-red-600">{formatPKR(-balance)}</div>
-                      <div className="text-[11px] font-semibold text-gray-500">you owe</div>
+                      <div className="text-[11px] font-bold text-gray-400">you owe</div>
                     </div>
                   ) : (
-                    <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-500">Settled</span>
+                    <Pill tone="green">Settled</Pill>
                   )}
+                  <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
                 </Card>
               </button>
             )
@@ -98,7 +97,7 @@ export function KhataScreen() {
             <Field label="Phone (optional)">
               <input className={inputCls} value={personPhone} onChange={(e) => setPersonPhone(e.target.value)} inputMode="tel" placeholder="e.g. 03xx-xxxxxxx" />
             </Field>
-            {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+            {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
             <PrimaryButton onClick={() => void addPerson()}>Add Person</PrimaryButton>
           </div>
         </Modal>
@@ -157,68 +156,67 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
   }
 
   return (
-    <div className="space-y-4">
-      <button type="button" onClick={onBack} className="text-sm font-bold text-[#007D51]">← All People</button>
+    <div className="space-y-5">
+      <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm font-extrabold text-[#007D51]">
+        <Icon name="back" size={16} strokeWidth={2.3} /> All People
+      </button>
 
-      <Card className="!p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#130B59] text-lg font-extrabold text-white">
-            {person.name.charAt(0).toUpperCase()}
-          </div>
+      <HeroCard navy>
+        <div className="flex items-center gap-3.5">
+          <Avatar name={person.name} size={54} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-lg font-extrabold text-[#222222]">{person.name}</div>
-            <div className="text-sm text-gray-500">{person.phone ?? 'No phone saved'}</div>
+            <div className="truncate text-lg font-extrabold tracking-tight">{person.name}</div>
+            <div className="text-sm text-white/70">{person.phone ?? 'No phone saved'}</div>
           </div>
-          <button type="button" onClick={() => { setName(person.name); setPhone(person.phone ?? ''); setError(''); setShowEditPerson(true) }} className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-bold text-[#130B59]">Edit</button>
+          <button type="button" onClick={() => { setName(person.name); setPhone(person.phone ?? ''); setError(''); setShowEditPerson(true) }} className="shrink-0 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm transition active:scale-95">Edit</button>
         </div>
-        <div className="mt-4 rounded-2xl bg-gray-50 p-3 text-center">
+        <div className="mt-4 rounded-2xl bg-white/12 px-4 py-3.5 text-center backdrop-blur-sm">
           {balance > 0 ? (
             <>
-              <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">{person.name} owes you</div>
-              <div className="text-2xl font-extrabold text-[#007D51]">{formatPKR(balance)}</div>
+              <div className="text-[11px] font-bold uppercase tracking-wide text-white/70">{person.name} owes you</div>
+              <div className="mt-0.5 text-[28px] font-extrabold leading-none">{formatPKR(balance)}</div>
             </>
           ) : balance < 0 ? (
             <>
-              <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">You owe {person.name}</div>
-              <div className="text-2xl font-extrabold text-red-600">{formatPKR(-balance)}</div>
+              <div className="text-[11px] font-bold uppercase tracking-wide text-white/70">You owe {person.name}</div>
+              <div className="mt-0.5 text-[28px] font-extrabold leading-none">{formatPKR(-balance)}</div>
             </>
           ) : (
-            <div className="py-1 font-bold text-gray-500">All settled — no pending balance</div>
+            <div className="py-1 font-bold text-white/85">All settled — no pending balance</div>
           )}
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setShowEntry(true)} className="rounded-xl bg-[#007D51] px-3 py-2.5 text-sm font-bold text-white">Add Entry</button>
-          <button type="button" onClick={() => setShowSettle(true)} disabled={balance === 0} className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-bold text-[#130B59] disabled:opacity-40">Settle Up</button>
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={() => setShowEntry(true)} className="rounded-full bg-white px-3 py-3 text-sm font-extrabold text-[#007D51] transition active:scale-[0.98]">Add Entry</button>
+          <button type="button" onClick={() => setShowSettle(true)} disabled={balance === 0} className="rounded-full bg-white/15 px-3 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition active:scale-[0.98] disabled:opacity-40">Settle Up</button>
         </div>
         {balance > 0 ? (
-          <button type="button" onClick={() => void copyReminder()} className="mt-2 w-full rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-800">
+          <button type="button" onClick={() => void copyReminder()} className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-white/15 px-3 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition active:scale-[0.98]">
+            <Icon name="copy" size={16} strokeWidth={2.1} />
             {copied ? 'Copied — paste it in WhatsApp' : 'Copy Reminder for WhatsApp'}
           </button>
         ) : null}
-      </Card>
+      </HeroCard>
 
-      <h2 className="px-1 font-bold text-[#222222]">Ledger</h2>
+      <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">Ledger</h2>
       {entries.length === 0 ? (
-        <Card><p className="py-5 text-center text-sm text-gray-500">No entries yet. Tap Add Entry when money is given or received.</p></Card>
+        <Card><EmptyState icon="book" title="No entries yet" body="Tap Add Entry when money is given or received." /></Card>
       ) : (
         <Card className="!p-2">
-          <div className="divide-y divide-gray-50 px-2">
+          <div className="divide-y divide-[#f0f4f1] px-3">
             {entries.map((tx) => {
               const wallet = data.wallets.find((w) => w.id === tx.walletId)
               const gave = tx.khataDirection !== 'received'
               return (
                 <div key={tx.id} className="flex items-center gap-3 py-3">
-                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-sm font-extrabold text-white ${gave ? 'bg-[#130B59]' : 'bg-[#007D51]'}`}>
-                    {gave ? 'G' : 'R'}
-                  </div>
+                  <IconTile icon={gave ? 'arrowUp' : 'arrowDown'} color={gave ? '#130B59' : '#007D51'} pastel size={44} iconSize={20} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold text-[#222222]">{gave ? 'I gave' : 'I received'}{tx.note ? ` — ${tx.note}` : ''}</div>
-                    <div className="truncate text-xs text-gray-500">{wallet?.name ?? ''} · {formatDateLabel(tx.date)}</div>
+                    <div className="truncate font-bold text-[#222222]">{gave ? 'I gave' : 'I received'}{tx.note ? ` — ${tx.note}` : ''}</div>
+                    <div className="truncate text-xs text-gray-400">{wallet?.name ?? ''} · {formatDateLabel(tx.date)}</div>
                   </div>
-                  <div className={`shrink-0 font-bold ${gave ? 'text-[#130B59]' : 'text-[#007D51]'}`}>{gave ? '−' : '+'}{formatPKR(tx.amount)}</div>
-                  <div className="flex shrink-0 flex-col gap-1">
-                    <button type="button" onClick={() => setEditing(tx)} className="rounded-lg bg-gray-100 px-2 py-1 text-[11px] font-bold text-[#130B59]">Edit</button>
-                    <button type="button" onClick={() => setConfirmDeleteEntry(tx)} className="rounded-lg bg-red-50 px-2 py-1 text-[11px] font-bold text-red-700">Delete</button>
+                  <div className={`shrink-0 font-extrabold ${gave ? 'text-[#130B59]' : 'text-[#007D51]'}`}>{gave ? '−' : '+'}{formatPKR(tx.amount)}</div>
+                  <div className="flex shrink-0 flex-col gap-1.5">
+                    <SmallButton onClick={() => setEditing(tx)}>Edit</SmallButton>
+                    <SmallButton tone="danger" onClick={() => setConfirmDeleteEntry(tx)}>Delete</SmallButton>
                   </div>
                 </div>
               )
@@ -242,7 +240,7 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
             <Field label="Phone (optional)">
               <input className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" />
             </Field>
-            {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+            {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
             <PrimaryButton onClick={() => void savePerson()}>Save</PrimaryButton>
           </div>
         </Modal>
@@ -317,25 +315,25 @@ function KhataEntryForm({ person, existing, onDone }: { person: Person; existing
   return (
     <Modal title={existing ? 'Edit Khata Entry' : `Khata Entry — ${person.name}`} onClose={onDone}>
       <div className="space-y-4">
-        <div className="grid grid-cols-2 rounded-2xl bg-gray-100 p-1">
+        <div className="grid grid-cols-2 rounded-full bg-[#eef3f0] p-1.5">
           {(['gave', 'received'] as const).map((d) => (
             <button
               key={d}
               type="button"
               onClick={() => setDirection(d)}
-              className={`rounded-xl py-2.5 font-bold transition ${direction === d ? 'bg-[#130B59] text-white' : 'text-gray-600'}`}
+              className={`rounded-full py-2.5 font-extrabold transition ${direction === d ? 'bg-[#130B59] text-white shadow' : 'text-gray-500'}`}
             >
               {d === 'gave' ? 'I Gave' : 'I Received'}
             </button>
           ))}
         </div>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs leading-relaxed text-gray-400">
           {direction === 'gave'
             ? `Money leaves your wallet and ${person.name} will owe you. This is not counted as an expense.`
             : `Money comes into your wallet from ${person.name}. This is not counted as income.`}
         </p>
         <Field label="Amount (Rs)">
-          <input className={`${inputCls} py-3 text-center text-2xl font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" autoFocus={!existing} />
+          <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" autoFocus={!existing} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Wallet">
@@ -352,7 +350,7 @@ function KhataEntryForm({ person, existing, onDone }: { person: Person; existing
         <Field label="Note (optional)">
           <input className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. For shop stock" />
         </Field>
-        {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+        {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
         <PrimaryButton onClick={() => void save()}>{existing ? 'Save Changes' : 'Save Entry'}</PrimaryButton>
         <GhostButton onClick={onDone}>Cancel</GhostButton>
       </div>
@@ -398,7 +396,7 @@ function SettleForm({ person, balance, onDone }: { person: Person; balance: numb
             : `You owe ${person.name} ${formatPKR(-balance)}. Record the amount you paid back.`}
         </p>
         <Field label="Amount settled (Rs)">
-          <input className={`${inputCls} py-3 text-center text-2xl font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
+          <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Wallet">
@@ -412,7 +410,7 @@ function SettleForm({ person, balance, onDone }: { person: Person; balance: numb
             <input className={inputCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
         </div>
-        {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+        {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
         <PrimaryButton onClick={() => void save()}>Record Settlement</PrimaryButton>
         <GhostButton onClick={onDone}>Cancel</GhostButton>
       </div>

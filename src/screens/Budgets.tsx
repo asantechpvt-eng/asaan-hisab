@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store'
 import { computePace, spentByCategory } from '../lib/pace'
 import { formatPKR, paisaToInput, parseRupees } from '../lib/format'
-import { Card, Field, PrimaryButton, ProgressBar, inputCls } from '../components/ui'
+import { Card, Field, HeroCard, HeroPill, IconTile, Pill, PrimaryButton, ProgressBar, SectionHeader, inputCls } from '../components/ui'
+import { categoryIcon } from '../components/icons'
 
 export function BudgetsScreen() {
   const { data, update } = useStore()
@@ -33,53 +34,75 @@ export function BudgetsScreen() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold text-[#130B59]">Budgets</h1>
+    <div className="space-y-5">
+      <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">Budgets</h1>
+
+      <HeroCard>
+        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Monthly Budget</div>
+        <div className="mt-1.5 text-[32px] font-extrabold leading-none tracking-tight">{formatPKR(pace.budget)}</div>
+        <div className="mt-4">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/25">
+            <div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, pace.spentPct))}%` }} />
+          </div>
+          <div className="mt-2 flex justify-between text-xs font-semibold text-white/85">
+            <span>{Math.round(pace.spentPct)}% used</span>
+            <span>{formatPKR(Math.max(0, pace.remaining))} left · {pace.cycle.remainingDays} days</span>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <HeroPill label="Spent" value={formatPKR(pace.spent)} icon="arrowUp" />
+          <HeroPill label="Safe per day" value={formatPKR(Math.max(0, pace.dailyAllowance))} icon="piggy" />
+        </div>
+      </HeroCard>
+
       <Card>
         <Field label="Overall monthly budget (Rs)">
           <input className={inputCls} value={overall} onChange={(e) => setOverall(e.target.value)} inputMode="decimal" />
         </Field>
-        <p className="mt-2 text-xs text-gray-500">Salary-based plan. Spent this cycle: {formatPKR(pace.spent)} of {formatPKR(pace.budget)} ({Math.round(pace.spentPct)}%).</p>
-        <div className="mt-2"><ProgressBar pct={pace.spentPct} /></div>
+        <p className="mt-2 text-xs text-gray-400">Salary-based plan for the whole cycle.</p>
       </Card>
 
-      <Card>
-        <h2 className="font-bold text-[#222222]">Category Limits (per cycle)</h2>
-        <p className="mt-1 text-xs text-gray-500">Leave blank for no limit. Amber at 80%, red at 100% or more.</p>
-        <div className="mt-3 space-y-4">
-          {data.categories.map((c) => {
-            const limit = data.budgets[c.id] ?? 0
-            const spent = byCategory[c.id] ?? 0
-            const pct = limit > 0 ? (spent / limit) * 100 : 0
-            return (
-              <div key={c.id}>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 font-semibold text-[#222222]">
-                    <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: c.color }} />
-                    {c.name}
-                  </span>
-                  <span className={`text-sm font-bold ${pct >= 100 ? 'text-red-600' : pct >= 80 ? 'text-amber-600' : 'text-gray-600'}`}>
-                    {limit > 0 ? `${Math.round(pct)}%` : 'No limit'}
-                  </span>
+      <div>
+        <SectionHeader title="Category Limits" />
+        <p className="mt-1 px-0.5 text-xs text-gray-400">Per cycle. Leave blank for no limit. Amber at 80%, red at 100% or more.</p>
+        <Card className="mt-3">
+          <div className="space-y-5">
+            {data.categories.map((c) => {
+              const limit = data.budgets[c.id] ?? 0
+              const spent = byCategory[c.id] ?? 0
+              const pct = limit > 0 ? (spent / limit) * 100 : 0
+              return (
+                <div key={c.id}>
+                  <div className="flex items-center gap-3">
+                    <IconTile icon={categoryIcon(c.id, c.name)} color={c.color} pastel size={40} iconSize={19} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-bold text-[#222222]">{c.name}</div>
+                      <div className="text-xs text-gray-400">Spent {formatPKR(spent)}{limit > 0 ? ` of ${formatPKR(limit)}` : ''}</div>
+                    </div>
+                    {limit > 0 ? (
+                      <Pill tone={pct >= 100 ? 'red' : pct >= 80 ? 'amber' : 'green'}>{Math.round(pct)}%</Pill>
+                    ) : (
+                      <Pill>No limit</Pill>
+                    )}
+                  </div>
+                  {limit > 0 ? <div className="mt-2.5"><ProgressBar pct={pct} /></div> : null}
+                  <input
+                    className={`${inputCls} mt-2.5`}
+                    value={limits[c.id] ?? ''}
+                    onChange={(e) => setLimits((l) => ({ ...l, [c.id]: e.target.value }))}
+                    inputMode="decimal"
+                    placeholder={`${c.name} limit (Rs)`}
+                    aria-label={`${c.name} monthly limit in rupees`}
+                  />
                 </div>
-                <div className="mt-1 text-xs text-gray-500">Spent {formatPKR(spent)}{limit > 0 ? ` of ${formatPKR(limit)}` : ''}</div>
-                {limit > 0 ? <div className="mt-1.5"><ProgressBar pct={pct} /></div> : null}
-                <input
-                  className={`${inputCls} mt-2`}
-                  value={limits[c.id] ?? ''}
-                  onChange={(e) => setLimits((l) => ({ ...l, [c.id]: e.target.value }))}
-                  inputMode="decimal"
-                  placeholder={`${c.name} limit (Rs)`}
-                  aria-label={`${c.name} monthly limit in rupees`}
-                />
-              </div>
-            )
-          })}
-        </div>
-      </Card>
+              )
+            })}
+          </div>
+        </Card>
+      </div>
 
-      {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
-      {message ? <div className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">{message}</div> : null}
+      {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
+      {message ? <div className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-800">{message}</div> : null}
       <PrimaryButton onClick={() => void save()}>Save Budgets</PrimaryButton>
     </div>
   )

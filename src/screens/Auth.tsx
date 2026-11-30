@@ -5,6 +5,7 @@ import { encryptData, isValidPin } from '../lib/crypto'
 import { saveVault } from '../lib/db'
 import { parseRupees } from '../lib/format'
 import { Field, Logo, PrimaryButton, inputCls } from '../components/ui'
+import { walletIcon, Icon } from '../components/icons'
 
 export function Onboarding({ onDone }: { onDone: (data: AppData, pin: string, salt: string) => void }) {
   const [name, setName] = useState('')
@@ -45,12 +46,12 @@ export function Onboarding({ onDone }: { onDone: (data: AppData, pin: string, sa
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#130B59] to-[#007D51] px-4 py-8">
+    <div className="auth-gradient min-h-screen px-5 pb-10 pt-10">
       <div className="mx-auto w-full max-w-md">
         <Logo light />
-        <h1 className="mt-6 text-2xl font-extrabold text-white">Welcome to Asaan Hisab</h1>
-        <p className="mt-1 text-sm text-white/80">Set up your monthly budget in one minute. Your data stays encrypted on this device.</p>
-        <div className="mt-5 space-y-4 rounded-3xl bg-white p-5 shadow-xl">
+        <h1 className="mt-7 text-[28px] font-extrabold leading-tight tracking-tight text-white">Welcome to Asaan Hisab</h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-white/80">Set up your monthly budget in one minute. Your data stays encrypted on this device.</p>
+        <div className="mt-6 space-y-4 rounded-[26px] bg-white p-5 shadow-2xl rise-in">
           <Field label="Your name">
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ahmed" autoComplete="name" />
           </Field>
@@ -75,24 +76,30 @@ export function Onboarding({ onDone }: { onDone: (data: AppData, pin: string, sa
             </Field>
           </div>
           <div>
-            <div className="text-sm font-medium text-gray-700 mb-2">Starting wallet balances (Rs)</div>
+            <div className="mb-2.5 text-sm font-bold text-[#222222]">Starting wallet balances (Rs)</div>
             <div className="grid grid-cols-2 gap-3">
               {wallets.map((w) => (
-                <Field key={w.id} label={w.name}>
+                <div key={w.id}>
+                  <div className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-gray-700">
+                    <Icon name={walletIcon(w.kind)} size={15} /> {w.name}
+                  </div>
                   <input
                     className={inputCls}
                     value={balances[w.id] ?? ''}
                     onChange={(e) => setBalances((b) => ({ ...b, [w.id]: e.target.value }))}
                     inputMode="decimal"
                     placeholder="0"
+                    aria-label={`${w.name} starting balance`}
                   />
-                </Field>
+                </div>
               ))}
             </div>
           </div>
-          {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+          {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
           <PrimaryButton onClick={submit} disabled={busy}>{busy ? 'Creating…' : 'Create My Budget'}</PrimaryButton>
-          <p className="text-center text-xs text-gray-500">No account. No cloud. PIN-locked and encrypted on this device.</p>
+          <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-gray-400">
+            <Icon name="shield" size={13} /> No account. No cloud. PIN-locked and encrypted on this device.
+          </p>
         </div>
       </div>
     </div>
@@ -145,27 +152,33 @@ export function LockScreen({
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-[#130B59] to-[#007D51] px-4 py-10">
-      <Logo light />
-      <h1 className="mt-6 text-xl font-extrabold text-white">Enter your PIN</h1>
+    <div className="auth-gradient flex min-h-screen flex-col items-center justify-center px-5 py-10">
+      <div className="flex h-[72px] w-[72px] items-center justify-center rounded-[22px] bg-white/15 text-white backdrop-blur-sm">
+        <Icon name="lock" size={34} strokeWidth={1.8} />
+      </div>
+      <div className="mt-5">
+        <Logo light />
+      </div>
+      <h1 className="mt-5 text-[22px] font-extrabold tracking-tight text-white">Enter your PIN</h1>
       <p className="mt-1 text-sm text-white/75">Your budget is locked and encrypted.</p>
-      <div className="mt-6 flex gap-2" aria-label="PIN progress">
+      <div className="mt-6 flex gap-2.5" aria-label="PIN progress">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className={`h-3.5 w-3.5 rounded-full ${i < pin.length ? 'bg-white' : 'bg-white/30'}`} />
+          <div key={i} className={`h-3.5 w-3.5 rounded-full transition ${i < pin.length ? 'scale-110 bg-white' : 'bg-white/30'}`} />
         ))}
       </div>
-      {error ? <div className="mt-4 rounded-xl bg-red-500/20 px-4 py-2 text-sm font-semibold text-red-100">{error}</div> : null}
+      {error ? <div className="mt-4 rounded-full bg-red-500/25 px-4 py-2 text-sm font-semibold text-red-50">{error}</div> : null}
       {biometricAvailable ? (
         <button
           type="button"
           onClick={() => void tryBiometric()}
           disabled={bioBusy || busy}
-          className="mt-6 rounded-full bg-white px-7 py-3.5 text-base font-bold text-[#007D51] shadow-lg transition active:scale-95 disabled:opacity-50"
+          className="mt-6 flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-base font-extrabold text-[#007D51] shadow-[0_10px_28px_rgba(0,0,0,0.3)] transition active:scale-95 disabled:opacity-50"
         >
+          <Icon name="fingerprint" size={21} strokeWidth={2} />
           {bioBusy ? 'Checking…' : 'Use Fingerprint / Face Unlock'}
         </button>
       ) : null}
-      <div className="mt-8 grid grid-cols-3 gap-3">
+      <div className="mt-8 grid grid-cols-3 gap-3.5">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k, idx) =>
           k === '' ? (
             <div key={idx} />
@@ -175,16 +188,20 @@ export function LockScreen({
               type="button"
               onClick={() => press(k)}
               disabled={busy}
-              className="h-16 w-16 rounded-full bg-white/15 text-2xl font-bold text-white backdrop-blur transition active:bg-white/30 disabled:opacity-50"
+              aria-label={k === 'del' ? 'Delete digit' : `Digit ${k}`}
+              className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-white/15 text-[26px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur transition active:bg-white/35 disabled:opacity-50"
             >
-              {k === 'del' ? '⌫' : k}
+              {k === 'del' ? <Icon name="back" size={24} strokeWidth={2.1} /> : k}
             </button>
           ),
         )}
       </div>
-      <button type="button" onClick={() => void tryUnlock(pin)} disabled={busy || pin.length < 4} className="mt-6 rounded-xl bg-white px-8 py-3 font-bold text-[#007D51] disabled:opacity-50">
+      <button type="button" onClick={() => void tryUnlock(pin)} disabled={busy || pin.length < 4} className="mt-7 rounded-full bg-white px-10 py-3.5 font-extrabold text-[#007D51] shadow-[0_10px_28px_rgba(0,0,0,0.3)] transition active:scale-95 disabled:opacity-50">
         {busy ? 'Checking…' : 'Unlock'}
       </button>
+      <p className="mt-6 flex items-center gap-1.5 text-xs font-medium text-white/60">
+        <Icon name="shield" size={13} /> AES-256 encrypted · Works fully offline
+      </p>
     </div>
   )
 }

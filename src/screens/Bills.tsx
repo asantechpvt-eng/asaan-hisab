@@ -4,7 +4,8 @@ import { useStore } from '../lib/store'
 import { nextBillDue } from '../lib/features'
 import { formatDateLabel, formatPKR, parseRupees, paisaToInput, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Card, Field, GhostButton, Modal, PrimaryButton, inputCls } from '../components/ui'
+import { Card, EmptyState, Field, GhostButton, IconTile, Modal, Pill, PrimaryButton, SmallButton, inputCls } from '../components/ui'
+import { categoryIcon, Icon } from '../components/icons'
 
 export function BillsScreen() {
   const { data, update } = useStore()
@@ -44,12 +45,13 @@ export function BillsScreen() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Card className="!p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="font-bold text-[#222222]">Bill Reminders</div>
-            <div className="text-xs text-gray-500">
+        <div className="flex items-center gap-3.5">
+          <IconTile icon="bell" color="#7c3aed" pastel size={46} iconSize={21} />
+          <div className="min-w-0 flex-1">
+            <div className="font-extrabold text-[#222222]">Bill Reminders</div>
+            <div className="mt-0.5 text-xs leading-relaxed text-gray-500">
               {notifState === 'granted'
                 ? 'Notifications are on — you will be reminded when a bill is due.'
                 : notifState === 'denied'
@@ -60,54 +62,50 @@ export function BillsScreen() {
             </div>
           </div>
           {notifState === 'default' ? (
-            <button type="button" onClick={() => void enableNotifications()} className="shrink-0 rounded-xl bg-[#007D51] px-3 py-2 text-sm font-bold text-white">Enable</button>
+            <button type="button" onClick={() => void enableNotifications()} className="shrink-0 rounded-full bg-[#007D51] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_6px_16px_rgba(0,125,81,0.35)] transition active:scale-95">Enable</button>
           ) : null}
         </div>
       </Card>
 
       {sorted.length === 0 ? (
         <Card>
-          <p className="py-6 text-center text-sm text-gray-500">
-            No bills yet. Add your monthly bills — electricity, gas, rent, internet — and never miss a due date.
-          </p>
+          <EmptyState icon="receipt" title="No bills yet" body="Add your monthly bills — electricity, gas, rent, internet — and never miss a due date." />
         </Card>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {sorted.map(({ bill, due }) => {
             const category = data.categories.find((c) => c.id === bill.categoryId)
             const wallet = data.wallets.find((w) => w.id === bill.walletId)
             const badge =
               due.status === 'overdue'
-                ? { text: `${Math.abs(due.daysLeft)} day${Math.abs(due.daysLeft) === 1 ? '' : 's'} overdue`, cls: 'bg-red-100 text-red-700' }
+                ? { text: `${Math.abs(due.daysLeft)} day${Math.abs(due.daysLeft) === 1 ? '' : 's'} overdue`, tone: 'red' as const }
                 : due.status === 'due-soon'
-                  ? { text: due.daysLeft === 0 ? 'Due today' : `Due in ${due.daysLeft} day${due.daysLeft === 1 ? '' : 's'}`, cls: 'bg-amber-100 text-amber-800' }
-                  : { text: `Due in ${due.daysLeft} days`, cls: 'bg-gray-100 text-gray-600' }
+                  ? { text: due.daysLeft === 0 ? 'Due today' : `Due in ${due.daysLeft} day${due.daysLeft === 1 ? '' : 's'}`, tone: 'amber' as const }
+                  : { text: `Due in ${due.daysLeft} days`, tone: 'neutral' as const }
             return (
-              <Card key={bill.id} className={`!p-3.5 ${bill.active ? '' : 'opacity-55'}`}>
-                <div className="flex items-start gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-extrabold text-white" style={{ backgroundColor: category?.color ?? '#130B59' }}>
-                    {bill.name.charAt(0).toUpperCase()}
-                  </div>
+              <Card key={bill.id} className={`!p-4 ${bill.active ? '' : 'opacity-55'}`}>
+                <div className="flex items-start gap-3.5">
+                  <IconTile icon={categoryIcon(category?.id, category?.name)} color={category?.color ?? '#130B59'} pastel size={50} iconSize={23} className="rounded-[16px]" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate font-bold text-[#222222]">{bill.name}</span>
-                      {!bill.active ? <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-500">Paused</span> : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-extrabold text-[#222222]">{bill.name}</span>
+                      {!bill.active ? <Pill>Paused</Pill> : null}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="mt-0.5 text-xs text-gray-400">
                       {category?.name ?? 'Category'} · {wallet?.name ?? 'Wallet'} · Next due {formatDateLabel(due.dueDate)}
                     </div>
-                    <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badge.cls}`}>{badge.text}</span>
+                    <span className="mt-2 inline-flex"><Pill tone={badge.tone}>{badge.text}</Pill></span>
                   </div>
                   <div className="shrink-0 text-right">
-                    <div className="font-extrabold text-[#130B59]">{formatPKR(bill.amount)}</div>
-                    <div className="text-[11px] text-gray-500">every month</div>
+                    <div className="text-lg font-extrabold tracking-tight text-[#130B59]">{formatPKR(bill.amount)}</div>
+                    <div className="text-[11px] font-medium text-gray-400">every month</div>
                   </div>
                 </div>
-                <div className="mt-3 grid grid-cols-4 gap-1.5">
-                  <button type="button" onClick={() => setPaying(bill)} disabled={!bill.active} className="rounded-lg bg-[#007D51] px-2 py-2 text-xs font-bold text-white disabled:opacity-40">Mark Paid</button>
-                  <button type="button" onClick={() => setHistoryOf(bill)} className="rounded-lg bg-gray-100 px-2 py-2 text-xs font-bold text-[#130B59]">History</button>
-                  <button type="button" onClick={() => setEditing(bill)} className="rounded-lg bg-gray-100 px-2 py-2 text-xs font-bold text-[#130B59]">Edit</button>
-                  <button type="button" onClick={() => setConfirmDelete(bill)} className="rounded-lg bg-red-50 px-2 py-2 text-xs font-bold text-red-700">Delete</button>
+                <div className="mt-3.5 grid grid-cols-4 gap-1.5">
+                  <SmallButton tone="primary" onClick={() => setPaying(bill)} disabled={!bill.active}>Mark Paid</SmallButton>
+                  <SmallButton onClick={() => setHistoryOf(bill)}>History</SmallButton>
+                  <SmallButton onClick={() => setEditing(bill)}>Edit</SmallButton>
+                  <SmallButton tone="danger" onClick={() => setConfirmDelete(bill)}>Delete</SmallButton>
                 </div>
               </Card>
             )
@@ -126,19 +124,19 @@ export function BillsScreen() {
           {historyOf.payments.length === 0 ? (
             <p className="py-4 text-center text-sm text-gray-500">No payments recorded yet.</p>
           ) : (
-            <div className="divide-y divide-gray-50">
+            <div className="divide-y divide-[#f0f4f1]">
               {[...historyOf.payments].sort((a, b) => (a.paidDate < b.paidDate ? 1 : -1)).map((p) => (
                 <div key={p.id} className="flex items-center gap-2 py-2.5">
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-[#222222]">{formatPKR(p.amount)}</div>
-                    <div className="text-xs text-gray-500">For due date {formatDateLabel(p.dueDate)} · Paid {formatDateLabel(p.paidDate)}</div>
+                    <div className="font-bold text-[#222222]">{formatPKR(p.amount)}</div>
+                    <div className="text-xs text-gray-400">For due date {formatDateLabel(p.dueDate)} · Paid {formatDateLabel(p.paidDate)}</div>
                   </div>
-                  <button type="button" onClick={() => void deletePayment(historyOf, p.id, p.txId)} className="rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700">Delete</button>
+                  <SmallButton tone="danger" onClick={() => void deletePayment(historyOf, p.id, p.txId)}>Delete</SmallButton>
                 </div>
               ))}
             </div>
           )}
-          <p className="mt-2 text-xs text-gray-500">Deleting a payment also removes its expense from Activity and wallet balances.</p>
+          <p className="mt-2 text-xs text-gray-400">Deleting a payment also removes its expense from Activity and wallet balances.</p>
           <div className="mt-3"><GhostButton onClick={() => setHistoryOf(null)}>Close</GhostButton></div>
         </Modal>
       ) : null}
@@ -202,7 +200,7 @@ function BillForm({ existing, onDone }: { existing?: Bill; onDone: () => void })
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Electricity Bill" autoFocus={!existing} />
         </Field>
         <Field label="Amount (Rs)">
-          <input className={`${inputCls} py-3 text-center text-2xl font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
+          <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Due day of month">
@@ -236,11 +234,11 @@ function BillForm({ existing, onDone }: { existing?: Bill; onDone: () => void })
             </select>
           </Field>
         </div>
-        <label className="flex items-center justify-between rounded-xl bg-gray-50 px-3 py-2.5">
-          <span className="text-sm font-semibold text-[#222222]">Bill is active</span>
+        <label className="flex items-center justify-between rounded-2xl bg-[#f5f8f6] px-4 py-3">
+          <span className="flex items-center gap-2 text-sm font-bold text-[#222222]"><Icon name="bell" size={16} /> Bill is active</span>
           <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-5 w-5 accent-[#007D51]" />
         </label>
-        {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+        {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
         <PrimaryButton onClick={() => void save()}>{existing ? 'Save Changes' : 'Add Bill'}</PrimaryButton>
         <GhostButton onClick={onDone}>Cancel</GhostButton>
       </div>
@@ -289,7 +287,7 @@ function PayBillForm({ bill, onDone }: { bill: Bill; onDone: () => void }) {
           This pays the bill due on <span className="font-bold">{formatDateLabel(due.dueDate)}</span> and adds it as an expense in your Activity.
         </p>
         <Field label="Amount paid (Rs)">
-          <input className={`${inputCls} py-3 text-center text-2xl font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
+          <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Paid from wallet">
@@ -303,7 +301,7 @@ function PayBillForm({ bill, onDone }: { bill: Bill; onDone: () => void }) {
             <input className={inputCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
         </div>
-        {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+        {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
         <PrimaryButton onClick={() => void save()}>Mark as Paid</PrimaryButton>
         <GhostButton onClick={onDone}>Cancel</GhostButton>
       </div>

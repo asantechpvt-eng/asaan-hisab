@@ -3,7 +3,8 @@ import type { Transaction } from '../lib/types'
 import { useStore } from '../lib/store'
 import { formatDateLabel, formatPKR, monthOf } from '../lib/format'
 import { deleteReceipt } from '../lib/db'
-import { Card, GhostButton, Modal, inputCls } from '../components/ui'
+import { Card, EmptyState, GhostButton, MiniStat, Modal, inputCls } from '../components/ui'
+import { Icon } from '../components/icons'
 import { TxRow } from '../components/TxRow'
 import { AddTransaction } from './AddTransaction'
 
@@ -73,10 +74,17 @@ export function ActivityScreen() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-extrabold text-[#130B59]">Activity</h1>
-      <input className={inputCls} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search note, category or tag…" />
-      <div className="grid grid-cols-2 gap-2">
+    <div className="space-y-5">
+      <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">Activity</h1>
+
+      <div className="relative">
+        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+          <Icon name="search" size={19} />
+        </span>
+        <input className={`${inputCls} !pl-11`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search note, category or tag…" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
         <select className={inputCls} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}>
           <option value="all">All types</option>
           <option value="expense">Expense</option>
@@ -100,29 +108,20 @@ export function ActivityScreen() {
         </select>
       </div>
 
-      <Card className="grid grid-cols-3 gap-2 text-center">
-        <div>
-          <div className="text-xs text-gray-500">Income</div>
-          <div className="font-bold text-[#007D51]">{formatPKR(totals.income)}</div>
-        </div>
-        <div>
-          <div className="text-xs text-gray-500">Expense</div>
-          <div className="font-bold text-red-600">{formatPKR(totals.expense)}</div>
-        </div>
-        <div>
-          <div className="text-xs text-gray-500">Net</div>
-          <div className="font-bold text-[#130B59]">{formatPKR(totals.income - totals.expense)}</div>
-        </div>
-      </Card>
+      <div className="grid grid-cols-3 gap-3">
+        <MiniStat icon="arrowDown" label="Income" value={formatPKR(totals.income)} bg="#e2f4ec" fg="#007D51" />
+        <MiniStat icon="arrowUp" label="Expense" value={formatPKR(totals.expense)} bg="#fde8ee" fg="#e11d48" />
+        <MiniStat icon="piggy" label="Net" value={formatPKR(totals.income - totals.expense)} bg="#e3ebfd" fg="#2563eb" />
+      </div>
 
       {groups.length === 0 ? (
-        <Card><p className="py-6 text-center text-sm text-gray-500">No transactions match your filters.</p></Card>
+        <Card><EmptyState icon="activity" title="Nothing found" body="No transactions match your filters." /></Card>
       ) : (
         groups.map(([date, list]) => (
           <div key={date}>
-            <div className="mb-1 px-1 text-xs font-bold uppercase tracking-wide text-gray-500">{formatDateLabel(date)}</div>
+            <div className="mb-2 px-1 text-xs font-extrabold uppercase tracking-wide text-gray-400">{formatDateLabel(date)}</div>
             <Card className="!p-2">
-              <div className="divide-y divide-gray-50 px-2">
+              <div className="divide-y divide-[#f0f4f1] px-3">
                 {list.map((tx) => (
                   <TxRow key={tx.id} tx={tx} onClick={() => setSelected(tx)} />
                 ))}
@@ -147,7 +146,7 @@ export function ActivityScreen() {
               <TxRow tx={selected} />
               {selected.tags.length > 0 ? <div className="text-sm text-gray-600">Tags: {selected.tags.join(', ')}</div> : null}
               {selected.type === 'khata' || selected.type === 'goal' ? (
-                <p className="rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-600">
+                <p className="rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm text-gray-600">
                   This is a {selected.type === 'khata' ? 'khata' : 'savings goal'} entry. To edit it, open {selected.type === 'khata' ? 'Khata' : 'Goals'} from the More tab. Deleting it here is safe and updates balances.
                 </p>
               ) : (

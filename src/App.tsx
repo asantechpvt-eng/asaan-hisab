@@ -20,6 +20,7 @@ import { GoalsScreen } from './screens/Goals'
 import { ReportsScreen } from './screens/Reports'
 import { InsightsScreen } from './screens/Insights'
 import { Logo, Modal } from './components/ui'
+import { Icon, type IconName } from './components/icons'
 
 type Tab = 'home' | 'activity' | 'budgets' | 'wallets' | 'more'
 type Phase = 'loading' | 'onboarding' | 'locked' | 'ready'
@@ -30,12 +31,12 @@ interface Session {
   salt: string
 }
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'home', label: 'Home', icon: '⌂' },
-  { id: 'activity', label: 'Activity', icon: '☰' },
-  { id: 'budgets', label: 'Budgets', icon: '◔' },
-  { id: 'wallets', label: 'Wallets', icon: '▣' },
-  { id: 'more', label: 'More', icon: '•••' },
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'home', label: 'Home', icon: 'home' },
+  { id: 'activity', label: 'Activity', icon: 'activity' },
+  { id: 'budgets', label: 'Budgets', icon: 'pie' },
+  { id: 'wallets', label: 'Wallets', icon: 'wallet' },
+  { id: 'more', label: 'More', icon: 'grid' },
 ]
 
 const VIEW_TITLES: Record<FeatureView, string> = {
@@ -68,6 +69,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [view, setView] = useState<FeatureView | null>(null)
   const [showAdd, setShowAdd] = useState(false)
+  const [addType, setAddType] = useState<'expense' | 'income'>('expense')
   const [bioAvailable, setBioAvailable] = useState(false)
 
   useEffect(() => {
@@ -130,9 +132,14 @@ export default function App() {
     setTab(next)
   }
 
+  function openAdd(type: 'expense' | 'income') {
+    setAddType(type)
+    setShowAdd(true)
+  }
+
   if (phase === 'loading') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#130B59] to-[#007D51]">
+      <div className="auth-gradient flex min-h-screen items-center justify-center">
         <Logo light />
       </div>
     )
@@ -155,13 +162,20 @@ export default function App() {
 
   return (
     <StoreProvider initialData={session.data} pin={session.pin} salt={session.salt} onLock={lock}>
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-[#f3f5f7]">
-        <main className="flex-1 px-4 pb-28 pt-5">
+      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-[#f5f8f6]">
+        <main className="flex-1 px-5 pb-32 pt-6">
           {view ? (
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div className="flex items-center gap-3">
-                <button type="button" onClick={() => setView(null)} className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-bold text-[#130B59]">← Back</button>
-                <h1 className="text-xl font-extrabold text-[#130B59]">{VIEW_TITLES[view]}</h1>
+                <button
+                  type="button"
+                  onClick={() => setView(null)}
+                  aria-label="Back"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
+                >
+                  <Icon name="back" size={19} strokeWidth={2.2} />
+                </button>
+                <h1 className="text-[22px] font-extrabold tracking-tight text-[#222222]">{VIEW_TITLES[view]}</h1>
               </div>
               {view === 'khata' ? <KhataScreen /> : null}
               {view === 'bills' ? <BillsScreen /> : null}
@@ -171,7 +185,15 @@ export default function App() {
             </div>
           ) : (
             <>
-              {tab === 'home' ? <HomeScreen onOpenActivity={() => goTab('activity')} onNavigate={setView} /> : null}
+              {tab === 'home' ? (
+                <HomeScreen
+                  onOpenActivity={() => goTab('activity')}
+                  onOpenBudgets={() => goTab('budgets')}
+                  onOpenWallets={() => goTab('wallets')}
+                  onNavigate={setView}
+                  onAdd={openAdd}
+                />
+              ) : null}
               {tab === 'activity' ? <ActivityScreen /> : null}
               {tab === 'budgets' ? <BudgetsScreen /> : null}
               {tab === 'wallets' ? <WalletsScreen /> : null}
@@ -180,7 +202,7 @@ export default function App() {
           )}
         </main>
 
-        <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-gray-200 bg-white/95 backdrop-blur" aria-label="Main navigation">
+        <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#e6ece9] bg-white/95 shadow-[0_-8px_24px_rgba(19,11,89,0.06)] backdrop-blur" aria-label="Main navigation">
           <div className="relative grid grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)]">
             {TABS.slice(0, 2).map((t) => (
               <NavButton key={t.id} tab={t} active={!view && tab === t.id} onClick={() => goTab(t.id)} />
@@ -188,11 +210,11 @@ export default function App() {
             <div className="flex items-start justify-center">
               <button
                 type="button"
-                onClick={() => setShowAdd(true)}
+                onClick={() => openAdd('expense')}
                 aria-label="Add transaction"
-                className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#007D51] text-3xl font-bold text-white shadow-lg ring-4 ring-white transition active:scale-95"
+                className="fab-shadow -mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#007D51] text-white ring-[5px] ring-[#f5f8f6] transition active:scale-95"
               >
-                +
+                <Icon name="plus" size={30} strokeWidth={2.4} />
               </button>
             </div>
             {TABS.slice(2).map((t) => (
@@ -202,8 +224,8 @@ export default function App() {
         </nav>
 
         {showAdd ? (
-          <Modal title="Add Transaction" onClose={() => setShowAdd(false)}>
-            <AddTransaction onDone={() => setShowAdd(false)} onCancel={() => setShowAdd(false)} />
+          <Modal title={addType === 'income' ? 'Add Income' : 'Add Expense'} onClose={() => setShowAdd(false)}>
+            <AddTransaction initialType={addType} onDone={() => setShowAdd(false)} onCancel={() => setShowAdd(false)} />
           </Modal>
         ) : null}
       </div>
@@ -211,15 +233,15 @@ export default function App() {
   )
 }
 
-function NavButton({ tab, active, onClick }: { tab: { id: Tab; label: string; icon: string }; active: boolean; onClick: () => void }) {
+function NavButton({ tab, active, onClick }: { tab: { id: Tab; label: string; icon: IconName }; active: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold ${active ? 'text-[#007D51]' : 'text-gray-500'}`}
+      className={`flex flex-col items-center gap-1 py-3 text-[11px] font-bold transition ${active ? 'text-[#007D51]' : 'text-gray-400'}`}
     >
-      <span className="text-xl leading-none">{tab.icon}</span>
+      <Icon name={tab.icon} size={23} strokeWidth={active ? 2.2 : 1.9} />
       {tab.label}
     </button>
   )

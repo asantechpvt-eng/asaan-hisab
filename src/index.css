@@ -3,17 +3,56 @@
 @theme {
   --color-brand: #007D51;
   --color-brand-dark: #005c3c;
+  --color-brand-deep: #00402a;
   --color-navy: #130B59;
   --color-ink: #222222;
+  --color-paper: #f5f8f6;
+  --color-line: #e6ece9;
+  --color-muted: #7a857f;
+  --shadow-card: 0 1px 2px rgba(19, 11, 89, 0.04), 0 8px 24px rgba(19, 11, 89, 0.06);
+  --shadow-hero: 0 12px 32px rgba(0, 92, 60, 0.35);
+  --shadow-fab: 0 10px 24px rgba(0, 125, 81, 0.45);
 }
 
 * { -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; }
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #f3f5f7;
+  background: #f5f8f6;
   color: #222222;
+  letter-spacing: -0.01em;
 }
 input, select, textarea, button { font: inherit; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+/* Deep emerald gradient used by hero cards (brand green family). */
+.hero-gradient {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(135deg, #00915f 0%, #007D51 45%, #005c3c 100%);
+}
+.hero-gradient-navy {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(135deg, #241a7a 0%, #130B59 55%, #0d0840 100%);
+}
+.auth-gradient {
+  background:
+    radial-gradient(130% 90% at 50% -10%, rgba(0, 191, 130, 0.35) 0%, rgba(0, 191, 130, 0) 60%),
+    linear-gradient(180deg, #130B59 0%, #0b3d5c 55%, #007D51 130%);
+}
+
+.card-shadow { box-shadow: var(--shadow-card); }
+.hero-shadow { box-shadow: var(--shadow-hero); }
+.fab-shadow { box-shadow: var(--shadow-fab); }
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise-in { animation: rise-in 0.35s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in { animation: none; }
+}
