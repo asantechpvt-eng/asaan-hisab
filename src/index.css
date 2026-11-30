@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #007D51;
+  --color-brand-dark: #005c3c;
+  --color-navy: #130B59;
+  --color-ink: #222222;
+}
+
+* { -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f3f5f7;
+  color: #222222;
+}
+input, select, textarea, button { font: inherit; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
