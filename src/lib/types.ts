@@ -1,5 +1,7 @@
-export type TxType = 'expense' | 'income' | 'transfer'
+export type TxType = 'expense' | 'income' | 'transfer' | 'khata' | 'goal'
 export type WalletKind = 'cash' | 'bank' | 'easypaisa' | 'jazzcash' | 'custom'
+export type KhataDirection = 'gave' | 'received'
+export type GoalDirection = 'in' | 'out'
 
 export interface Wallet {
   id: string
@@ -30,10 +32,66 @@ export interface Transaction {
   tags: string[]
   receiptId?: string
   createdAt: number
+  /** khata only: the person this entry belongs to */
+  khataPersonId?: string
+  /** khata only: 'gave' = money left my wallet to the person, 'received' = money came back into my wallet */
+  khataDirection?: KhataDirection
+  /** goal only: the savings goal this movement belongs to */
+  goalId?: string
+  /** goal only: 'in' = wallet -> goal, 'out' = goal -> wallet */
+  goalDirection?: GoalDirection
+  /** expense only: set when this expense was created by paying a bill */
+  billId?: string
+}
+
+export interface Person {
+  id: string
+  name: string
+  phone?: string
+  createdAt: number
+}
+
+export interface BillPayment {
+  id: string
+  /** the due date this payment covers, yyyy-mm-dd */
+  dueDate: string
+  /** the date it was actually paid, yyyy-mm-dd */
+  paidDate: string
+  /** amount paid in paisa */
+  amount: number
+  /** id of the expense transaction created for this payment */
+  txId: string
+}
+
+export interface Bill {
+  id: string
+  name: string
+  /** expected amount in paisa */
+  amount: number
+  /** day of month the bill is due, 1-31 (clamped to month length) */
+  dueDay: number
+  categoryId: string
+  walletId: string
+  /** remind this many days before the due date */
+  reminderDays: number
+  active: boolean
+  createdAt: number
+  payments: BillPayment[]
+}
+
+export interface Goal {
+  id: string
+  name: string
+  /** target amount in paisa */
+  targetAmount: number
+  /** optional target date, yyyy-mm-dd */
+  targetDate?: string
+  color: string
+  createdAt: number
 }
 
 export interface AppData {
-  version: 1
+  version: 2
   profileName: string
   /** monthly salary / income in paisa */
   salary: number
@@ -46,7 +104,14 @@ export interface AppData {
   transactions: Transaction[]
   /** categoryId -> monthly limit in paisa */
   budgets: Record<string, number>
+  /** Phase 2 collections (default empty for Phase 1 data) */
+  people: Person[]
+  bills: Bill[]
+  goals: Goal[]
 }
+
+/** Full-screen feature views opened from Home / More (bottom nav stays 5 tabs + Add). */
+export type FeatureView = 'khata' | 'bills' | 'goals' | 'reports' | 'insights'
 
 export interface VaultRecord {
   salt: string

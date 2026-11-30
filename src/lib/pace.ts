@@ -94,16 +94,27 @@ export function computePace(data: AppData, today: Date = new Date()): PaceResult
   return { cycle, spent, income, budget, remaining, dailyAllowance, spentPct, elapsedPct, status }
 }
 
-/** Live wallet balance: starting + income - expense +/- transfers. */
+/**
+ * Live wallet balance: starting + income - expense +/- transfers,
+ * plus khata movements (gave = out, received = in) and goal movements
+ * (in = wallet -> goal, out = goal -> wallet).
+ * Khata and goal movements are NOT income/expense — pace and budget
+ * totals above only count 'income'/'expense', so they never double-count.
+ */
 export function walletBalance(data: AppData, walletId: string): number {
   const wallet = data.wallets.find((w) => w.id === walletId)
   let balance = wallet?.startingBalance ?? 0
   for (const t of data.transactions) {
+    if (t.walletId !== walletId && t.toWalletId !== walletId) continue
     if (t.type === 'income' && t.walletId === walletId) balance += t.amount
     else if (t.type === 'expense' && t.walletId === walletId) balance -= t.amount
     else if (t.type === 'transfer') {
       if (t.walletId === walletId) balance -= t.amount
       if (t.toWalletId === walletId) balance += t.amount
+    } else if (t.type === 'khata' && t.walletId === walletId) {
+      balance += t.khataDirection === 'received' ? t.amount : -t.amount
+    } else if (t.type === 'goal' && t.walletId === walletId) {
+      balance += t.goalDirection === 'out' ? t.amount : -t.amount
     }
   }
   return balance

@@ -1,0 +1,295 @@
+import { useState } from 'react'
+import type { Goal, Transaction } from '../lib/types'
+import { useStore } from '../lib/store'
+import { goalBalance, goalEntries, goalMonthlyNeeded } from '../lib/features'
+import { formatDateLabel, formatPKR, parseRupees, paisaToInput, todayISO } from '../lib/format'
+import { uid } from '../lib/defaults'
+import { Card, Field, GhostButton, Modal, PrimaryButton, ProgressBar, inputCls } from '../components/ui'
+import { MiniRing } from '../components/charts'
+
+const PALETTE = ['#007D51', '#130B59', '#e11d48', '#d97706', '#2563eb', '#7c3aed', '#0891b2', '#db2777']
+
+export function GoalsScreen() {
+  const { data } = useStore()
+  const [showForm, setShowForm] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selected = data.goals.find((g) => g.id === selectedId) ?? null
+
+  if (selected) {
+    return <GoalDetail goal={selected} onBack={() => setSelectedId(null)} />
+  }
+
+  return (
+    <div className="space-y-4">
+      {data.goals.length === 0 ? (
+        <Card>
+          <p className="py-6 text-center text-sm text-gray-500">
+            No savings goals yet. Create a goal — a bike, a phone, Hajj savings — and watch it grow.
+          </p>
+        </Card>
+      ) : (
+        <div className="space-y-2.5">
+          {data.goals.map((g) => {
+            const saved = goalBalance(data, g.id)
+            const pct = g.targetAmount > 0 ? (saved / g.targetAmount) * 100 : 0
+            const monthly = goalMonthlyNeeded(g, saved)
+            return (
+              <button key={g.id} type="button" onClick={() => setSelectedId(g.id)} className="block w-full text-left">
+                <Card className="flex items-center gap-4 !p-4">
+                  <MiniRing pct={pct} color={g.color} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-bold text-[#222222]">{g.name}</div>
+                    <div className="text-sm text-gray-600">
+                      <span className="font-extrabold text-[#130B59]">{formatPKR(saved)}</span> of {formatPKR(g.targetAmount)}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {saved >= g.targetAmount
+                        ? 'Goal reached — MashaAllah!'
+                        : `${formatPKR(g.targetAmount - saved)} remaining${g.targetDate ? ` · by ${formatDateLabel(g.targetDate)}` : ''}${monthly ? ` · save ${formatPKR(monthly)}/month` : ''}`}
+                    </div>
+                  </div>
+                </Card>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      <PrimaryButton onClick={() => setShowForm(true)}>Create Goal</PrimaryButton>
+      {showForm ? <GoalForm onDone={() => setShowForm(false)} /> : null}
+    </div>
+  )
+}
+
+function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
+  const { data, update } = useStore()
+  const saved = goalBalance(data, goal.id)
+  const entries = goalEntries(data, goal.id)
+  const pct = goal.targetAmount > 0 ? (saved / goal.targetAmount) * 100 : 0
+  const monthly = goalMonthlyNeeded(goal, saved)
+  const [moveMode, setMoveMode] = useState<'in' | 'out' | null>(null)
+  const [showEdit, setShowEdit] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [error, setError] = useState('')
+
+  async function deleteGoal() {
+    if (saved > 0) {
+      setConfirmDelete(false)
+      setError(`Withdraw the saved ${formatPKR(saved)} back to a wallet before deleting this goal.`)
+      return
+    }
+    await update({ ...data, goals: data.goals.filter((g) => g.id !== goal.id) })
+    onBack()
+  }
+
+  return (
+    <div className="space-y-4">
+      <button type="button" onClick={onBack} className="text-sm font-bold text-[#007D51]">← All Goals</button>
+      {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+
+      <Card className="!p-5">
+        <div className="flex items-center gap-4">
+          <MiniRing pct={pct} color={goal.color} size={104} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-lg font-extrabold text-[#222222]">{goal.name}</div>
+            <div className="text-sm text-gray-600">
+              Saved <span className="font-extrabold text-[#130B59]">{formatPKR(saved)}</span>
+            </div>
+            <div className="text-sm text-gray-600">Target {formatPKR(goal.targetAmount)}</div>
+            {goal.targetDate ? <div className="text-xs text-gray-500">Target date: {formatDateLabel(goal.targetDate)}</div> : null}
+          </div>
+        </div>
+        <div className="mt-4">
+          <ProgressBar pct={pct} />
+          <div className="mt-2 flex justify-between text-xs text-gray-500">
+            <span>{formatPKR(Math.max(0, goal.targetAmount - saved))} remaining</span>
+            <span>{Math.round(Math.min(100, pct))}% complete</span>
+          </div>
+        </div>
+        {monthly ? (
+          <div className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-center text-sm font-semibold text-emerald-800">
+            Save {formatPKR(monthly)} per month to reach this goal on time.
+          </div>
+        ) : null}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setMoveMode('in')} className="rounded-xl bg-[#007D51] px-3 py-2.5 text-sm font-bold text-white">Add Money</button>
+          <button type="button" onClick={() => setMoveMode('out')} disabled={saved <= 0} className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-bold text-[#130B59] disabled:opacity-40">Withdraw</button>
+        </div>
+        <button type="button" onClick={() => setShowEdit(true)} className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-bold text-[#130B59]">Edit Goal</button>
+      </Card>
+
+      <h2 className="px-1 font-bold text-[#222222]">History</h2>
+      {entries.length === 0 ? (
+        <Card><p className="py-5 text-center text-sm text-gray-500">No money added yet. Tap Add Money to start saving.</p></Card>
+      ) : (
+        <Card className="!p-2">
+          <div className="divide-y divide-gray-50 px-2">
+            {entries.map((tx) => {
+              const wallet = data.wallets.find((w) => w.id === tx.walletId)
+              const isIn = tx.goalDirection !== 'out'
+              return (
+                <div key={tx.id} className="flex items-center gap-3 py-3">
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-sm font-extrabold text-white`} style={{ backgroundColor: goal.color }}>
+                    {isIn ? '+' : '−'}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold text-[#222222]">{isIn ? 'Added to goal' : 'Withdrawn to wallet'}{tx.note ? ` — ${tx.note}` : ''}</div>
+                    <div className="truncate text-xs text-gray-500">{wallet?.name ?? ''} · {formatDateLabel(tx.date)}</div>
+                  </div>
+                  <div className={`shrink-0 font-bold ${isIn ? 'text-[#007D51]' : 'text-red-600'}`}>{isIn ? '+' : '−'}{formatPKR(tx.amount)}</div>
+                </div>
+              )
+            })}
+          </div>
+        </Card>
+      )}
+
+      <GhostButton danger onClick={() => setConfirmDelete(true)}>Delete Goal</GhostButton>
+
+      {moveMode ? <GoalMoveForm goal={goal} mode={moveMode} saved={saved} onDone={() => setMoveMode(null)} /> : null}
+      {showEdit ? <GoalForm existing={goal} onDone={() => setShowEdit(false)} /> : null}
+
+      {confirmDelete ? (
+        <Modal title="Delete Goal" onClose={() => setConfirmDelete(false)}>
+          <div className="space-y-3">
+            <p className="text-sm text-gray-700">
+              {saved > 0
+                ? `This goal still has ${formatPKR(saved)} saved. Withdraw it back to a wallet first, then delete the goal.`
+                : `Delete the goal "${goal.name}"? This cannot be undone.`}
+            </p>
+            {saved > 0 ? (
+              <GhostButton onClick={() => setConfirmDelete(false)}>OK</GhostButton>
+            ) : (
+              <>
+                <GhostButton danger onClick={() => void deleteGoal()}>Yes, Delete Goal</GhostButton>
+                <GhostButton onClick={() => setConfirmDelete(false)}>Cancel</GhostButton>
+              </>
+            )}
+          </div>
+        </Modal>
+      ) : null}
+    </div>
+  )
+}
+
+function GoalMoveForm({ goal, mode, saved, onDone }: { goal: Goal; mode: 'in' | 'out'; saved: number; onDone: () => void }) {
+  const { data, update } = useStore()
+  const [amount, setAmount] = useState('')
+  const [walletId, setWalletId] = useState(data.wallets[0]?.id ?? '')
+  const [date, setDate] = useState(todayISO())
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+
+  async function save() {
+    const amountPaisa = parseRupees(amount)
+    if (Number.isNaN(amountPaisa) || amountPaisa <= 0) return setError('Please enter a valid amount greater than zero.')
+    if (mode === 'out' && amountPaisa > saved) return setError(`You can withdraw at most ${formatPKR(saved)} from this goal.`)
+    if (!walletId) return setError('Please select a wallet.')
+    const tx: Transaction = {
+      id: uid(),
+      type: 'goal',
+      amount: amountPaisa,
+      walletId,
+      date,
+      note: note.trim(),
+      tags: ['goal'],
+      createdAt: Date.now(),
+      goalId: goal.id,
+      goalDirection: mode,
+    }
+    await update({ ...data, transactions: [...data.transactions, tx] })
+    onDone()
+  }
+
+  return (
+    <Modal title={mode === 'in' ? `Add Money — ${goal.name}` : `Withdraw — ${goal.name}`} onClose={onDone}>
+      <div className="space-y-4">
+        <p className="text-sm text-gray-700">
+          {mode === 'in'
+            ? 'Money moves from your wallet into this goal. It is not counted as an expense.'
+            : `Money moves back from this goal to your wallet. Available: ${formatPKR(saved)}.`}
+        </p>
+        <Field label="Amount (Rs)">
+          <input className={`${inputCls} py-3 text-center text-2xl font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" autoFocus />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={mode === 'in' ? 'From wallet' : 'To wallet'}>
+            <select className={inputCls} value={walletId} onChange={(e) => setWalletId(e.target.value)}>
+              {data.wallets.map((w) => (
+                <option key={w.id} value={w.id}>{w.name}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Date">
+            <input className={inputCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Note (optional)">
+          <input className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Monthly saving" />
+        </Field>
+        {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+        <PrimaryButton onClick={() => void save()}>{mode === 'in' ? 'Add to Goal' : 'Withdraw to Wallet'}</PrimaryButton>
+        <GhostButton onClick={onDone}>Cancel</GhostButton>
+      </div>
+    </Modal>
+  )
+}
+
+function GoalForm({ existing, onDone }: { existing?: Goal; onDone: () => void }) {
+  const { data, update } = useStore()
+  const [name, setName] = useState(existing?.name ?? '')
+  const [target, setTarget] = useState(existing ? paisaToInput(existing.targetAmount) : '')
+  const [targetDate, setTargetDate] = useState(existing?.targetDate ?? '')
+  const [color, setColor] = useState(existing?.color ?? PALETTE[0])
+  const [error, setError] = useState('')
+
+  async function save() {
+    if (!name.trim()) return setError('Please enter a goal name.')
+    const targetPaisa = parseRupees(target)
+    if (Number.isNaN(targetPaisa) || targetPaisa <= 0) return setError('Please enter a valid target amount.')
+    const goal: Goal = {
+      id: existing?.id ?? uid(),
+      name: name.trim(),
+      targetAmount: targetPaisa,
+      targetDate: targetDate || undefined,
+      color,
+      createdAt: existing?.createdAt ?? Date.now(),
+    }
+    const goals = existing ? data.goals.map((g) => (g.id === existing.id ? goal : g)) : [...data.goals, goal]
+    await update({ ...data, goals })
+    onDone()
+  }
+
+  return (
+    <Modal title={existing ? 'Edit Goal' : 'Create Savings Goal'} onClose={onDone}>
+      <div className="space-y-4">
+        <Field label="Goal name">
+          <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. New Bike" autoFocus={!existing} />
+        </Field>
+        <Field label="Target amount (Rs)">
+          <input className={`${inputCls} py-3 text-center text-2xl font-extrabold`} value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" placeholder="0" />
+        </Field>
+        <Field label="Target date (optional)">
+          <input className={inputCls} type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
+        </Field>
+        <div>
+          <div className="mb-2 text-sm font-medium text-gray-700">Colour</div>
+          <div className="flex flex-wrap gap-2">
+            {PALETTE.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={`Colour ${c}`}
+                onClick={() => setColor(c)}
+                className={`h-9 w-9 rounded-full transition ${color === c ? 'ring-2 ring-offset-2 ring-[#130B59] scale-110' : ''}`}
+                style={{ backgroundColor: c }}
+              />
+            ))}
+          </div>
+        </div>
+        {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+        <PrimaryButton onClick={() => void save()}>{existing ? 'Save Changes' : 'Create Goal'}</PrimaryButton>
+        <GhostButton onClick={onDone}>Cancel</GhostButton>
+      </div>
+    </Modal>
+  )
+}

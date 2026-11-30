@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { AppData } from './lib/types'
+import type { AppData, FeatureView } from './lib/types'
 import { decryptData } from './lib/crypto'
 import { loadVault } from './lib/db'
+import { migrateData } from './lib/defaults'
+import { billsNeedingAttention } from './lib/features'
+import { formatPKR } from './lib/format'
 import { StoreProvider } from './lib/store'
 import { LockScreen, Onboarding } from './screens/Auth'
 import { HomeScreen } from './screens/Home'
@@ -10,6 +13,11 @@ import { ActivityScreen } from './screens/Activity'
 import { BudgetsScreen } from './screens/Budgets'
 import { WalletsScreen } from './screens/Wallets'
 import { MoreScreen } from './screens/More'
+import { KhataScreen } from './screens/Khata'
+import { BillsScreen } from './screens/Bills'
+import { GoalsScreen } from './screens/Goals'
+import { ReportsScreen } from './screens/Reports'
+import { InsightsScreen } from './screens/Insights'
 import { Logo, Modal } from './components/ui'
 
 type Tab = 'home' | 'activity' | 'budgets' | 'wallets' | 'more'
@@ -29,15 +37,44 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'more', label: 'More', icon: '•••' },
 ]
 
+const VIEW_TITLES: Record<FeatureView, string> = {
+  khata: 'Khata / Udhaar',
+  bills: 'Bills & Reminders',
+  goals: 'Savings Goals',
+  reports: 'Reports',
+  insights: 'Smart Insights',
+}
+
+/** Local bill notifications (no server push): once per bill per due date, when the app opens. */
+function notifyDueBills(data: AppData) {
+  try {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+    for (const { bill, due } of billsNeedingAttention(data)) {
+      const key = `asaan-hisab-notified-${bill.id}-${due.dueDate}`
+      if (localStorage.getItem(key)) continue
+      localStorage.setItem(key, '1')
+      const when = due.status === 'overdue' ? `was due on ${due.dueDate}` : due.daysLeft === 0 ? 'is due today' : `is due in ${due.daysLeft} day${due.daysLeft === 1 ? '' : 's'}`
+      new Notification(`Bill reminder: ${bill.name}`, { body: `${bill.name} (${formatPKR(bill.amount)}) ${when}. Open Asaan Hisab to mark it paid.` })
+    }
+  } catch {
+    // Notifications are best-effort only
+  }
+}
+
 export default function App() {
   const [phase, setPhase] = useState<Phase>('loading')
   const [session, setSession] = useState<Session | null>(null)
   const [tab, setTab] = useState<Tab>('home')
+  const [view, setView] = useState<FeatureView | null>(null)
   const [showAdd, setShowAdd] = useState(false)
 
   useEffect(() => {
     void loadVault().then((record) => setPhase(record ? 'locked' : 'onboarding'))
   }, [])
+
+  useEffect(() => {
+    if (phase === 'ready' && session) notifyDueBills(session.data)
+  }, [phase, session])
 
   async function unlock(pin: string): Promise<boolean> {
     const record = await loadVault()
@@ -46,7 +83,7 @@ export default function App() {
       return false
     }
     try {
-      const data = await decryptData(record, pin)
+      const data = migrateData(await decryptData(record, pin))
       setSession({ data, pin, salt: record.salt })
       setPhase('ready')
       return true
@@ -58,7 +95,13 @@ export default function App() {
   function lock() {
     setSession(null)
     setTab('home')
+    setView(null)
     setPhase('locked')
+  }
+
+  function goTab(next: Tab) {
+    setView(null)
+    setTab(next)
   }
 
   if (phase === 'loading') {
@@ -73,7 +116,7 @@ export default function App() {
     return (
       <Onboarding
         onDone={(data, pin, salt) => {
-          setSession({ data, pin, salt })
+          setSession({ data: migrateData(data), pin, salt })
           setPhase('ready')
         }}
       />
@@ -88,17 +131,33 @@ export default function App() {
     <StoreProvider initialData={session.data} pin={session.pin} salt={session.salt} onLock={lock}>
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-[#f3f5f7]">
         <main className="flex-1 px-4 pb-28 pt-5">
-          {tab === 'home' ? <HomeScreen onOpenActivity={() => setTab('activity')} /> : null}
-          {tab === 'activity' ? <ActivityScreen /> : null}
-          {tab === 'budgets' ? <BudgetsScreen /> : null}
-          {tab === 'wallets' ? <WalletsScreen /> : null}
-          {tab === 'more' ? <MoreScreen /> : null}
+          {view ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={() => setView(null)} className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-bold text-[#130B59]">← Back</button>
+                <h1 className="text-xl font-extrabold text-[#130B59]">{VIEW_TITLES[view]}</h1>
+              </div>
+              {view === 'khata' ? <KhataScreen /> : null}
+              {view === 'bills' ? <BillsScreen /> : null}
+              {view === 'goals' ? <GoalsScreen /> : null}
+              {view === 'reports' ? <ReportsScreen /> : null}
+              {view === 'insights' ? <InsightsScreen /> : null}
+            </div>
+          ) : (
+            <>
+              {tab === 'home' ? <HomeScreen onOpenActivity={() => goTab('activity')} onNavigate={setView} /> : null}
+              {tab === 'activity' ? <ActivityScreen /> : null}
+              {tab === 'budgets' ? <BudgetsScreen /> : null}
+              {tab === 'wallets' ? <WalletsScreen /> : null}
+              {tab === 'more' ? <MoreScreen onNavigate={setView} /> : null}
+            </>
+          )}
         </main>
 
         <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-gray-200 bg-white/95 backdrop-blur" aria-label="Main navigation">
           <div className="relative grid grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)]">
             {TABS.slice(0, 2).map((t) => (
-              <NavButton key={t.id} tab={t} active={tab === t.id} onClick={() => setTab(t.id)} />
+              <NavButton key={t.id} tab={t} active={!view && tab === t.id} onClick={() => goTab(t.id)} />
             ))}
             <div className="flex items-start justify-center">
               <button
@@ -111,7 +170,7 @@ export default function App() {
               </button>
             </div>
             {TABS.slice(2).map((t) => (
-              <NavButton key={t.id} tab={t} active={tab === t.id} onClick={() => setTab(t.id)} />
+              <NavButton key={t.id} tab={t} active={!view && tab === t.id} onClick={() => goTab(t.id)} />
             ))}
           </div>
         </nav>

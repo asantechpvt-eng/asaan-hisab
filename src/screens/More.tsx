@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { VaultRecord } from '../lib/types'
+import type { FeatureView, VaultRecord } from '../lib/types'
 import { useStore } from '../lib/store'
 import { decryptData, isValidPin } from '../lib/crypto'
 import { saveVault } from '../lib/db'
@@ -9,7 +9,15 @@ import { Card, Field, GhostButton, Modal, PrimaryButton, inputCls } from '../com
 
 const PALETTE = ['#007D51', '#130B59', '#e11d48', '#d97706', '#2563eb', '#7c3aed', '#0891b2', '#db2777', '#059669', '#6b7280']
 
-export function MoreScreen() {
+const FEATURE_MENU: { view: FeatureView; title: string; sub: string; icon: string }[] = [
+  { view: 'khata', title: 'Khata / Udhaar', sub: 'Track money given and received per person', icon: 'K' },
+  { view: 'bills', title: 'Bills & Reminders', sub: 'Monthly bills, due dates and payment history', icon: 'B' },
+  { view: 'goals', title: 'Savings Goals', sub: 'Save towards a target, step by step', icon: 'G' },
+  { view: 'reports', title: 'Reports', sub: 'Category charts, trends and month comparison', icon: 'R' },
+  { view: 'insights', title: 'Smart Insights', sub: 'Forecasts and tips from your own data', icon: 'S' },
+]
+
+export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => void }) {
   const { data, update, changePin, exportBackup, lock } = useStore()
   const [name, setName] = useState(data.profileName)
   const [salary, setSalary] = useState(paisaToInput(data.salary))
@@ -84,7 +92,7 @@ export function MoreScreen() {
   async function doExport() {
     try {
       const record = await exportBackup()
-      const blob = new Blob([JSON.stringify({ app: 'asaan-hisab', version: 1, exportedAt: new Date().toISOString(), vault: record }, null, 2)], {
+      const blob = new Blob([JSON.stringify({ app: 'asaan-hisab', version: 2, exportedAt: new Date().toISOString(), vault: record }, null, 2)], {
         type: 'application/json',
       })
       const url = URL.createObjectURL(blob)
@@ -128,6 +136,21 @@ export function MoreScreen() {
       <h1 className="text-xl font-extrabold text-[#130B59]">More</h1>
       {message ? <div className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">{message}</div> : null}
       {error ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+
+      <Card className="!p-2">
+        <div className="divide-y divide-gray-50">
+          {FEATURE_MENU.map((item) => (
+            <button key={item.view} type="button" onClick={() => onNavigate(item.view)} className="flex w-full items-center gap-3 px-2 py-3 text-left">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#007D51] text-sm font-extrabold text-white">{item.icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-[#222222]">{item.title}</span>
+                <span className="block truncate text-xs text-gray-500">{item.sub}</span>
+              </span>
+              <span className="text-lg text-gray-300">›</span>
+            </button>
+          ))}
+        </div>
+      </Card>
 
       <Card>
         <h2 className="font-bold text-[#222222]">Profile & Salary Cycle</h2>

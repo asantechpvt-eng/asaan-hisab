@@ -35,7 +35,7 @@ export function newAppData(input: {
   wallets: Wallet[]
 }): AppData {
   return {
-    version: 1,
+    version: 2,
     profileName: input.profileName,
     salary: input.salary,
     cycleDay: input.cycleDay,
@@ -44,5 +44,31 @@ export function newAppData(input: {
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     transactions: [],
     budgets: {},
+    people: [],
+    bills: [],
+    goals: [],
+  }
+}
+
+/**
+ * Upgrade decrypted data of any older shape to the current AppData (v2).
+ * Phase 1 blobs (version 1) simply gain the new empty collections —
+ * no existing record is touched, so nothing is lost.
+ */
+export function migrateData(raw: unknown): AppData {
+  const d = (raw ?? {}) as Partial<AppData> & { version?: number }
+  return {
+    version: 2,
+    profileName: d.profileName ?? '',
+    salary: d.salary ?? 0,
+    cycleDay: d.cycleDay ?? 1,
+    monthlyBudget: d.monthlyBudget ?? d.salary ?? 0,
+    wallets: Array.isArray(d.wallets) ? d.wallets : defaultWallets(),
+    categories: Array.isArray(d.categories) ? d.categories : DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+    transactions: Array.isArray(d.transactions) ? d.transactions : [],
+    budgets: d.budgets && typeof d.budgets === 'object' ? d.budgets : {},
+    people: Array.isArray(d.people) ? d.people : [],
+    bills: Array.isArray(d.bills) ? d.bills.map((b) => ({ ...b, payments: Array.isArray(b.payments) ? b.payments : [] })) : [],
+    goals: Array.isArray(d.goals) ? d.goals : [],
   }
 }

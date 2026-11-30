@@ -10,7 +10,7 @@ import { AddTransaction } from './AddTransaction'
 export function ActivityScreen() {
   const { data, update } = useStore()
   const [search, setSearch] = useState('')
-  const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income' | 'transfer'>('all')
+  const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income' | 'transfer' | 'khata' | 'goal'>('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [walletFilter, setWalletFilter] = useState('all')
   const [monthFilter, setMonthFilter] = useState('')
@@ -56,7 +56,12 @@ export function ActivityScreen() {
   async function doDelete() {
     if (!selected) return
     if (selected.receiptId) await deleteReceipt(selected.receiptId)
-    await update({ ...data, transactions: data.transactions.filter((t) => t.id !== selected.id) })
+    // If this expense came from paying a bill, remove the bill payment too
+    // so the bill correctly shows as unpaid again.
+    const bills = selected.billId
+      ? data.bills.map((b) => (b.id === selected.billId ? { ...b, payments: b.payments.filter((p) => p.txId !== selected.id) } : b))
+      : data.bills
+    await update({ ...data, bills, transactions: data.transactions.filter((t) => t.id !== selected.id) })
     setSelected(null)
     setConfirmDelete(false)
   }
@@ -77,6 +82,8 @@ export function ActivityScreen() {
           <option value="expense">Expense</option>
           <option value="income">Income</option>
           <option value="transfer">Transfer</option>
+          <option value="khata">Khata</option>
+          <option value="goal">Goal</option>
         </select>
         <input className={inputCls} type="month" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} aria-label="Filter by month" />
         <select className={inputCls} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
@@ -139,7 +146,13 @@ export function ActivityScreen() {
             <div className="space-y-3">
               <TxRow tx={selected} />
               {selected.tags.length > 0 ? <div className="text-sm text-gray-600">Tags: {selected.tags.join(', ')}</div> : null}
-              <GhostButton onClick={() => setEditing(true)}>Edit</GhostButton>
+              {selected.type === 'khata' || selected.type === 'goal' ? (
+                <p className="rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-600">
+                  This is a {selected.type === 'khata' ? 'khata' : 'savings goal'} entry. To edit it, open {selected.type === 'khata' ? 'Khata' : 'Goals'} from the More tab. Deleting it here is safe and updates balances.
+                </p>
+              ) : (
+                <GhostButton onClick={() => setEditing(true)}>Edit</GhostButton>
+              )}
               <GhostButton danger onClick={() => setConfirmDelete(true)}>Delete</GhostButton>
             </div>
           )}
