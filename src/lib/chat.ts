@@ -22,7 +22,7 @@ import { APP_LINK } from './plan'
  * shows "Chat is not ready yet"). The owner/parent sets the real
  * VPS address here at deploy time, e.g. 'https://chat.asanaipos.com'.
  */
-export const CHAT_SERVER_URL = ''
+export const CHAT_SERVER_URL = 'https://asanaipos.com/chat-api'
 
 export function chatReady(): boolean {
   return CHAT_SERVER_URL.trim().length > 0
