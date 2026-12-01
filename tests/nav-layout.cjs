@@ -54,11 +54,11 @@ for (const w of [360, 375, 390]) {
   check(`FAB clearance to nearest tab at ${w}px = ${clearance.toFixed(1)}px each side (> 0)`, clearance > 0)
 }
 
-for (const label of ['Home', 'History', 'Budget', 'Wallets']) {
+for (const label of ['Home', 'History', 'Chat', 'More']) {
   check(`tab "${label}" present`, src.includes(`label: '${label}'`))
 }
 check('Settings NOT in bottom bar (owner order)', !src.includes(`label: 'Settings'`))
-check('Settings gear button in header (top corner)', src.includes('aria-label="Settings"') && src.includes(`goTab('more')`))
+check('Budget/Wallets NOT in bottom bar (owner-approved 5-item bar)', !src.includes(`label: 'Budget'`) && !src.includes(`label: 'Wallets'`))
 check('FAB positioned left-1/2 -translate-x-1/2 (true center)', src.includes('left-1/2') && src.includes('-translate-x-1/2'))
 check('main content has bottom padding for nav (pb-32)', src.includes('pb-32'))
 

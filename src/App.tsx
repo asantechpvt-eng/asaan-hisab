@@ -55,7 +55,7 @@ import { fetchNews, unseenNews } from './lib/news'
 import { LockedFeature, Logo, Modal } from './components/ui'
 import { Icon, type IconName } from './components/icons'
 
-type Tab = 'home' | 'activity' | 'budgets' | 'wallets' | 'more'
+type Tab = 'home' | 'activity' | 'budgets' | 'wallets' | 'chat' | 'more'
 type Phase = 'loading' | 'locked' | 'ready' | 'error'
 
 interface Session {
@@ -66,13 +66,14 @@ interface Session {
   deviceKeyRaw?: Uint8Array
 }
 
-// Bottom bar stays clean: 4 tabs (2 + 2) around the centered + button.
-// Settings lives in the top corner (gear button in the header).
+// Bottom bar (owner-approved): Home, History, + (exact center), Chat,
+// More. Settings lives inside More. Budget/Wallets stay reachable from
+// Home (Details / Move Money) and More sections.
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'home', label: 'Home', icon: 'home' },
   { id: 'activity', label: 'History', icon: 'activity' },
-  { id: 'budgets', label: 'Budget', icon: 'pie' },
-  { id: 'wallets', label: 'Wallets', icon: 'wallet' },
+  { id: 'chat', label: 'Chat', icon: 'chat' },
+  { id: 'more', label: 'More', icon: 'grid' },
 ]
 
 const VIEW_TITLES: Record<FeatureView, string> = {
@@ -494,20 +495,8 @@ export default function App() {
       <AppWatchers />
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-[#f5f8f6]">
         {!view ? (
-          <header className="flex items-center justify-between px-5 pt-5">
+          <header className="flex items-center px-5 pt-5">
             <Logo />
-            {tab !== 'more' ? (
-              <button
-                type="button"
-                onClick={() => goTab('more')}
-                aria-label="Settings"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
-              >
-                <Icon name="settings" size={21} strokeWidth={2} />
-              </button>
-            ) : (
-              <span className="w-11 shrink-0" />
-            )}
           </header>
         ) : null}
         <main className="flex-1 px-5 pb-32 pt-6">
@@ -571,6 +560,7 @@ export default function App() {
               {tab === 'activity' ? <ActivityScreen /> : null}
               {tab === 'budgets' ? <BudgetsScreen /> : null}
               {tab === 'wallets' ? <WalletsScreen /> : null}
+              {tab === 'chat' ? <PaidGate featureName="Chat" onOpenPlan={() => goTab('more')}><ChatScreen /></PaidGate> : null}
               {tab === 'more' ? <MoreScreen onNavigate={setView} /> : null}
             </>
           )}
