@@ -450,6 +450,8 @@ export interface AppData {
   onlyExpensesMode?: boolean
   /** The user's own phone number for the Month Summary SMS */
   ownPhone?: string
+  /** first-start intro screens seen (shown once, with Skip) */
+  introSeen?: boolean
   /** Card Bill Money: the one active card bill being saved for */
   cardBill?: { amount: number; dueDate: string }
   /** when the 2-day free trial started (ms epoch); set on first launch */

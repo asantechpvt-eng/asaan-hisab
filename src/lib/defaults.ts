@@ -196,6 +196,7 @@ export function migrateData(raw: unknown): AppData {
       : [],
     onlyExpensesMode: typeof d.onlyExpensesMode === 'boolean' ? d.onlyExpensesMode : undefined,
     ownPhone: typeof d.ownPhone === 'string' && d.ownPhone ? d.ownPhone : undefined,
+    introSeen: typeof d.introSeen === 'boolean' ? d.introSeen : undefined,
     cardBill:
       d.cardBill && typeof d.cardBill.amount === 'number' && typeof d.cardBill.dueDate === 'string'
         ? { amount: d.cardBill.amount, dueDate: d.cardBill.dueDate }

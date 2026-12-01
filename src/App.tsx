@@ -320,6 +320,77 @@ function AppWatchers() {
   )
 }
 
+const INTRO_SLIDES: { icon: IconName; title: string; text: string }[] = [
+  { icon: 'home', title: 'Welcome to Asaan Hisab', text: 'Your daily money, simple and clear. No tension, no confusion.' },
+  { icon: 'chart', title: 'Know your limit', text: 'See how much you can spend today. Your money stays in control.' },
+  { icon: 'chat', title: 'Udhaar and friends', text: 'Keep udhaar records safe. Chat with friends in the app.' },
+  { icon: 'target', title: 'Save every month', text: 'Small savings daily. Big money at month end.' },
+]
+
+/** First-start intro: 4 welcome screens, then add mobile number
+ *  (no OTP). Skip is always visible — the app opens directly. */
+function IntroScreens() {
+  const { data, update } = useStore()
+  const [step, setStep] = useState(0)
+  const [phone, setPhone] = useState(data.ownPhone ?? '')
+  if (data.introSeen) return null
+
+  const finish = (withPhone: boolean) => {
+    const clean = phone.replace(/[^\d+]/g, '')
+    void update({ ...data, introSeen: true, ownPhone: withPhone && clean ? clean : data.ownPhone })
+  }
+  const isNumberStep = step >= INTRO_SLIDES.length
+  const slide = INTRO_SLIDES[Math.min(step, INTRO_SLIDES.length - 1)]
+
+  return (
+    <div className="fixed inset-0 z-50 mx-auto flex w-full max-w-md flex-col bg-[#f5f8f6] px-6 pb-10 pt-6">
+      <div className="flex items-center justify-between">
+        <Logo />
+        <button type="button" onClick={() => finish(false)} className="rounded-full px-4 py-2 text-sm font-extrabold text-[#007D51] transition active:scale-95">
+          Skip
+        </button>
+      </div>
+
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <span className="flex h-24 w-24 items-center justify-center rounded-[28px] bg-[#007D51] text-white shadow-[0_16px_36px_rgba(0,125,81,0.35)]">
+          <Icon name={isNumberStep ? 'phone' : slide.icon} size={44} strokeWidth={1.8} />
+        </span>
+        <h1 className="mt-7 text-[26px] font-extrabold leading-tight tracking-tight text-[#222222]">
+          {isNumberStep ? 'Add your mobile number' : slide.title}
+        </h1>
+        <p className="mt-2 max-w-[300px] text-[15px] font-medium leading-relaxed text-gray-500">
+          {isNumberStep ? 'Your number stays on this phone. No code, no SMS.' : slide.text}
+        </p>
+        {isNumberStep ? (
+          <input
+            className="mt-6 w-full max-w-[300px] rounded-2xl border border-[#e6ece9] bg-white px-4 py-3.5 text-center text-lg font-bold text-[#222222] outline-none focus:border-[#007D51]"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="0300 1234567"
+          />
+        ) : null}
+      </div>
+
+      <div className="mb-6 flex items-center justify-center gap-2">
+        {[...INTRO_SLIDES, null].map((_, i) => (
+          <span key={i} className={`h-2 rounded-full transition-all ${i === step ? 'w-6 bg-[#007D51]' : 'w-2 bg-[#d8e2dd]'}`} />
+        ))}
+      </div>
+
+      {isNumberStep ? (
+        <button type="button" onClick={() => finish(true)} className="w-full rounded-[20px] bg-[#007D51] px-4 py-4 text-base font-extrabold text-white shadow-[0_10px_28px_rgba(0,125,81,0.35)] transition active:scale-[0.98]">
+          Add Number
+        </button>
+      ) : (
+        <button type="button" onClick={() => setStep(step + 1)} className="w-full rounded-[20px] bg-[#007D51] px-4 py-4 text-base font-extrabold text-white shadow-[0_10px_28px_rgba(0,125,81,0.35)] transition active:scale-[0.98]">
+          Next
+        </button>
+      )}
+    </div>
+  )
+}
+
 export default function App() {
   const [phase, setPhase] = useState<Phase>('loading')
   const [session, setSession] = useState<Session | null>(null)
@@ -493,6 +564,7 @@ export default function App() {
   return (
     <StoreProvider initialData={session.data} initialMode={session.mode} pin={session.pin} salt={session.salt} deviceKeyRaw={session.deviceKeyRaw} onLock={lock}>
       <AppWatchers />
+      <IntroScreens />
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-[#f5f8f6]">
         {!view ? (
           <header className="flex items-center px-5 pt-5">
