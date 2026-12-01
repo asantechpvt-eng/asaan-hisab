@@ -456,6 +456,11 @@ export default function App() {
   const [addType, setAddType] = useState<'expense' | 'income'>('expense')
   const [bioAvailable, setBioAvailable] = useState(false)
 
+  // Every tab/page opens from the top — scroll never carries across.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [tab, view])
+
   useEffect(() => {
     void (async () => {
       try {
