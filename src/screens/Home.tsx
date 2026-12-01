@@ -99,7 +99,6 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
     { label: 'Add Income', icon: 'arrowDown', color: '#007D51', onClick: () => onAdd('income') },
     { label: 'Add Expense', icon: 'arrowUp', color: '#e11d48', onClick: () => onAdd('expense') },
     { label: 'Move Money', icon: 'swap', color: '#2563eb', onClick: onOpenWallets },
-    { label: 'Money Lent', icon: 'book', color: '#130B59', onClick: () => onNavigate('khata') },
     { label: 'Bills', icon: 'receipt', color: '#7c3aed', onClick: () => onNavigate('bills') },
     { label: 'Goals', icon: 'target', color: '#d97706', onClick: () => onNavigate('goals') },
     ...(chatReady() ? [{ label: 'Chat', icon: 'chat' as IconName, color: '#007D51', onClick: () => onNavigate('chat') }] : []),
@@ -217,6 +216,134 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
           Free plan — tap to unlock all features
         </button>
       ) : null}
+
+      {/* Salary pace hero: "How much can I spend today?" (Paid Plan feature) */}
+      {pace.budget > 0 && unlocked ? (
+        <HeroCard className="relative overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/10" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-white/5" />
+          <div className="relative flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+              Today's Limit
+            </div>
+            <button
+              type="button"
+              onClick={() => setHideAmounts((h) => !h)}
+              aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition active:scale-95"
+            >
+              <Icon name={hideAmounts ? 'eyeOff' : 'eye'} size={18} />
+            </button>
+          </div>
+          <div className="relative mt-1 flex items-center gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="text-[34px] font-extrabold leading-none tracking-tight">{masked(formatPKR(Math.max(0, pace.dailyAllowance)))}</div>
+              <div className="mt-2.5 text-[12px] font-medium leading-relaxed text-white/80">
+                {masked(formatPKR(Math.max(0, pace.remaining)))} left · {pace.cycle.remainingDays} day{pace.cycle.remainingDays === 1 ? '' : 's'} left
+                <br />
+                Salary day: {salaryDayLabel} · Day {pace.cycle.elapsedDays} of {pace.cycle.totalDays}
+              </div>
+            </div>
+            <div className="shrink-0">
+              <PaceRing light pct={pace.spentPct} label={`${Math.round(pace.spentPct)}%`} sub="of budget spent" size={112} />
+            </div>
+          </div>
+          {pace.willRunOutEarly ? (
+            <div className={`relative mt-3.5 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-white ${pace.remaining <= 0 ? 'bg-red-500/30' : 'bg-amber-400/25'}`}>
+              <Icon name="alert" size={18} className="mt-0.5 shrink-0" strokeWidth={2.1} />
+              <span>
+                {pace.remaining <= 0
+                  ? `Budget finished — you have spent ${formatPKR(-pace.remaining)} more than your budget. Salary day is ${salaryDayLabel}.`
+                  : `At this speed, money will finish on ${pace.runOutDate ? pace.runOutDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'} — ${pace.runOutDaysEarly} day${pace.runOutDaysEarly === 1 ? '' : 's'} before salary day.`}
+              </span>
+            </div>
+          ) : pace.spent > 0 ? (
+            <div className="relative mt-3.5 flex items-start gap-2.5 rounded-2xl bg-white/15 px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-white">
+              <Icon name="check" size={18} className="mt-0.5 shrink-0" strokeWidth={2.2} />
+              <span>On track — at this speed, money lasts till salary day ({salaryDayLabel}).</span>
+            </div>
+          ) : null}
+          <div className="relative mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
+            <HeroPill label="Total Balance" value={masked(formatPKR(balance))} icon="wallet" />
+            <HeroPill label="Spent" value={masked(formatPKR(pace.spent))} icon="arrowUp" />
+          </div>
+        </HeroCard>
+      ) : (
+        <HeroCard className="relative overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/10" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-white/5" />
+          <div className="relative flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                Total Balance
+              </div>
+              <div className="mt-1.5 text-[32px] font-extrabold leading-none tracking-tight">{masked(formatPKR(balance))}</div>
+              <div className="mt-2 text-[12px] font-medium leading-relaxed text-white/75">
+                {pace.budget > 0
+                  ? 'Daily limit and smart features are in the Paid Plan — see Settings.'
+                  : 'Add your monthly income in Settings to see how much you can spend each day.'}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setHideAmounts((h) => !h)}
+              aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition active:scale-95"
+            >
+              <Icon name={hideAmounts ? 'eyeOff' : 'eye'} size={18} />
+            </button>
+          </div>
+          <div className="relative mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
+            <HeroPill label="Income" value={masked(formatPKR(pace.income))} icon="arrowDown" />
+            <HeroPill label="Expenses" value={masked(formatPKR(pace.spent))} icon="arrowUp" />
+          </div>
+        </HeroCard>
+      )}
+
+      {/* Special Features: what makes this app different — shown first */}
+      <div>
+        <div className="flex items-center gap-2 px-0.5">
+          <Icon name="spark" size={15} className="shrink-0 text-[#007D51]" strokeWidth={2.2} />
+          <h2 className="text-[15px] font-extrabold tracking-tight text-[#222222]">Special Features</h2>
+          <span className="truncate text-[11px] font-semibold text-gray-400">only in this app</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => onNavigate('khata')} className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#130B59] to-[#2a1e8f] p-4 text-left text-white shadow-[0_10px_24px_rgba(19,11,89,0.28)] transition active:scale-[0.98]">
+            <div aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
+            <span className="relative flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15 ring-1 ring-white/20">
+              <Icon name="book" size={20} strokeWidth={2} />
+            </span>
+            <span className="relative mt-3 block truncate text-[14px] font-extrabold leading-tight">Udhaar Khata</span>
+            <span className="relative mt-0.5 block text-[11px] font-medium leading-snug text-white/75">Who owes you — clear record</span>
+          </button>
+          <button type="button" onClick={() => onNavigate('committee')} className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#0e7490] to-[#0aa2c0] p-4 text-left text-white shadow-[0_10px_24px_rgba(14,116,144,0.28)] transition active:scale-[0.98]">
+            <div aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
+            <span className="relative flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15 ring-1 ring-white/20">
+              <Icon name="users" size={20} strokeWidth={2} />
+            </span>
+            <span className="relative mt-3 block truncate text-[14px] font-extrabold leading-tight">Committee</span>
+            <span className="relative mt-0.5 block text-[11px] font-medium leading-snug text-white/75">Monthly BC — full record</span>
+          </button>
+          <button type="button" onClick={() => onNavigate('shop')} className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#007D51] to-[#00a86b] p-4 text-left text-white shadow-[0_10px_24px_rgba(0,125,81,0.28)] transition active:scale-[0.98]">
+            <div aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
+            <span className="relative flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15 ring-1 ring-white/20">
+              <Icon name="store" size={20} strokeWidth={2} />
+            </span>
+            <span className="relative mt-3 block truncate text-[14px] font-extrabold leading-tight">My Shop</span>
+            <span className="relative mt-0.5 block text-[11px] font-medium leading-snug text-white/75">Shop money, kept separate</span>
+          </button>
+          <button type="button" onClick={() => onNavigate('helper')} className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#2a1e8f] to-[#130B59] p-4 text-left text-white shadow-[0_10px_24px_rgba(19,11,89,0.28)] transition active:scale-[0.98]">
+            <div aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
+            <span className="relative flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15 ring-1 ring-white/20">
+              <Icon name="mic" size={20} strokeWidth={2} />
+            </span>
+            <span className="relative mt-3 block truncate text-[14px] font-extrabold leading-tight">Ask Helper</span>
+            <span className="relative mt-0.5 block text-[11px] font-medium leading-snug text-white/75">Say it — it does it for you</span>
+          </button>
+        </div>
+      </div>
 
       {/* One-time question: Do you run a shop? (asked once, never again) */}
       {data.runsShop === undefined ? (
@@ -421,91 +548,6 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
           </Card>
         </button>
       ) : null}
-
-      {/* Salary pace hero: "How much can I spend today?" (Paid Plan feature) */}
-      {pace.budget > 0 && unlocked ? (
-        <HeroCard className="relative overflow-hidden">
-          <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/10" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-white/5" />
-          <div className="relative flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-              Today's Limit
-            </div>
-            <button
-              type="button"
-              onClick={() => setHideAmounts((h) => !h)}
-              aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition active:scale-95"
-            >
-              <Icon name={hideAmounts ? 'eyeOff' : 'eye'} size={18} />
-            </button>
-          </div>
-          <div className="relative mt-1 flex items-center gap-4">
-            <div className="min-w-0 flex-1">
-              <div className="text-[34px] font-extrabold leading-none tracking-tight">{masked(formatPKR(Math.max(0, pace.dailyAllowance)))}</div>
-              <div className="mt-2.5 text-[12px] font-medium leading-relaxed text-white/80">
-                {masked(formatPKR(Math.max(0, pace.remaining)))} left · {pace.cycle.remainingDays} day{pace.cycle.remainingDays === 1 ? '' : 's'} left
-                <br />
-                Salary day: {salaryDayLabel} · Day {pace.cycle.elapsedDays} of {pace.cycle.totalDays}
-              </div>
-            </div>
-            <div className="shrink-0">
-              <PaceRing light pct={pace.spentPct} label={`${Math.round(pace.spentPct)}%`} sub="of budget spent" size={112} />
-            </div>
-          </div>
-          {pace.willRunOutEarly ? (
-            <div className={`relative mt-3.5 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-white ${pace.remaining <= 0 ? 'bg-red-500/30' : 'bg-amber-400/25'}`}>
-              <Icon name="alert" size={18} className="mt-0.5 shrink-0" strokeWidth={2.1} />
-              <span>
-                {pace.remaining <= 0
-                  ? `Budget finished — you have spent ${formatPKR(-pace.remaining)} more than your budget. Salary day is ${salaryDayLabel}.`
-                  : `At this speed, money will finish on ${pace.runOutDate ? pace.runOutDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'} — ${pace.runOutDaysEarly} day${pace.runOutDaysEarly === 1 ? '' : 's'} before salary day.`}
-              </span>
-            </div>
-          ) : pace.spent > 0 ? (
-            <div className="relative mt-3.5 flex items-start gap-2.5 rounded-2xl bg-white/15 px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-white">
-              <Icon name="check" size={18} className="mt-0.5 shrink-0" strokeWidth={2.2} />
-              <span>On track — at this speed, money lasts till salary day ({salaryDayLabel}).</span>
-            </div>
-          ) : null}
-          <div className="relative mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
-            <HeroPill label="Total Balance" value={masked(formatPKR(balance))} icon="wallet" />
-            <HeroPill label="Spent" value={masked(formatPKR(pace.spent))} icon="arrowUp" />
-          </div>
-        </HeroCard>
-      ) : (
-        <HeroCard className="relative overflow-hidden">
-          <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/10" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-white/5" />
-          <div className="relative flex items-start justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                Total Balance
-              </div>
-              <div className="mt-1.5 text-[32px] font-extrabold leading-none tracking-tight">{masked(formatPKR(balance))}</div>
-              <div className="mt-2 text-[12px] font-medium leading-relaxed text-white/75">
-                {pace.budget > 0
-                  ? 'Daily limit and smart features are in the Paid Plan — see Settings.'
-                  : 'Add your monthly income in Settings to see how much you can spend each day.'}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setHideAmounts((h) => !h)}
-              aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition active:scale-95"
-            >
-              <Icon name={hideAmounts ? 'eyeOff' : 'eye'} size={18} />
-            </button>
-          </div>
-          <div className="relative mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
-            <HeroPill label="Income" value={masked(formatPKR(pace.income))} icon="arrowDown" />
-            <HeroPill label="Expenses" value={masked(formatPKR(pace.spent))} icon="arrowUp" />
-          </div>
-        </HeroCard>
-      )}
 
       {/* Salary Day prompt */}
       {salarySplitPending && unlocked ? (
