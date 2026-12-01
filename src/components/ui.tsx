@@ -86,6 +86,27 @@ export function Pill({ children, tone = 'neutral', className = '' }: { children:
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${tones[tone]} ${className}`}>{children}</span>
 }
 
+/** Personal ⇄ My Shop mode switch — always visible at the top of Home
+ *  and Shop so the user always knows which mode they are in. */
+export function ModeToggle({ mode, onChange }: { mode: 'personal' | 'shop'; onChange: (m: 'personal' | 'shop') => void }) {
+  const btn = (m: 'personal' | 'shop', label: string) => (
+    <button
+      type="button"
+      onClick={() => onChange(m)}
+      aria-pressed={mode === m}
+      className={`flex-1 rounded-full py-2.5 text-sm font-extrabold transition active:scale-[0.98] ${mode === m ? 'bg-[#007D51] text-white shadow-[0_6px_16px_rgba(0,125,81,0.35)]' : 'text-gray-500'}`}
+    >
+      {label}
+    </button>
+  )
+  return (
+    <div className="flex gap-1 rounded-full border border-[#e6ece9] bg-white p-1 card-shadow" role="group" aria-label="Mode">
+      {btn('personal', 'Personal')}
+      {btn('shop', 'My Shop')}
+    </div>
+  )
+}
+
 /** Tinted mini stat card (mint / soft-pink / light-blue family). */
 export function MiniStat({
   icon,

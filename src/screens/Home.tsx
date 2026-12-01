@@ -18,7 +18,7 @@ import { computeStreak, noSpendStatus } from '../lib/streak'
 import { monthlyScore, scoreLine } from '../lib/score'
 import { getPlanInfo, paidUnlocked } from '../lib/plan'
 import { formatDateLabel, formatPKR, todayISO } from '../lib/format'
-import { Avatar, Card, EmptyState, HeroCard, HeroPill, IconTile, MiniStat, PaceRing, Pill, ProgressBar, SectionHeader } from '../components/ui'
+import { Avatar, Card, EmptyState, HeroCard, HeroPill, IconTile, MiniStat, ModeToggle, PaceRing, Pill, ProgressBar, SectionHeader } from '../components/ui'
 import { Icon, type IconName } from '../components/icons'
 import { DonutChart } from '../components/charts'
 import { TxRow } from '../components/TxRow'
@@ -215,6 +215,9 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
           <Avatar name={data.profileName} size={42} />
         </div>
       </header>
+
+      {/* Mode switch: Personal ⇄ My Shop — always visible */}
+      <ModeToggle mode="personal" onChange={(m) => { if (m === 'shop') onNavigate('shop') }} />
 
       {/* Plan chip */}
       {plan.status === 'trial' ? (

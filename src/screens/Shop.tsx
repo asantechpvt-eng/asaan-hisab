@@ -19,7 +19,7 @@ import { ACTIVATION_WHATSAPP } from '../lib/plan'
 import { SHOP_WHATSAPP } from '../lib/shop'
 import { formatDateLabel, formatPKR, parseRupees, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Avatar, Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, inputCls } from '../components/ui'
+import { Avatar, Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, ModeToggle, Pill, PrimaryButton, inputCls } from '../components/ui'
 import { Icon } from '../components/icons'
 
 /** WhatsApp number for shop software questions (owner fills the constant). */
@@ -99,7 +99,7 @@ export function PosVideoCard() {
   )
 }
 
-export function ShopScreen() {
+export function ShopScreen({ onBackToPersonal }: { onBackToPersonal?: () => void } = {}) {
   const { data, update } = useStore()
   const [ym, setYm] = useState(currentMonth())
   const [shopNameInput, setShopNameInput] = useState('')
@@ -114,6 +114,7 @@ export function ShopScreen() {
   if (!data.shopName) {
     return (
       <div className="space-y-5">
+        <ModeToggle mode="shop" onChange={(m) => { if (m === 'personal') onBackToPersonal?.() }} />
         <HeroCard>
           <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">My Shop</div>
           <div className="mt-1.5 text-[24px] font-extrabold leading-tight tracking-tight">Keep your shop book here</div>
@@ -148,6 +149,7 @@ export function ShopScreen() {
 
   return (
     <div className="space-y-5">
+      <ModeToggle mode="shop" onChange={(m) => { if (m === 'personal') onBackToPersonal?.() }} />
       <HeroCard>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">

@@ -537,7 +537,7 @@ export default function App() {
               {view === 'prices' ? <PaidGate featureName="Last Price" onOpenPlan={() => goTab('more')}><LastPriceScreen /></PaidGate> : null}
               {view === 'promise' ? <PaidGate featureName="My Promise" onOpenPlan={() => goTab('more')}><PromiseScreen /></PaidGate> : null}
               {view === 'monthcard' ? <PaidGate featureName="Month Card" onOpenPlan={() => goTab('more')}><MonthCardScreen /></PaidGate> : null}
-              {view === 'shop' ? <PaidGate featureName="My Shop" onOpenPlan={() => goTab('more')}><ShopScreen /></PaidGate> : null}
+              {view === 'shop' ? <PaidGate featureName="My Shop" onOpenPlan={() => goTab('more')}><ShopScreen onBackToPersonal={() => setView(null)} /></PaidGate> : null}
               {view === 'calculator' ? <PaidGate featureName="Savings Calculator" onOpenPlan={() => goTab('more')}><SavingsCalculatorScreen onOpenGoals={() => setView('goals')} /></PaidGate> : null}
               {view === 'gallery' ? <PaidGate featureName="Expense Photos" onOpenPlan={() => goTab('more')}><GalleryScreen /></PaidGate> : null}
               {view === 'chat' ? <PaidGate featureName="Chat" onOpenPlan={() => goTab('more')}><ChatScreen /></PaidGate> : null}
