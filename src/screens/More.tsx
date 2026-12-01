@@ -12,6 +12,7 @@ import { speakUrdu, spokenAnswerUrdu } from '../lib/urduSpeech'
 import { listenOnce, speechRecognitionAvailable } from '../lib/voice'
 import { backupFileName, downloadBackup as downloadDriveBackup, driveConfigured, listBackups, markDriveConnected, requestDriveToken, uploadBackup, type DriveFileMeta } from '../lib/drive'
 import { normalizePhonePK, whatsappLink } from '../lib/features'
+import { ChatError, chatBlockedList, chatSetName, chatUnblock, type ChatUser } from '../lib/chat'
 import { Avatar, Card, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, SectionHeader, SmallButton, inputCls } from '../components/ui'
 import { categoryIcon, Icon, type IconName } from '../components/icons'
 
@@ -84,6 +85,76 @@ const FEATURE_SECTIONS: { title: string; items: FeatureMenuItem[] }[] = [
 ]
 
 const BACKUP_STALE_MS = 30 * 24 * 60 * 60 * 1000
+
+function ChatProfileCard() {
+  const { data, update } = useStore()
+  const profile = data.chatProfile
+  const [name, setName] = useState(profile?.displayName ?? '')
+  const [blocked, setBlocked] = useState<ChatUser[]>([])
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    if (!profile) return
+    void chatBlockedList(profile).then(setBlocked).catch(() => undefined)
+  }, [profile])
+
+  if (!profile) return null
+
+  async function saveName() {
+    if (!name.trim() || !profile) return
+    try {
+      await chatSetName(profile, name.trim())
+      await update({ ...data, chatProfile: { ...profile, displayName: name.trim() } })
+      setMessage('Name saved.')
+    } catch (e) {
+      setMessage(e instanceof ChatError ? e.message : 'Something went wrong. Please try again.')
+    }
+  }
+
+  async function unblock(userId: string) {
+    if (!profile) return
+    try {
+      await chatUnblock(profile, userId)
+      setBlocked(blocked.filter((b) => b.id !== userId))
+    } catch (e) {
+      setMessage(e instanceof ChatError ? e.message : 'Something went wrong. Please try again.')
+    }
+  }
+
+  return (
+    <Card>
+      <div className="flex items-center gap-3">
+        <Avatar name={profile.displayName} size={48} />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[15px] font-extrabold leading-snug text-[#222222]">{profile.displayName}</div>
+          <div className="mt-0.5 text-[12px] text-gray-400">My Chat Profile</div>
+        </div>
+      </div>
+      <div className="mt-4 space-y-3.5 border-t border-[#eef2f0] pt-4">
+        <Field label="Display name">
+          <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <GhostButton onClick={() => void saveName()}>Save Name</GhostButton>
+        {blocked.length > 0 ? (
+          <div>
+            <div className="text-[13px] font-bold text-[#222222]">Blocked people</div>
+            <div className="mt-2 space-y-2">
+              {blocked.map((b) => (
+                <div key={b.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
+                  <Avatar name={b.name} size={34} />
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold text-[#222222]">{b.name}</span>
+                  <SmallButton onClick={() => void unblock(b.id)}>Unblock</SmallButton>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {message ? <p className="text-sm font-semibold text-[#14532d]">{message}</p> : null}
+        <p className="text-xs leading-relaxed text-gray-400">Messages pass through the AsanAI server and are deleted after 30 days, or 7 days after being read.</p>
+      </div>
+    </Card>
+  )
+}
 
 export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => void }) {
   const { data, vaultMode, update, setPin, changePin, removePin, verifyPin, exportBackup, lock } = useStore()
@@ -620,6 +691,9 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
           <HeroPill label="Salary day" value={`Day ${data.cycleDay}`} icon="calendar" />
         </div>
       </HeroCard>
+
+      {/* Chat profile (moved here from the Chats screen — owner order) */}
+      {data.chatProfile ? <ChatProfileCard /> : null}
 
       {/* Settings list (Easypaisa style): clear sections, one row per
           setting — icon, clear label, small line, arrow. */}

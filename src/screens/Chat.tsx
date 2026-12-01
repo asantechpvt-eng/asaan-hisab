@@ -4,7 +4,6 @@ import { useStore } from '../lib/store'
 import {
   ChatError,
   chatBlock,
-  chatBlockedList,
   chatDeleteMessage,
   chatFindByPhone,
   chatFriends,
@@ -16,9 +15,7 @@ import {
   chatRequests,
   chatSendMessage,
   chatSendRequest,
-  chatSetName,
   chatThread,
-  chatUnblock,
   chatUnfriend,
   hashPhone,
   inviteSmsLink,
@@ -254,73 +251,7 @@ function ChatHome({ profile }: { profile: ChatProfile }) {
       {tab === 'find' ? <FindFriends profile={profile} onChanged={() => void refresh()} /> : null}
       {tab === 'requests' ? <RequestsTab profile={profile} onChanged={() => void refresh()} /> : null}
 
-      <ProfileCard profile={profile} />
     </div>
-  )
-}
-
-function ProfileCard({ profile }: { profile: ChatProfile }) {
-  const { data, update } = useStore()
-  const [name, setName] = useState(profile.displayName)
-  const [blocked, setBlocked] = useState<ChatUser[]>([])
-  const [message, setMessage] = useState('')
-
-  useEffect(() => {
-    void chatBlockedList(profile).then(setBlocked).catch(() => undefined)
-  }, [profile])
-
-  async function saveName() {
-    if (!name.trim()) return
-    try {
-      await chatSetName(profile, name.trim())
-      await update({ ...data, chatProfile: { ...profile, displayName: name.trim() } })
-      setMessage('Name saved.')
-    } catch (e) {
-      setMessage(errText(e))
-    }
-  }
-
-  async function unblock(userId: string) {
-    try {
-      await chatUnblock(profile, userId)
-      setBlocked(blocked.filter((b) => b.id !== userId))
-    } catch (e) {
-      setMessage(errText(e))
-    }
-  }
-
-  return (
-    <Card>
-      <div className="flex items-center gap-3">
-        <Avatar name={profile.displayName} size={48} />
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[15px] font-extrabold leading-snug text-[#222222]">{profile.displayName}</div>
-          <div className="mt-0.5 text-[12px] text-gray-400">My Chat Profile</div>
-        </div>
-      </div>
-      <div className="mt-4 space-y-3.5 border-t border-[#eef2f0] pt-4">
-        <Field label="Display name">
-          <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <GhostButton onClick={() => void saveName()}>Save Name</GhostButton>
-        {blocked.length > 0 ? (
-          <div>
-            <div className="text-[13px] font-bold text-[#222222]">Blocked people</div>
-            <div className="mt-2 space-y-2">
-              {blocked.map((b) => (
-                <div key={b.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
-                  <Avatar name={b.name} size={34} />
-                  <span className="min-w-0 flex-1 truncate text-sm font-bold text-[#222222]">{b.name}</span>
-                  <SmallButton onClick={() => void unblock(b.id)}>Unblock</SmallButton>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        {message ? <p className="text-sm font-semibold text-[#14532d]">{message}</p> : null}
-        <p className="text-xs leading-relaxed text-gray-400">Messages pass through the AsanAI server and are deleted after 30 days, or 7 days after being read.</p>
-      </div>
-    </Card>
   )
 }
 
