@@ -17,7 +17,7 @@ import { AddTransaction } from './screens/AddTransaction'
 import { ActivityScreen } from './screens/Activity'
 import { BudgetsScreen } from './screens/Budgets'
 import { WalletsScreen } from './screens/Wallets'
-import { MoreScreen } from './screens/More'
+import { AllFeaturesScreen, MoreScreen } from './screens/More'
 import { KhataScreen } from './screens/Khata'
 import { CommitteeScreen } from './screens/Committee'
 import { BillsScreen } from './screens/Bills'
@@ -109,6 +109,7 @@ const VIEW_TITLES: Record<FeatureView, string> = {
   cardbill: 'Card Bill Money',
   weekcard: 'Week Card',
   excelfile: 'Excel File',
+  allfeatures: 'All Features',
 }
 
 /** Paid Plan gate: shows a clean locked state after the free trial. Data is never touched. */
@@ -677,6 +678,7 @@ export default function App() {
               {view === 'weekcard' ? <PaidGate featureName="Week Card" onOpenPlan={() => goTab('more')}><WeekCardScreen /></PaidGate> : null}
               {view === 'excelfile' ? <PaidGate featureName="Excel File" onOpenPlan={() => goTab('more')}><ExcelFileScreen /></PaidGate> : null}
               {view === 'asanai' ? <AsanAIScreen /> : null}
+              {view === 'allfeatures' ? <AllFeaturesScreen onNavigate={setView} /> : null}
             </div>
           ) : (
             <>

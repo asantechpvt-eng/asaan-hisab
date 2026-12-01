@@ -513,7 +513,7 @@ export interface BiometricConfig {
 }
 
 /** Full-screen feature views opened from Home / More (bottom nav stays 5 tabs + Add). */
-export type FeatureView = 'khata' | 'committee' | 'bills' | 'goals' | 'zakat' | 'salary' | 'qist' | 'calendar' | 'reports' | 'insights' | 'prices' | 'promise' | 'monthcard' | 'shop' | 'asanai' | 'calculator' | 'gallery' | 'chat' | 'group' | 'coming' | 'gullak' | 'ladder' | 'daycard' | 'monthvideo' | 'yearcard' | 'monthpdf' | 'helper' | 'recurring' | 'cardbill' | 'weekcard' | 'excelfile'
+export type FeatureView = 'khata' | 'committee' | 'bills' | 'goals' | 'zakat' | 'salary' | 'qist' | 'calendar' | 'reports' | 'insights' | 'prices' | 'promise' | 'monthcard' | 'shop' | 'asanai' | 'calculator' | 'gallery' | 'chat' | 'group' | 'coming' | 'gullak' | 'ladder' | 'daycard' | 'monthvideo' | 'yearcard' | 'monthpdf' | 'helper' | 'recurring' | 'cardbill' | 'weekcard' | 'excelfile' | 'allfeatures'
 
 export interface VaultRecord {
   salt: string

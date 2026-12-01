@@ -103,7 +103,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
     { label: 'Goals', icon: 'target', color: '#d97706', onClick: () => onNavigate('goals') },
     ...(chatReady() ? [{ label: 'Chat', icon: 'chat' as IconName, color: '#007D51', onClick: () => onNavigate('chat') }] : []),
     { label: 'Reports', icon: 'chart', color: '#0891b2', onClick: () => onNavigate('reports') },
-    { label: 'All Features', icon: 'grid', color: '#130B59', onClick: onOpenSettings },
+    { label: 'All Features', icon: 'grid', color: '#130B59', onClick: () => onNavigate('allfeatures') },
   ]
 
   const warning = useMemo(() => (unlocked ? salaryWarning(data) : null), [data, unlocked])

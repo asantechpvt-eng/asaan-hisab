@@ -84,6 +84,42 @@ const FEATURE_SECTIONS: { title: string; items: FeatureMenuItem[] }[] = [
   },
 ]
 
+/** All features in clear sections — Easypaisa-style rows (icon, label, line, arrow). */
+function FeatureSectionList({ onNavigate }: { onNavigate: (view: FeatureView) => void }) {
+  return (
+    <>
+      {FEATURE_SECTIONS.map((section) => (
+        <div key={section.title}>
+          <p className="px-1 text-[12px] font-extrabold uppercase tracking-[0.08em] text-gray-400">{section.title}</p>
+          <Card className="mt-2 !p-1.5">
+            <div className="divide-y divide-[#eef2f0]">
+              {section.items.map((item) => (
+                <button key={item.view} type="button" onClick={() => onNavigate(item.view)} className="flex min-h-[58px] w-full items-center gap-3 px-2.5 py-2.5 text-left transition active:opacity-70">
+                  <IconTile icon={item.icon} color={item.color} size={40} iconSize={19} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-bold leading-snug text-[#222222]">{item.title}</span>
+                    <span className="mt-0.5 block truncate text-[13px] leading-snug text-gray-500">{item.sub}</span>
+                  </span>
+                  <Icon name="chevronRight" size={18} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+                </button>
+              ))}
+            </div>
+          </Card>
+        </div>
+      ))}
+    </>
+  )
+}
+
+/** All Features page: every feature in one clear list. Tapping opens it. */
+export function AllFeaturesScreen({ onNavigate }: { onNavigate: (view: FeatureView) => void }) {
+  return (
+    <div className="space-y-5">
+      <FeatureSectionList onNavigate={onNavigate} />
+    </div>
+  )
+}
+
 const BACKUP_STALE_MS = 30 * 24 * 60 * 60 * 1000
 
 function ChatProfileCard() {
@@ -697,25 +733,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
 
       {/* Settings list (Easypaisa style): clear sections, one row per
           setting — icon, clear label, small line, arrow. */}
-      {FEATURE_SECTIONS.map((section) => (
-        <div key={section.title}>
-          <p className="px-1 text-[12px] font-extrabold uppercase tracking-[0.08em] text-gray-400">{section.title}</p>
-          <Card className="mt-2 !p-1.5">
-            <div className="divide-y divide-[#eef2f0]">
-              {section.items.map((item) => (
-                <button key={item.view} type="button" onClick={() => onNavigate(item.view)} className="flex min-h-[58px] w-full items-center gap-3 px-2.5 py-2.5 text-left transition active:opacity-70">
-                  <IconTile icon={item.icon} color={item.color} size={40} iconSize={19} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-bold leading-snug text-[#222222]">{item.title}</span>
-                    <span className="mt-0.5 block truncate text-[13px] leading-snug text-gray-500">{item.sub}</span>
-                  </span>
-                  <Icon name="chevronRight" size={18} className="shrink-0 text-gray-300" strokeWidth={2.2} />
-                </button>
-              ))}
-            </div>
-          </Card>
-        </div>
-      ))}
+      <FeatureSectionList onNavigate={onNavigate} />
 
       {/* Ask by voice */}
       <button type="button" onClick={() => setAssistantOpen(true)} className="block w-full text-left">
