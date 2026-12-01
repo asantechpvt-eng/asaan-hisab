@@ -315,37 +315,25 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
           <span className="truncate text-[11px] font-semibold text-gray-400">only in this app</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => onNavigate('khata')} className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#130B59] to-[#2a1e8f] p-4 text-left text-white shadow-[0_10px_24px_rgba(19,11,89,0.28)] transition active:scale-[0.98]">
-            <div aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15 ring-1 ring-white/20">
-              <Icon name="book" size={20} strokeWidth={2} />
-            </span>
-            <span className="relative mt-3 block text-[14px] font-extrabold leading-tight">Money Given / Taken</span>
-            <span className="relative mt-0.5 block text-[11px] font-medium leading-snug text-white/75">Udhaar record — who gave, who took</span>
+          <button type="button" onClick={() => onNavigate('khata')} className="rounded-[20px] border border-[#e6ece9] bg-white p-4 text-left shadow-[0_6px_18px_rgba(19,11,89,0.06)] transition active:scale-[0.98]">
+            <IconTile icon="book" color="#130B59" size={40} iconSize={19} />
+            <span className="mt-3 block text-[14px] font-extrabold leading-tight text-[#222222]">Money Given / Taken</span>
+            <span className="mt-0.5 block text-[11px] font-medium leading-snug text-gray-500">Udhaar record — who gave, who took</span>
           </button>
-          <button type="button" onClick={() => onNavigate('committee')} className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#0e7490] to-[#0aa2c0] p-4 text-left text-white shadow-[0_10px_24px_rgba(14,116,144,0.28)] transition active:scale-[0.98]">
-            <div aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15 ring-1 ring-white/20">
-              <Icon name="users" size={20} strokeWidth={2} />
-            </span>
-            <span className="relative mt-3 block truncate text-[14px] font-extrabold leading-tight">Committee</span>
-            <span className="relative mt-0.5 block text-[11px] font-medium leading-snug text-white/75">Monthly BC — full record</span>
+          <button type="button" onClick={() => onNavigate('committee')} className="rounded-[20px] border border-[#e6ece9] bg-white p-4 text-left shadow-[0_6px_18px_rgba(19,11,89,0.06)] transition active:scale-[0.98]">
+            <IconTile icon="users" color="#0e7490" size={40} iconSize={19} />
+            <span className="mt-3 block truncate text-[14px] font-extrabold leading-tight text-[#222222]">Committee</span>
+            <span className="mt-0.5 block text-[11px] font-medium leading-snug text-gray-500">Monthly BC — full record</span>
           </button>
-          <button type="button" onClick={() => onNavigate('shop')} className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#007D51] to-[#00a86b] p-4 text-left text-white shadow-[0_10px_24px_rgba(0,125,81,0.28)] transition active:scale-[0.98]">
-            <div aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15 ring-1 ring-white/20">
-              <Icon name="store" size={20} strokeWidth={2} />
-            </span>
-            <span className="relative mt-3 block truncate text-[14px] font-extrabold leading-tight">My Shop</span>
-            <span className="relative mt-0.5 block text-[11px] font-medium leading-snug text-white/75">Shop money, kept separate</span>
+          <button type="button" onClick={() => onNavigate('shop')} className="rounded-[20px] border border-[#e6ece9] bg-white p-4 text-left shadow-[0_6px_18px_rgba(19,11,89,0.06)] transition active:scale-[0.98]">
+            <IconTile icon="store" color="#007D51" size={40} iconSize={19} />
+            <span className="mt-3 block truncate text-[14px] font-extrabold leading-tight text-[#222222]">My Shop</span>
+            <span className="mt-0.5 block text-[11px] font-medium leading-snug text-gray-500">Shop money, kept separate</span>
           </button>
-          <button type="button" onClick={() => onNavigate('helper')} className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#2a1e8f] to-[#130B59] p-4 text-left text-white shadow-[0_10px_24px_rgba(19,11,89,0.28)] transition active:scale-[0.98]">
-            <div aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15 ring-1 ring-white/20">
-              <Icon name="mic" size={20} strokeWidth={2} />
-            </span>
-            <span className="relative mt-3 block truncate text-[14px] font-extrabold leading-tight">Ask Helper</span>
-            <span className="relative mt-0.5 block text-[11px] font-medium leading-snug text-white/75">Say it — it does it for you</span>
+          <button type="button" onClick={() => onNavigate('helper')} className="rounded-[20px] border border-[#e6ece9] bg-white p-4 text-left shadow-[0_6px_18px_rgba(19,11,89,0.06)] transition active:scale-[0.98]">
+            <IconTile icon="mic" color="#130B59" size={40} iconSize={19} />
+            <span className="mt-3 block truncate text-[14px] font-extrabold leading-tight text-[#222222]">Ask Helper</span>
+            <span className="mt-0.5 block text-[11px] font-medium leading-snug text-gray-500">Say it — it does it for you</span>
           </button>
         </div>
       </div>
