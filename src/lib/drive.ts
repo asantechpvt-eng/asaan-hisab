@@ -24,6 +24,45 @@ export function driveConfigured(): boolean {
   return GOOGLE_CLIENT_ID.trim().length > 0
 }
 
+// ---------------------------------------------------------------------------
+// Automatic backup (owner order: "Backup auto bnta rhy ga?")
+// ---------------------------------------------------------------------------
+
+/** Minimum gap between automatic backups — avoids upload spam. */
+export const AUTO_BACKUP_GAP_MS = 6 * 60 * 60 * 1000
+
+/**
+ * Is an automatic backup due? Auto backup is ON unless the user turned
+ * it off (autoBackup === false). Due when never done, or last one was
+ * more than 6 hours ago.
+ */
+export function autoBackupDue(data: { autoBackup?: boolean; lastAutoBackupAt?: string }, now: number): boolean {
+  if (data.autoBackup === false) return false
+  if (!data.lastAutoBackupAt) return true
+  const last = Date.parse(data.lastAutoBackupAt)
+  if (Number.isNaN(last)) return true
+  return now - last > AUTO_BACKUP_GAP_MS
+}
+
+const CONNECTED_KEY = 'asaan-hisab-drive-connected'
+
+/** True after the user has connected Google Drive at least once on this device. */
+export function driveConnectedBefore(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(CONNECTED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function markDriveConnected(): void {
+  try {
+    localStorage.setItem(CONNECTED_KEY, '1')
+  } catch {
+    // best-effort only
+  }
+}
+
 export function backupFileName(date: Date = new Date()): string {
   const y = date.getFullYear()
   const m = `${date.getMonth() + 1}`.padStart(2, '0')
@@ -167,22 +206,43 @@ function loadGis(): Promise<void> {
   return gisPromise
 }
 
-/** Open the Google sign-in popup and return an access token (memory only). */
-export async function requestDriveToken(): Promise<string> {
+async function requestToken(prompt?: string): Promise<string> {
   if (!driveConfigured()) throw new Error('Google Drive backup is not set up yet.')
   await loadGis()
   const oauth2 = window.google?.accounts?.oauth2
   if (!oauth2) throw new Error('Google sign-in could not start. Please try again.')
   return new Promise((resolve, reject) => {
+    // Silent attempts (prompt '') must never hang the app — give up in 20s.
+    const timer = prompt === ''
+      ? window.setTimeout(() => reject(new Error('Google sign-in needs one tap.')), 20000)
+      : undefined
+    const done = (fn: () => void) => {
+      if (timer !== undefined) window.clearTimeout(timer)
+      fn()
+    }
     const client = oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
       scope: DRIVE_SCOPE,
       callback: (resp) => {
-        if (resp.access_token) resolve(resp.access_token)
-        else reject(new Error('Google sign-in was cancelled.'))
+        if (resp.access_token) done(() => resolve(resp.access_token as string))
+        else done(() => reject(new Error('Google sign-in was cancelled.')))
       },
-      error_callback: () => reject(new Error('Google sign-in was cancelled.')),
+      error_callback: () => done(() => reject(new Error('Google sign-in was cancelled.'))),
     })
-    client.requestAccessToken()
+    client.requestAccessToken(prompt === undefined ? undefined : { prompt })
   })
+}
+
+/** Open the Google sign-in popup and return an access token (memory only). */
+export async function requestDriveToken(): Promise<string> {
+  return requestToken()
+}
+
+/**
+ * Try to get a token WITHOUT showing sign-in (for automatic backup).
+ * Works when the user already connected Drive and the Google session is
+ * still alive. Rejects when one tap is needed — the caller must not nag.
+ */
+export async function requestDriveTokenSilent(): Promise<string> {
+  return requestToken('')
 }

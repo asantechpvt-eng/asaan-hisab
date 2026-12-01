@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AppData, FeatureView } from './lib/types'
-import { decryptData, decryptDataWithDeviceKey, encryptDataWithDeviceKey } from './lib/crypto'
+import { decryptData, decryptDataWithDeviceKey, encryptData, encryptDataWithDeviceKey } from './lib/crypto'
+import { autoBackupDue, backupFileName, driveConfigured, driveConnectedBefore, markDriveConnected, requestDriveTokenSilent, uploadBackup } from './lib/drive'
 import { deleteVault, ensureDeviceKeyRaw, loadDeviceKeyRaw, loadVault, saveVault } from './lib/db'
 import { disableBiometric, getBiometricConfig, unlockWithBiometric } from './lib/biometric'
 import { defaultWallets, migrateData, newAppData } from './lib/defaults'
@@ -271,11 +272,66 @@ function notifyOnOpenAlerts(data: AppData): AppData | null {
  * approved item (alerts appear when the app opens — no background push).
  */
 function AppWatchers() {
-  const { data, update } = useStore()
+  const { data, update, vaultMode, exportBackup } = useStore()
   const [celebratingId, setCelebratingId] = useState<string | null>(null)
   const unlocked = paidUnlocked(data)
   const toCelebrate = unlocked ? goalsToCelebrate(data) : []
   const celebrating = toCelebrate.find((g) => g.id === celebratingId) ?? toCelebrate[0] ?? null
+
+  // Automatic Drive backup: runs by itself on app open and after data
+  // changes (only when Drive was connected once, plan unlocked, and the
+  // last auto backup is over 6 hours old). Silent sign-in only — if it
+  // fails, a gentle "needs one tap" note appears in Settings, no popups.
+  const dataRef = useRef(data)
+  dataRef.current = data
+  const vaultModeRef = useRef(vaultMode)
+  vaultModeRef.current = vaultMode
+  const autoBusyRef = useRef(false)
+  const autoFailedRef = useRef(false)
+
+  const attemptAutoBackup = async () => {
+    const d = dataRef.current
+    if (autoBusyRef.current || autoFailedRef.current) return
+    if (!paidUnlocked(d) || !driveConfigured() || !driveConnectedBefore()) return
+    if (d.driveNeedsTap) return
+    if (!autoBackupDue(d, Date.now())) return
+    // Device mode needs the Backup PIN saved once (Settings → Drive card).
+    if (vaultModeRef.current === 'device' && !d.driveBackupPin) return
+    autoBusyRef.current = true
+    try {
+      const token = await requestDriveTokenSilent()
+      const record = vaultModeRef.current === 'pin'
+        ? await exportBackup()
+        : await encryptData(dataRef.current, dataRef.current.driveBackupPin as string)
+      const content = JSON.stringify({ app: 'asaan-hisab', version: 4, exportedAt: new Date().toISOString(), vault: record }, null, 2)
+      await uploadBackup(token, backupFileName(), content)
+      const at = new Date().toISOString()
+      markDriveConnected()
+      try { localStorage.setItem('asaan-hisab-drive-backup-at', at) } catch { /* best-effort */ }
+      await update({ ...dataRef.current, lastAutoBackupAt: at, lastBackupAt: at, driveNeedsTap: false })
+    } catch {
+      autoFailedRef.current = true
+      if (!dataRef.current.driveNeedsTap) {
+        await update({ ...dataRef.current, driveNeedsTap: true })
+      }
+    } finally {
+      autoBusyRef.current = false
+    }
+  }
+
+  // Auto backup when the app opens (after the other open-time updates).
+  useEffect(() => {
+    const t = window.setTimeout(() => { void attemptAutoBackup() }, 2500)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Auto backup after data changes (debounced; 6-hour gap still applies).
+  useEffect(() => {
+    const t = window.setTimeout(() => { void attemptAutoBackup() }, 20000)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
 
   useEffect(() => {
     let cancelled = false

@@ -223,5 +223,10 @@ export function migrateData(raw: unknown): AppData {
     trialBonusDays: typeof d.trialBonusDays === 'number' ? d.trialBonusDays : undefined,
     savingsTarget: typeof d.savingsTarget === 'number' ? d.savingsTarget : undefined,
     lastBackupAt: typeof d.lastBackupAt === 'string' ? d.lastBackupAt : undefined,
+    autoBackup: typeof d.autoBackup === 'boolean' ? d.autoBackup : undefined,
+    lastAutoBackupAt: typeof d.lastAutoBackupAt === 'string' ? d.lastAutoBackupAt : undefined,
+    driveBackupPin: typeof d.driveBackupPin === 'string' && d.driveBackupPin ? d.driveBackupPin : undefined,
+    driveNeedsTap: typeof d.driveNeedsTap === 'boolean' ? d.driveNeedsTap : undefined,
+    backupWhatsAppNumber: typeof d.backupWhatsAppNumber === 'string' && d.backupWhatsAppNumber ? d.backupWhatsAppNumber : undefined,
   }
 }

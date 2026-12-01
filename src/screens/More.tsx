@@ -10,7 +10,8 @@ import { ACTIVATION_WHATSAPP, APP_LINK, PLAN_PRICE_RS, REFERRAL_BONUS_DAYS, chec
 import { ASSISTANT_EXAMPLES, answerQuestion, parseQuestion } from '../lib/assistant'
 import { speakUrdu, spokenAnswerUrdu } from '../lib/urduSpeech'
 import { listenOnce, speechRecognitionAvailable } from '../lib/voice'
-import { backupFileName, downloadBackup as downloadDriveBackup, driveConfigured, listBackups, requestDriveToken, uploadBackup, type DriveFileMeta } from '../lib/drive'
+import { backupFileName, downloadBackup as downloadDriveBackup, driveConfigured, listBackups, markDriveConnected, requestDriveToken, uploadBackup, type DriveFileMeta } from '../lib/drive'
+import { normalizePhonePK, whatsappLink } from '../lib/features'
 import { Avatar, Card, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, SectionHeader, SmallButton, inputCls } from '../components/ui'
 import { categoryIcon, Icon, type IconName } from '../components/icons'
 
@@ -130,6 +131,8 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   const [notifPermission, setNotifPermission] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported')
   const [driveBusy, setDriveBusy] = useState(false)
   const [drivePinModal, setDrivePinModal] = useState(false)
+  const [drivePinPurpose, setDrivePinPurpose] = useState<'backup' | 'auto' | 'whatsapp'>('backup')
+  const [showExportChoices, setShowExportChoices] = useState(false)
   const [drivePin, setDrivePin] = useState('')
   const [drivePin2, setDrivePin2] = useState('')
   const [driveFiles, setDriveFiles] = useState<DriveFileMeta[] | null>(null)
@@ -139,18 +142,22 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   const driveTokenRef = useRef<string>('')
 
   async function getDriveToken(): Promise<string> {
-    if (!driveTokenRef.current) driveTokenRef.current = await requestDriveToken()
+    if (!driveTokenRef.current) {
+      driveTokenRef.current = await requestDriveToken()
+      markDriveConnected()
+      if (data.driveNeedsTap) await update({ ...data, driveNeedsTap: false })
+    }
     return driveTokenRef.current
   }
 
-  async function uploadToDrive(record: VaultRecord) {
+  async function uploadToDrive(record: VaultRecord, extra?: Partial<typeof data>) {
     const content = JSON.stringify({ app: 'asaan-hisab', version: 4, exportedAt: new Date().toISOString(), vault: record }, null, 2)
     const token = await getDriveToken()
     await uploadBackup(token, backupFileName(), content)
     const at = new Date().toISOString()
     try { localStorage.setItem('asaan-hisab-drive-backup-at', at) } catch { /* best-effort */ }
     setLastDriveBackup(at)
-    await update({ ...data, lastBackupAt: at })
+    await update({ ...data, ...extra, lastBackupAt: at, driveNeedsTap: false })
     flash('Backed up to Google Drive. The file is encrypted — only your PIN can open it.')
   }
 
@@ -160,6 +167,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
     if (vaultMode === 'device') {
       setDrivePin('')
       setDrivePin2('')
+      setDrivePinPurpose('backup')
       setDrivePinModal(true)
       return
     }
@@ -178,12 +186,85 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
     if (drivePin !== drivePin2) return fail('Backup PINs do not match.')
     setDriveBusy(true)
     try {
-      await uploadToDrive(await encryptData(data, drivePin))
+      if (drivePinPurpose === 'auto') {
+        // Save the PIN once (inside the encrypted vault) so auto backup can work.
+        await update({ ...data, autoBackup: true, driveBackupPin: drivePin })
+        flash('Auto Backup is on. Your backup PIN is saved on this phone only.')
+      } else if (drivePinPurpose === 'whatsapp') {
+        await update({ ...data, driveBackupPin: drivePin })
+        await shareBackupFile(await encryptData(data, drivePin))
+      } else {
+        await uploadToDrive(await encryptData(data, drivePin), { driveBackupPin: drivePin })
+      }
       setDrivePinModal(false)
       setDrivePin('')
       setDrivePin2('')
     } catch (e) {
       fail(e instanceof Error && e.message ? e.message : 'Google Drive backup failed. Please try again.')
+    } finally {
+      setDriveBusy(false)
+    }
+  }
+
+  async function toggleAutoBackup() {
+    const turningOn = data.autoBackup === false
+    if (!turningOn) {
+      await update({ ...data, autoBackup: false })
+      return
+    }
+    if (vaultMode === 'device' && !data.driveBackupPin) {
+      setDrivePin('')
+      setDrivePin2('')
+      setDrivePinPurpose('auto')
+      setDrivePinModal(true)
+      return
+    }
+    await update({ ...data, autoBackup: true })
+    flash('Auto Backup is on. Backup will be made by itself when you open the app.')
+  }
+
+  /** Share the encrypted backup file (WhatsApp via the phone share sheet). */
+  async function shareBackupFile(record: VaultRecord) {
+    const content = JSON.stringify({ app: 'asaan-hisab', version: 4, exportedAt: new Date().toISOString(), vault: record }, null, 2)
+    const fileName = backupFileName()
+    const file = new File([content], fileName, { type: 'application/json' })
+    if (typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Asaan Hisab Backup' })
+        await update({ ...data, lastBackupAt: new Date().toISOString() })
+        flash('Choose WhatsApp and send the backup file.')
+      } catch {
+        // User closed the share sheet — nothing sent, no error needed.
+      }
+      return
+    }
+    // Fallback: download the file, then open WhatsApp with a ready message.
+    await downloadBackup(record)
+    const number = normalizePhonePK(data.backupWhatsAppNumber ?? '')
+    if (number) {
+      window.open(whatsappLink(number, 'Assalam-o-Alaikum. This is my Asaan Hisab backup file. I have downloaded it — I am attaching it here.'), '_blank')
+      flash('Backup file downloaded. WhatsApp is open — attach the file and send.')
+    } else {
+      flash('Backup file downloaded. Open WhatsApp and send this file.')
+    }
+  }
+
+  async function sendBackupOnWhatsApp() {
+    if (driveBusy) return
+    setError('')
+    if (vaultMode === 'device' && !data.driveBackupPin) {
+      setDrivePin('')
+      setDrivePin2('')
+      setDrivePinPurpose('whatsapp')
+      setDrivePinModal(true)
+      return
+    }
+    setDriveBusy(true)
+    try {
+      const record = vaultMode === 'pin' ? await exportBackup() : await encryptData(data, data.driveBackupPin as string)
+      await shareBackupFile(record)
+    } catch (e) {
+      fail(e instanceof Error && e.message ? e.message : 'Could not make the backup file. Please try again.')
     } finally {
       setDriveBusy(false)
     }
@@ -1065,8 +1146,8 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
         </div>
         <p className="mt-2 text-sm leading-relaxed text-gray-600">
           {vaultMode === 'device'
-            ? 'Your backup file will be encrypted with a backup PIN you choose when you back up. Cloud backup will be added in a later update.'
-            : 'Your backup file is encrypted with your PIN. Cloud backup will be added in a later update.'}
+            ? 'Your backup file is locked with a backup PIN you choose. Only that PIN can open it.'
+            : 'Your backup file is locked with your PIN. Only your PIN can open it.'}
         </p>
         <p className="mt-2 text-sm text-gray-700">Last backup: <span className="font-bold text-[#222222]">{lastBackupLabel}</span></p>
         {backupStale ? (
@@ -1075,10 +1156,45 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
             No backup in the last 30 days. Back up now so your data stays safe if this device is lost or damaged.
           </div>
         ) : null}
-        <div className="mt-3.5 space-y-2.5">
-          <PrimaryButton onClick={() => void doExport()}>Back Up Now</PrimaryButton>
+        <div className="mt-3.5 divide-y divide-[#eef2f0] rounded-2xl border border-[#eef2f0]">
+          <button type="button" onClick={() => setShowExportChoices(!showExportChoices)} className="flex min-h-[58px] w-full items-center gap-3 px-3 py-2.5 text-left transition active:opacity-70">
+            <IconTile icon="download" color="#007D51" size={40} iconSize={19} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold leading-snug text-[#222222]">Export Backup</span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-gray-500">Save file, Google Drive or WhatsApp</span>
+            </span>
+            <Icon name="chevronRight" size={18} className={`shrink-0 text-gray-300 transition-transform ${showExportChoices ? 'rotate-90' : ''}`} strokeWidth={2.2} />
+          </button>
+          {showExportChoices ? (
+            <div className="space-y-2.5 bg-[#f9fbfa] px-3 py-3">
+              <GhostButton onClick={() => void doExport()}>Save File</GhostButton>
+              <GhostButton onClick={() => void startDriveBackup()}>
+                {driveBusy ? 'Please wait…' : 'Google Drive'}
+              </GhostButton>
+              <Field label="WhatsApp number (for backup)">
+                <input
+                  className={inputCls}
+                  inputMode="tel"
+                  value={data.backupWhatsAppNumber ?? ''}
+                  onChange={(e) => void update({ ...data, backupWhatsAppNumber: e.target.value || undefined })}
+                  placeholder="0300 1234567"
+                />
+              </Field>
+              <PrimaryButton onClick={() => void sendBackupOnWhatsApp()} disabled={driveBusy}>
+                {driveBusy ? 'Please wait…' : 'Send Backup on WhatsApp'}
+              </PrimaryButton>
+              <p className="text-[13px] leading-relaxed text-gray-500">The backup file opens in the share list — pick WhatsApp and send. If sharing is not available, the file downloads and WhatsApp opens so you can attach it.</p>
+            </div>
+          ) : null}
+          <button type="button" onClick={() => fileRef.current?.click()} className="flex min-h-[58px] w-full items-center gap-3 px-3 py-2.5 text-left transition active:opacity-70">
+            <IconTile icon="upload" color="#130B59" size={40} iconSize={19} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold leading-snug text-[#222222]">Import Backup</span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-gray-500">Restore from a backup file</span>
+            </span>
+            <Icon name="chevronRight" size={18} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+          </button>
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void onImportFile(e.target.files?.[0])} />
-          <GhostButton onClick={() => fileRef.current?.click()}>Import Backup</GhostButton>
         </div>
 
         <div className="mt-5 border-t border-[#f0f4f1] pt-4">
@@ -1096,6 +1212,29 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
               <p className="text-sm leading-relaxed text-gray-600">
                 Your encrypted backup file goes to a folder named "Asaan Hisab Backups" in your own Google Drive. Only your PIN can open it.
               </p>
+              <div className="flex min-h-[58px] items-center gap-3 rounded-2xl border border-[#eef2f0] px-3 py-2.5">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold leading-snug text-[#222222]">Auto Backup</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-gray-500">Backup by itself when you open the app</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void toggleAutoBackup()}
+                  aria-label="Auto Backup"
+                  className={`h-8 w-14 shrink-0 rounded-full p-1 transition ${data.autoBackup !== false ? 'bg-[#007D51]' : 'bg-gray-200'}`}
+                >
+                  <span className={`block h-6 w-6 rounded-full bg-white shadow transition-transform ${data.autoBackup !== false ? 'translate-x-6' : ''}`} />
+                </button>
+              </div>
+              {data.lastAutoBackupAt ? (
+                <p className="text-sm text-gray-700">Last auto backup: <span className="font-bold text-[#222222]">{new Date(data.lastAutoBackupAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></p>
+              ) : null}
+              {data.driveNeedsTap ? (
+                <p className="rounded-2xl bg-amber-50 px-3.5 py-2.5 text-sm font-semibold text-amber-800">Drive backup needs one tap. Tap Back Up to Google Drive once — after that, auto backup will work by itself.</p>
+              ) : null}
+              {vaultMode === 'device' && data.autoBackup !== false && !data.driveBackupPin ? (
+                <p className="text-[13px] leading-relaxed text-gray-500">Auto Backup needs a Backup PIN saved once. Turn Auto Backup off and on again to set it.</p>
+              ) : null}
               {lastDriveBackup ? (
                 <p className="text-sm text-gray-700">Last Drive backup: <span className="font-bold text-[#222222]">{new Date(lastDriveBackup).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></p>
               ) : null}
@@ -1278,7 +1417,11 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
       {drivePinModal ? (
         <Modal title="Protect Backup With a PIN" onClose={() => setDrivePinModal(false)}>
           <div className="space-y-3.5">
-            <p className="text-sm text-gray-700">Choose a backup PIN for this file. You will need it to restore the backup later — keep it safe, it cannot be recovered.</p>
+            <p className="text-sm text-gray-700">
+              {drivePinPurpose === 'auto'
+                ? 'Choose a backup PIN once. It stays saved on this phone so auto backup can lock your file by itself. You will need this PIN to restore — keep it safe, it cannot be recovered.'
+                : 'Choose a backup PIN for this file. You will need it to restore the backup later — keep it safe, it cannot be recovered.'}
+            </p>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Backup PIN (4-6 digits)">
                 <input className={inputCls} type="password" inputMode="numeric" value={drivePin} onChange={(e) => setDrivePin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••" />
@@ -1288,7 +1431,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
               </Field>
             </div>
             <PrimaryButton onClick={() => void confirmDriveBackupWithPin()} disabled={driveBusy}>
-              {driveBusy ? 'Backing up…' : 'Encrypt & Back Up to Drive'}
+              {driveBusy ? 'Please wait…' : drivePinPurpose === 'auto' ? 'Save PIN & Turn On Auto Backup' : drivePinPurpose === 'whatsapp' ? 'Make Backup File' : 'Encrypt & Back Up to Drive'}
             </PrimaryButton>
             <GhostButton onClick={() => setDrivePinModal(false)}>Cancel</GhostButton>
           </div>

@@ -476,6 +476,16 @@ export interface AppData {
   savingsTarget?: number
   /** ISO timestamp of the last successful backup export (undefined = never) */
   lastBackupAt?: string
+  /** Automatic Drive backup on/off (undefined = on, once Drive is connected) */
+  autoBackup?: boolean
+  /** ISO timestamp of the last successful automatic Drive backup */
+  lastAutoBackupAt?: string
+  /** Backup PIN saved once (inside this encrypted vault) so auto backup can encrypt in device mode */
+  driveBackupPin?: string
+  /** Silent Drive sign-in failed — user needs one tap on Back Up to reconnect */
+  driveNeedsTap?: boolean
+  /** WhatsApp number the user sends backup files to */
+  backupWhatsAppNumber?: string
 }
 
 /**
