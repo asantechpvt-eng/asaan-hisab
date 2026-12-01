@@ -118,6 +118,25 @@ function ChatSetup({ onDone }: { onDone: (p: ChatProfile) => void }) {
   )
 }
 
+function SearchField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <div className="flex items-center gap-2 rounded-full border border-[#e2e8e4] bg-[#f8faf9] px-3.5 transition focus-within:border-[#007D51] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#007D51]/15">
+      <Icon name="search" size={16} className="shrink-0 text-gray-400" strokeWidth={2.2} />
+      <input
+        className="w-full min-w-0 flex-1 bg-transparent py-2.5 text-sm text-[#222222] outline-none placeholder:text-gray-400"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+      />
+      {value ? (
+        <button type="button" onClick={() => onChange('')} aria-label="Clear search" className="shrink-0 text-gray-400 transition active:scale-90">
+          <Icon name="x" size={15} strokeWidth={2.4} />
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
 function ChatHome({ profile }: { profile: ChatProfile }) {
   const [tab, setTab] = useState<Tab>('chats')
   const [openFriend, setOpenFriend] = useState<ChatUser | null>(null)
@@ -126,6 +145,7 @@ function ChatHome({ profile }: { profile: ChatProfile }) {
   const [pendingIncoming, setPendingIncoming] = useState(0)
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
+  const [query, setQuery] = useState('')
 
   const refresh = useCallback(async () => {
     try {
@@ -151,9 +171,13 @@ function ChatHome({ profile }: { profile: ChatProfile }) {
     return <ChatThread profile={profile} friend={openFriend} onBack={() => { setOpenFriend(null); void refresh() }} />
   }
 
+  const shownFriends = query.trim()
+    ? friends.filter((f) => f.user.name.toLowerCase().includes(query.trim().toLowerCase()))
+    : friends
+
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1 rounded-full bg-[#e9efec] p-1">
         {([
           { id: 'chats' as Tab, label: 'Chats', badge: totalUnread },
           { id: 'find' as Tab, label: 'Find Friends', badge: 0 },
@@ -163,11 +187,11 @@ function ChatHome({ profile }: { profile: ChatProfile }) {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`relative rounded-full py-2.5 text-sm font-extrabold transition active:scale-[0.98] ${tab === t.id ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-gray-600'}`}
+            className={`relative rounded-full py-2.5 text-[13px] font-extrabold transition active:scale-[0.98] ${tab === t.id ? 'bg-white text-[#007D51] shadow-[0_2px_8px_rgba(19,11,89,0.10)]' : 'text-gray-500'}`}
           >
             {t.label}
             {t.badge > 0 ? (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e11d48] px-1 text-[11px] font-extrabold text-white">{t.badge}</span>
+              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e11d48] px-1 text-[11px] font-extrabold text-white">{t.badge}</span>
             ) : null}
           </button>
         ))}
@@ -178,37 +202,51 @@ function ChatHome({ profile }: { profile: ChatProfile }) {
       {tab === 'chats' ? (
         friends.length === 0 ? (
           <Card>
-            <EmptyState icon="chat" title={loaded ? 'No friends yet' : 'Loading…'} body="Go to Find Friends and add someone by number or from your contacts." />
+            <EmptyState icon="chat" title={loaded ? 'No chats yet' : 'Loading…'} body={loaded ? 'Add a friend by number or from your contacts, then chat here.' : undefined} />
+            {loaded ? (
+              <div className="px-4 pb-5">
+                <PrimaryButton onClick={() => setTab('find')}>Find Friends</PrimaryButton>
+              </div>
+            ) : null}
           </Card>
         ) : (
           <div className="space-y-3">
-            {friends.map((f) => (
-              <button key={f.user.id} type="button" onClick={() => setOpenFriend(f.user)} className="block w-full text-left">
-                <Card className="!p-4">
-                  <div className="flex items-center gap-3.5">
-                    <Avatar name={f.user.name} size={48} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-extrabold text-[#222222]">{f.user.name}</div>
-                      <div className="mt-0.5 truncate text-xs text-gray-400">
-                        {f.lastMessage
-                          ? f.lastMessage.deleted
-                            ? 'Message deleted'
-                            : f.lastMessage.type === 'khata_reminder'
-                              ? 'Money reminder'
-                              : `${f.lastMessage.fromMe ? 'You: ' : ''}${f.lastMessage.text}`
-                          : 'Say hello'}
+            <SearchField value={query} onChange={setQuery} placeholder="Search chats" />
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-gray-400">All chats</span>
+              <span className="text-[11px] font-bold text-gray-400">{shownFriends.length}</span>
+            </div>
+            {shownFriends.length === 0 ? (
+              <p className="rounded-2xl bg-[#f8faf9] px-3.5 py-3 text-center text-[13px] text-gray-500">No chats match your search.</p>
+            ) : (
+              <Card className="!p-1.5">
+                <div className="divide-y divide-[#eef2f0]">
+                  {shownFriends.map((f) => (
+                    <button key={f.user.id} type="button" onClick={() => setOpenFriend(f.user)} className="flex w-full items-center gap-3 px-2.5 py-3 text-left transition active:opacity-70">
+                      <Avatar name={f.user.name} size={46} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[15px] font-bold leading-snug text-[#222222]">{f.user.name}</div>
+                        <div className={`mt-0.5 truncate text-[13px] leading-snug ${f.unread > 0 ? 'font-semibold text-[#222222]' : 'text-gray-500'}`}>
+                          {f.lastMessage
+                            ? f.lastMessage.deleted
+                              ? 'Message deleted'
+                              : f.lastMessage.type === 'khata_reminder'
+                                ? 'Money reminder'
+                                : `${f.lastMessage.fromMe ? 'You: ' : ''}${f.lastMessage.text}`
+                            : 'Say hello'}
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      {f.lastMessage ? <span className="text-[11px] text-gray-400">{timeLabel(f.lastMessage.createdAt)}</span> : null}
-                      {f.unread > 0 ? (
-                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#007D51] px-1.5 text-[11px] font-extrabold text-white">{f.unread}</span>
-                      ) : null}
-                    </div>
-                  </div>
-                </Card>
-              </button>
-            ))}
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        {f.lastMessage ? <span className={`text-[11px] ${f.unread > 0 ? 'font-bold text-[#007D51]' : 'text-gray-400'}`}>{timeLabel(f.lastMessage.createdAt)}</span> : null}
+                        {f.unread > 0 ? (
+                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#007D51] px-1.5 text-[11px] font-extrabold text-white">{f.unread}</span>
+                        ) : null}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </Card>
+            )}
           </div>
         )
       ) : null}
@@ -253,20 +291,26 @@ function ProfileCard({ profile }: { profile: ChatProfile }) {
 
   return (
     <Card>
-      <div className="text-[15px] font-extrabold text-[#222222]">My Chat Profile</div>
-      <div className="mt-1 text-xs text-gray-400">{profile.phone}</div>
-      <div className="mt-3.5 space-y-3.5">
+      <div className="flex items-center gap-3">
+        <Avatar name={profile.displayName} size={48} />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[15px] font-extrabold leading-snug text-[#222222]">{profile.displayName}</div>
+          <div className="mt-0.5 text-[12px] text-gray-400">My Chat Profile</div>
+        </div>
+      </div>
+      <div className="mt-4 space-y-3.5 border-t border-[#eef2f0] pt-4">
         <Field label="Display name">
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <GhostButton onClick={() => void saveName()}>Save Name</GhostButton>
         {blocked.length > 0 ? (
           <div>
-            <div className="text-sm font-bold text-[#222222]">Blocked people</div>
+            <div className="text-[13px] font-bold text-[#222222]">Blocked people</div>
             <div className="mt-2 space-y-2">
               {blocked.map((b) => (
-                <div key={b.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
-                  <span className="text-sm font-bold text-[#222222]">{b.name}</span>
+                <div key={b.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
+                  <Avatar name={b.name} size={34} />
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold text-[#222222]">{b.name}</span>
                   <SmallButton onClick={() => void unblock(b.id)}>Unblock</SmallButton>
                 </div>
               ))}
@@ -421,10 +465,10 @@ function FindFriends({ profile, onChanged }: { profile: ChatProfile; onChanged: 
             <p className="text-xs text-gray-400">These contacts do not have the app yet. Invite opens WhatsApp or SMS with a ready message — nothing sends by itself.</p>
             {withoutApp.map((c) => (
               <div key={c.numbers[0]} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
-                <Avatar name={c.name} size={40} />
+                <Avatar name={c.name} size={42} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-bold text-[#222222]">{c.name}</div>
-                  <div className="text-xs text-gray-400">{c.numbers[0]}</div>
+                  <div className="text-xs text-gray-400">Not on Asaan Hisab yet</div>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
                   <a href={inviteWhatsAppLink(c.numbers[0])} target="_blank" rel="noreferrer" className="rounded-full bg-[#007D51] px-3.5 py-2 text-xs font-extrabold text-white transition active:scale-95">WhatsApp</a>
@@ -479,17 +523,18 @@ function RequestsTab({ profile, onChanged }: { profile: ChatProfile; onChanged: 
       <Card>
         <div className="text-[15px] font-extrabold text-[#222222]">Requests for You</div>
         {incoming.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-500">No new requests.</p>
+          <p className="mt-3 rounded-2xl bg-[#f8faf9] px-3.5 py-3 text-center text-[13px] text-gray-500">No new requests.</p>
         ) : (
           <div className="mt-3 space-y-2">
             {incoming.map((r) => (
               <div key={r.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
-                <Avatar name={r.from.name} size={40} />
+                <Avatar name={r.from.name} size={42} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-bold text-[#222222]">{r.from.name}</div>
+                  <div className="text-xs text-gray-400">Wants to chat with you</div>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
-                  <SmallButton onClick={() => void act(r.id, 'accept')}>Accept</SmallButton>
+                  <SmallButton tone="primary" onClick={() => void act(r.id, 'accept')}>Accept</SmallButton>
                   <SmallButton tone="danger" onClick={() => void act(r.id, 'decline')}>Decline</SmallButton>
                 </div>
               </div>
@@ -500,12 +545,12 @@ function RequestsTab({ profile, onChanged }: { profile: ChatProfile; onChanged: 
       <Card>
         <div className="text-[15px] font-extrabold text-[#222222]">Requests You Sent</div>
         {outgoing.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-500">No waiting requests.</p>
+          <p className="mt-3 rounded-2xl bg-[#f8faf9] px-3.5 py-3 text-center text-[13px] text-gray-500">No waiting requests.</p>
         ) : (
           <div className="mt-3 space-y-2">
             {outgoing.map((r) => (
               <div key={r.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
-                <Avatar name={r.to.name} size={40} />
+                <Avatar name={r.to.name} size={42} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-bold text-[#222222]">{r.to.name}</div>
                   <div className="text-xs text-gray-400">Waiting for accept</div>
@@ -636,7 +681,7 @@ function ChatThread({ profile, friend, onBack }: { profile: ChatProfile; friend:
         </button>
         <Avatar name={friend.name} size={42} />
         <div className="min-w-0 flex-1">
-          <div className="truncate font-extrabold text-[#222222]">{friend.name}</div>
+          <div className="truncate text-[15px] font-bold leading-snug text-[#222222]">{friend.name}</div>
         </div>
         <button type="button" onClick={() => setShowMenu(!showMenu)} aria-label="Chat options" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95">
           <Icon name="dots" size={19} strokeWidth={2.2} />
@@ -652,7 +697,7 @@ function ChatThread({ profile, friend, onBack }: { profile: ChatProfile; friend:
         </Card>
       ) : null}
 
-      <input className={inputCls} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search in this chat" />
+      <SearchField value={search} onChange={setSearch} placeholder="Search in this chat" />
 
       {error ? <div className="rounded-2xl bg-amber-50 px-3.5 py-2.5 text-sm font-semibold text-amber-800">{error}</div> : null}
 
@@ -666,9 +711,13 @@ function ChatThread({ profile, friend, onBack }: { profile: ChatProfile; friend:
           lastDay = day
           return (
             <div key={m.id}>
-              {showDay ? <div className="py-2 text-center text-[11px] font-bold uppercase tracking-wide text-gray-400">{day}</div> : null}
+              {showDay ? (
+                <div className="flex justify-center py-2">
+                  <span className="rounded-full bg-[#e9efec] px-3 py-1 text-[11px] font-bold text-gray-500">{day}</span>
+                </div>
+              ) : null}
               <div className={`flex ${m.fromMe ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[80%] rounded-[18px] px-3.5 py-2.5 ${m.fromMe ? 'bg-[#007D51] text-white' : 'bg-white text-[#222222] card-shadow'}`}>
+                <div className={`max-w-[80%] rounded-[18px] px-3.5 py-2.5 ${m.fromMe ? 'rounded-br-md bg-[#007D51] text-white' : 'rounded-bl-md border border-[#eef2f0] bg-white text-[#222222] card-shadow'}`}>
                   {m.deleted ? (
                     <p className={`text-sm italic ${m.fromMe ? 'text-white/80' : 'text-gray-400'}`}>This message was deleted</p>
                   ) : m.type === 'khata_reminder' && m.reminder ? (
@@ -711,16 +760,16 @@ function ChatThread({ profile, friend, onBack }: { profile: ChatProfile; friend:
         <div ref={bottomRef} />
       </div>
 
-      <div className="sticky bottom-24 flex gap-2">
+      <div className="sticky bottom-24 flex items-center gap-1.5 rounded-full border border-[#e2e8e4] bg-white p-1.5 card-shadow">
         <input
-          className={inputCls}
+          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-[15px] text-[#222222] outline-none placeholder:text-gray-400"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') void send() }}
           placeholder="Write a message"
         />
-        <button type="button" onClick={() => void send()} aria-label="Send" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#007D51] text-white shadow-[0_6px_16px_rgba(0,125,81,0.35)] transition active:scale-95">
-          <Icon name="arrowUp" size={20} strokeWidth={2.4} />
+        <button type="button" onClick={() => void send()} aria-label="Send" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#007D51] text-white shadow-[0_6px_16px_rgba(0,125,81,0.35)] transition active:scale-95">
+          <Icon name="send" size={18} strokeWidth={2.2} />
         </button>
       </div>
 
