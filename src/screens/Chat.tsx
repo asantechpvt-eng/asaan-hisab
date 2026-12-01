@@ -117,9 +117,6 @@ function ChatSetup({ onDone }: { onDone: (p: ChatProfile) => void }) {
           </Field>
           {error ? <p className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</p> : null}
           <PrimaryButton onClick={() => void setup()} disabled={busy}>{busy ? 'Setting up…' : 'Start Chat'}</PrimaryButton>
-          <p className="text-xs leading-relaxed text-gray-400">
-            Chat needs internet. Messages pass through the AsanAI server. Your number is not checked by SMS — friends can chat with you only after you accept their request.
-          </p>
         </div>
       </Card>
     </div>
