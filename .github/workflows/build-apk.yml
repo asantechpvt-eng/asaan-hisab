@@ -22,7 +22,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       # GitHub ubuntu runners ship with the Android SDK preinstalled
       # ($ANDROID_HOME). Just accept licenses and install the platform +
