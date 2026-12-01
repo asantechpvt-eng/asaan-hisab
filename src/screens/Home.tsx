@@ -139,15 +139,22 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
     const todayTotal = data.transactions.filter((t) => t.type === 'expense' && t.date === todayKey).reduce((s, t) => s + t.amount, 0)
     const recentExpenses = [...data.transactions].filter((t) => t.type === 'expense').sort((a, b) => b.createdAt - a.createdAt).slice(0, 10)
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <header>
-          <div className="text-sm font-medium text-gray-500">Hello,</div>
-          <div className="truncate text-[24px] font-extrabold leading-tight tracking-tight text-[#222222]">{data.profileName || 'Welcome'}</div>
-          <div className="mt-0.5 text-xs font-medium text-gray-400">{todayLabel}</div>
+          <div className="text-[13px] font-medium text-gray-500">Hello,</div>
+          <div className="truncate text-[22px] font-extrabold leading-tight tracking-tight text-[#222222]">{data.profileName || 'Welcome'}</div>
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-gray-400">
+            <Icon name="calendar" size={12} strokeWidth={2.2} />
+            {todayLabel}
+          </div>
         </header>
-        <HeroCard>
-          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Spent Today</div>
-          <div className="mt-1.5 text-[36px] font-extrabold leading-none tracking-tight">{formatPKR(todayTotal)}</div>
+        <HeroCard className="relative overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-14 -left-8 h-32 w-32 rounded-full bg-white/5" />
+          <div className="relative">
+            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Spent Today</div>
+            <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(todayTotal)}</div>
+          </div>
         </HeroCard>
         <button
           type="button"
@@ -176,17 +183,22 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Greeting header */}
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-sm font-medium text-gray-500">Hello,</div>
-          <div className="truncate text-[24px] font-extrabold leading-tight tracking-tight text-[#222222]">{data.profileName || 'Welcome'}</div>
-          <div className="mt-0.5 text-xs font-medium text-gray-400">{todayLabel}</div>
+          <div className="text-[13px] font-medium text-gray-500">Hello,</div>
+          <div className="truncate text-[22px] font-extrabold leading-tight tracking-tight text-[#222222]">{data.profileName || 'Welcome'}</div>
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-gray-400">
+            <Icon name="calendar" size={12} strokeWidth={2.2} />
+            {todayLabel}
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2 pt-1">
+        <div className="flex shrink-0 items-center gap-2.5 pt-1">
           <Pill tone={statusTone}>{pace.status}</Pill>
-          <Avatar name={data.profileName} size={42} />
+          <span className="rounded-full shadow-[0_4px_14px_rgba(19,11,89,0.18)] ring-2 ring-white">
+            <Avatar name={data.profileName} size={40} />
+          </span>
         </div>
       </header>
 
@@ -195,12 +207,12 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
 
       {/* Plan chip */}
       {plan.status === 'trial' ? (
-        <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full bg-amber-100 px-4 py-2 text-xs font-extrabold text-amber-800 transition active:scale-[0.99]">
+        <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full border border-amber-200 bg-amber-100 px-4 py-2 text-xs font-extrabold text-amber-800 shadow-sm transition active:scale-[0.99]">
           <Icon name="clock" size={14} strokeWidth={2.2} />
           Free trial — {plan.trialHoursLeft} hour{plan.trialHoursLeft === 1 ? '' : 's'} left · all features open
         </button>
       ) : plan.status === 'free' ? (
-        <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#130B59]/10 px-4 py-2 text-xs font-extrabold text-[#130B59] transition active:scale-[0.99]">
+        <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full border border-[#130B59]/15 bg-[#130B59]/10 px-4 py-2 text-xs font-extrabold text-[#130B59] shadow-sm transition active:scale-[0.99]">
           <Icon name="lock" size={14} strokeWidth={2.2} />
           Free plan — tap to unlock all features
         </button>
@@ -214,8 +226,8 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               <Icon name="store" size={21} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="font-extrabold text-[#222222]">Do you run a shop?</div>
-              <p className="mt-0.5 text-sm text-gray-500">If yes, we will show you shop tools made for you.</p>
+              <div className="text-[15px] font-extrabold text-[#222222]">Do you run a shop?</div>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-gray-500">If yes, we will show you shop tools made for you.</p>
             </div>
             <button type="button" onClick={() => void update({ ...data, runsShop: false })} aria-label="No, hide this" className="shrink-0 rounded-full bg-gray-100 p-1.5 text-gray-500 transition active:scale-95">
               <Icon name="x" size={14} strokeWidth={2.2} />
@@ -261,8 +273,8 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               <Icon name={prevSummary.savings >= 0 ? 'trophy' : 'info'} size={21} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="font-extrabold text-[#222222]">{prevSummary.savings >= 0 ? 'Well done!' : 'Last month is over'}</div>
-              <p className="mt-0.5 text-sm text-gray-600">
+              <div className="text-[15px] font-extrabold text-[#222222]">{prevSummary.savings >= 0 ? 'Well done!' : 'Last month is over'}</div>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-gray-600">
                 {prevSummary.savings >= 0
                   ? `You saved ${formatPKR(prevSummary.savings)} in ${monthLabel(prevMonth)}.`
                   : `In ${monthLabel(prevMonth)} you spent ${formatPKR(-prevSummary.savings)} more than you earned.`}
@@ -313,10 +325,10 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-[#222222]">AsanAI News</span>
+                  <span className="text-[15px] font-extrabold text-[#222222]">AsanAI News</span>
                   {newNews.length > 0 ? <Pill tone="green">New</Pill> : null}
                 </div>
-                <p className="mt-0.5 text-sm text-gray-600">{newsItems[0].text}</p>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-gray-600">{newsItems[0].text}</p>
               </div>
               <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
             </div>
@@ -332,8 +344,8 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               <Icon name="spark" size={21} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="font-extrabold text-[#222222]">Today’s Tip</div>
-              <p className="mt-0.5 text-sm text-gray-600">{tip}</p>
+              <div className="text-[15px] font-extrabold text-[#222222]">Today’s Tip</div>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-gray-600">{tip}</p>
             </div>
             <button type="button" onClick={() => void update({ ...data, tipSeenFor: todayKey })} aria-label="Hide tip for today" className="shrink-0 rounded-full bg-gray-100 p-1.5 text-gray-500 transition active:scale-95">
               <Icon name="x" size={14} strokeWidth={2.2} />
@@ -399,8 +411,8 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
                 <Icon name="calendar" size={21} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-extrabold text-[#222222]">Keep aside {formatPKR(keepAside)}</span>
-                <span className="mt-0.5 block text-sm text-gray-500">
+                <span className="block text-[15px] font-extrabold text-[#222222]">Keep aside {formatPKR(keepAside)}</span>
+                <span className="mt-0.5 block text-[13px] leading-relaxed text-gray-500">
                   {nearComing.length > 0 ? `Next: ${nearComing[0].name} on ${formatDateLabel(nearComing[0].date)}` : 'For coming big expenses'}
                 </span>
               </span>
@@ -412,22 +424,27 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
 
       {/* Salary pace hero: "How much can I spend today?" (Paid Plan feature) */}
       {pace.budget > 0 && unlocked ? (
-        <HeroCard>
-          <div className="flex items-start justify-between gap-3">
-            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Today's Limit</div>
+        <HeroCard className="relative overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/10" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-white/5" />
+          <div className="relative flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+              Today's Limit
+            </div>
             <button
               type="button"
               onClick={() => setHideAmounts((h) => !h)}
               aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition active:scale-95"
             >
-              <Icon name={hideAmounts ? 'eyeOff' : 'eye'} size={19} />
+              <Icon name={hideAmounts ? 'eyeOff' : 'eye'} size={18} />
             </button>
           </div>
-          <div className="mt-1 flex items-center gap-4">
+          <div className="relative mt-1 flex items-center gap-4">
             <div className="min-w-0 flex-1">
-              <div className="text-[36px] font-extrabold leading-none tracking-tight">{masked(formatPKR(Math.max(0, pace.dailyAllowance)))}</div>
-              <div className="mt-2 text-xs font-medium leading-relaxed text-white/80">
+              <div className="text-[34px] font-extrabold leading-none tracking-tight">{masked(formatPKR(Math.max(0, pace.dailyAllowance)))}</div>
+              <div className="mt-2.5 text-[12px] font-medium leading-relaxed text-white/80">
                 {masked(formatPKR(Math.max(0, pace.remaining)))} left · {pace.cycle.remainingDays} day{pace.cycle.remainingDays === 1 ? '' : 's'} left
                 <br />
                 Salary day: {salaryDayLabel} · Day {pace.cycle.elapsedDays} of {pace.cycle.totalDays}
@@ -438,7 +455,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
             </div>
           </div>
           {pace.willRunOutEarly ? (
-            <div className={`mt-3.5 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-sm font-semibold text-white ${pace.remaining <= 0 ? 'bg-red-500/30' : 'bg-amber-400/25'}`}>
+            <div className={`relative mt-3.5 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-white ${pace.remaining <= 0 ? 'bg-red-500/30' : 'bg-amber-400/25'}`}>
               <Icon name="alert" size={18} className="mt-0.5 shrink-0" strokeWidth={2.1} />
               <span>
                 {pace.remaining <= 0
@@ -447,23 +464,28 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               </span>
             </div>
           ) : pace.spent > 0 ? (
-            <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl bg-white/15 px-3.5 py-3 text-sm font-semibold text-white">
+            <div className="relative mt-3.5 flex items-start gap-2.5 rounded-2xl bg-white/15 px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-white">
               <Icon name="check" size={18} className="mt-0.5 shrink-0" strokeWidth={2.2} />
               <span>On track — at this speed, money lasts till salary day ({salaryDayLabel}).</span>
             </div>
           ) : null}
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="relative mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
             <HeroPill label="Total Balance" value={masked(formatPKR(balance))} icon="wallet" />
             <HeroPill label="Spent" value={masked(formatPKR(pace.spent))} icon="arrowUp" />
           </div>
         </HeroCard>
       ) : (
-        <HeroCard>
-          <div className="flex items-start justify-between gap-3">
+        <HeroCard className="relative overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/10" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-white/5" />
+          <div className="relative flex items-start justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Total Balance</div>
-              <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{masked(formatPKR(balance))}</div>
-              <div className="mt-2 text-xs font-medium text-white/75">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                Total Balance
+              </div>
+              <div className="mt-1.5 text-[32px] font-extrabold leading-none tracking-tight">{masked(formatPKR(balance))}</div>
+              <div className="mt-2 text-[12px] font-medium leading-relaxed text-white/75">
                 {pace.budget > 0
                   ? 'Daily limit and smart features are in the Paid Plan — see Settings.'
                   : 'Add your monthly income in Settings to see how much you can spend each day.'}
@@ -473,12 +495,12 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               type="button"
               onClick={() => setHideAmounts((h) => !h)}
               aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition active:scale-95"
             >
-              <Icon name={hideAmounts ? 'eyeOff' : 'eye'} size={19} />
+              <Icon name={hideAmounts ? 'eyeOff' : 'eye'} size={18} />
             </button>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="relative mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
             <HeroPill label="Income" value={masked(formatPKR(pace.income))} icon="arrowDown" />
             <HeroPill label="Expenses" value={masked(formatPKR(pace.spent))} icon="arrowUp" />
           </div>
@@ -526,8 +548,8 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
                 <Icon name="card" size={21} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-extrabold text-[#222222]">Card Bill Coming</span>
-                <span className="mt-0.5 block text-sm text-gray-500">
+                <span className="block text-[15px] font-extrabold text-[#222222]">Card Bill Coming</span>
+                <span className="mt-0.5 block text-[13px] leading-relaxed text-gray-500">
                   {(() => {
                     const cb = cardBillStatus(data)!
                     return `${formatPKR(cb.amount)} due ${formatDateLabel(cb.dueDate)} · ${formatPKR(cb.reserved)} kept aside`
@@ -553,7 +575,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#d97706] text-white">
             <Icon name="flame" size={20} strokeWidth={2} />
           </span>
-          <div className="min-w-0 flex-1 text-sm text-[#7c4a03]">
+          <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-[#7c4a03]">
             {streak.current > 0 ? (
               <>
                 <span className="font-extrabold">Daily Streak: {streak.current} days</span> — keep it going{streak.todayDone ? '' : ' · add an entry today'}
@@ -570,7 +592,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#7c3aed] text-white">
                 <Icon name="target" size={20} strokeWidth={2} />
               </span>
-              <div className="min-w-0 flex-1 text-sm text-[#3b1d7a]">
+              <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-[#3b1d7a]">
                 <span className="font-extrabold">Monthly Result: {score.score}/100</span> — {scoreLine(score.score)}
               </div>
               <Icon name="chevronRight" size={17} className="shrink-0 text-[#7c3aed]" strokeWidth={2.4} />
@@ -582,7 +604,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#007D51] text-white">
               <Icon name="check" size={19} strokeWidth={2.2} />
             </span>
-            <div className="min-w-0 flex-1 text-sm text-[#14532d]">
+            <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-[#14532d]">
               <span className="font-extrabold">One Day No Spend:</span>{' '}
               {noSpend.doneThisWeek
                 ? `done this week (${noSpend.successDay ? formatDateLabel(noSpend.successDay) : ''})`
@@ -599,7 +621,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#130B59] text-white">
                 <Icon name="mic" size={19} strokeWidth={2} />
               </span>
-              <div className="min-w-0 flex-1 text-sm font-extrabold text-[#130B59]">Listen to Spending</div>
+              <div className="min-w-0 flex-1 text-[13px] font-extrabold text-[#130B59]">Listen to Spending</div>
               {speaking ? (
                 <button type="button" onClick={() => { stopSpeaking(); setSpeaking(false) }} className="shrink-0 rounded-full bg-[#e11d48] px-4 py-2 text-xs font-extrabold text-white transition active:scale-95">Stop</button>
               ) : (
@@ -616,7 +638,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#007D51] text-white">
                 <Icon name="piggy" size={20} strokeWidth={2} />
               </span>
-              <div className="min-w-0 flex-1 text-sm text-[#14532d]">
+              <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-[#14532d]">
                 <span className="font-extrabold">Save This Month: {formatPKR(savingsTarget.target)}</span>
                 <div className="mt-0.5 text-xs text-[#14532d]/80">
                   Saved {formatPKR(Math.max(0, savingsTarget.saved))} · {savingsTarget.met ? 'Target reached — well done!' : `${formatPKR(savingsTarget.remaining)} left · save ${formatPKR(savingsTarget.dailyNeeded)}/day to reach it`}
@@ -631,7 +653,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-white">
               <Icon name="piggy" size={20} strokeWidth={2} />
             </span>
-            <div className="min-w-0 flex-1 text-sm text-[#1e3a8a]">
+            <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-[#1e3a8a]">
               <span className="font-extrabold">Small Savings this month: {formatPKR(roundUpSaved)}</span>
             </div>
           </div>
@@ -641,11 +663,11 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
       {/* Quick actions */}
       <Card>
         <SectionHeader title="Quick Actions" />
-        <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-4">
+        <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-5">
           {quickActions.map((a) => (
-            <button key={a.label} type="button" onClick={a.onClick} className="flex flex-col items-center gap-2 transition active:scale-95">
-              <IconTile icon={a.icon} color={a.color} size={52} iconSize={24} className="rounded-[16px] shadow-sm" />
-              <span className="text-center text-[11px] font-bold leading-tight text-[#222222]">{a.label}</span>
+            <button key={a.label} type="button" onClick={a.onClick} className="flex flex-col items-center gap-2 py-0.5 transition active:scale-95">
+              <IconTile icon={a.icon} color={a.color} size={48} iconSize={22} className="rounded-[15px] shadow-[0_6px_16px_rgba(19,11,89,0.12)]" />
+              <span className="text-center text-[11px] font-semibold leading-tight text-[#222222]">{a.label}</span>
             </button>
           ))}
         </div>
@@ -656,7 +678,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#007D51] text-white">
           <Icon name={warnings.length > 0 ? 'alert' : 'check'} size={19} strokeWidth={2.2} />
         </span>
-        <div className="min-w-0 flex-1 text-sm text-[#14532d]">
+        <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-[#14532d]">
           {warnings.length > 0 ? (
             <>
               <span className="font-extrabold">Budget alert: </span>
