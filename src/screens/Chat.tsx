@@ -32,7 +32,7 @@ import {
   type PickedContact,
 } from '../lib/chat'
 import { formatDateLabel, formatPKR } from '../lib/format'
-import { Avatar, Card, EmptyState, Field, GhostButton, HeroCard, Modal, Pill, PrimaryButton, SmallButton, inputCls } from '../components/ui'
+import { Avatar, Card, EmptyState, Field, GhostButton, Modal, Pill, PrimaryButton, SmallButton, inputCls } from '../components/ui'
 import { Icon } from '../components/icons'
 
 /**
