@@ -204,19 +204,6 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
       {/* Mode switch: Personal ⇄ My Shop — always visible */}
       <ModeToggle mode="personal" onChange={(m) => { if (m === 'shop') onNavigate('shop') }} />
 
-      {/* Plan chip */}
-      {plan.status === 'trial' ? (
-        <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full border border-amber-200 bg-amber-100 px-4 py-2 text-xs font-extrabold text-amber-800 shadow-sm transition active:scale-[0.99]">
-          <Icon name="clock" size={14} strokeWidth={2.2} />
-          Free trial — {plan.trialHoursLeft} hour{plan.trialHoursLeft === 1 ? '' : 's'} left · all features open
-        </button>
-      ) : plan.status === 'free' ? (
-        <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full border border-[#130B59]/15 bg-[#130B59]/10 px-4 py-2 text-xs font-extrabold text-[#130B59] shadow-sm transition active:scale-[0.99]">
-          <Icon name="lock" size={14} strokeWidth={2.2} />
-          Free plan — tap to unlock all features
-        </button>
-      ) : null}
-
       {/* Salary pace hero: "How much can I spend today?" (Paid Plan feature) */}
       {pace.budget > 0 && unlocked ? (
         <HeroCard className="relative overflow-hidden">
@@ -302,6 +289,24 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
         </HeroCard>
       )}
 
+      {/* Quick Actions — daily essentials, up top */}
+      <div>
+        <div className="flex items-center gap-2 px-0.5">
+          <Icon name="bolt" size={15} className="shrink-0 text-[#007D51]" strokeWidth={2.2} />
+          <h2 className="text-[15px] font-extrabold tracking-tight text-[#222222]">Quick Actions</h2>
+        </div>
+        <Card className="mt-3 !p-3">
+          <div className="grid grid-cols-4 gap-x-1 gap-y-4">
+            {quickActions.map((a) => (
+              <button key={a.label} type="button" onClick={a.onClick} className="flex flex-col items-center gap-1.5 py-0.5 transition active:scale-95">
+                <IconTile icon={a.icon} color={a.color} size={44} iconSize={20} className="rounded-[14px] shadow-[0_6px_16px_rgba(19,11,89,0.12)]" />
+                <span className="text-center text-[10px] font-semibold leading-tight text-[#222222]">{a.label}</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      </div>
+
       {/* Special Features: what makes this app different — shown first */}
       <div>
         <div className="flex items-center gap-2 px-0.5">
@@ -344,6 +349,19 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
           </button>
         </div>
       </div>
+
+      {/* Plan chip */}
+      {plan.status === 'trial' ? (
+        <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full border border-amber-200 bg-amber-100 px-4 py-2 text-xs font-extrabold text-amber-800 shadow-sm transition active:scale-[0.99]">
+          <Icon name="clock" size={14} strokeWidth={2.2} />
+          Free trial — {plan.trialHoursLeft} hour{plan.trialHoursLeft === 1 ? '' : 's'} left · all features open
+        </button>
+      ) : plan.status === 'free' ? (
+        <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full border border-[#130B59]/15 bg-[#130B59]/10 px-4 py-2 text-xs font-extrabold text-[#130B59] shadow-sm transition active:scale-[0.99]">
+          <Icon name="lock" size={14} strokeWidth={2.2} />
+          Free plan — tap to unlock all features
+        </button>
+      ) : null}
 
       {/* One-time question: Do you run a shop? (asked once, never again) */}
       {data.runsShop === undefined ? (
@@ -701,19 +719,6 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
           </div>
         ) : null}
       </div>
-
-      {/* Quick actions */}
-      <Card>
-        <SectionHeader title="Quick Actions" />
-        <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-5">
-          {quickActions.map((a) => (
-            <button key={a.label} type="button" onClick={a.onClick} className="flex flex-col items-center gap-2 py-0.5 transition active:scale-95">
-              <IconTile icon={a.icon} color={a.color} size={48} iconSize={22} className="rounded-[15px] shadow-[0_6px_16px_rgba(19,11,89,0.12)]" />
-              <span className="text-center text-[11px] font-semibold leading-tight text-[#222222]">{a.label}</span>
-            </button>
-          ))}
-        </div>
-      </Card>
 
       {/* Budget alert strip */}
       <div className="flex items-center gap-3 rounded-[18px] bg-[#e2f4ec] px-4 py-3.5">
