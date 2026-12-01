@@ -38,7 +38,7 @@ export function CalendarScreen() {
   const todayISO = `${todayKey.getFullYear()}-${`${todayKey.getMonth() + 1}`.padStart(2, '0')}-${`${todayKey.getDate()}`.padStart(2, '0')}`
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => { setYm(shiftMonth(ym, -1)); setSelectedDay(null) }} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95" aria-label="Previous month">
           <Icon name="back" size={18} strokeWidth={2.2} />
@@ -50,9 +50,9 @@ export function CalendarScreen() {
       </div>
 
       <Card>
-        <div className="flex items-baseline justify-between">
-          <div className="font-extrabold text-[#222222]">{monthLabel(ym)}</div>
-          <div className="text-sm font-bold text-[#007D51]">Total spent: {formatPKR(monthTotal)}</div>
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="min-w-0 truncate text-[15px] font-extrabold text-[#222222]">{monthLabel(ym)}</div>
+          <div className="shrink-0 text-sm font-bold text-[#007D51]">Total spent: {formatPKR(monthTotal)}</div>
         </div>
         <div className="mt-3 grid grid-cols-7 gap-1.5 text-center text-[10px] font-extrabold uppercase text-gray-400">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d}>{d}</span>)}
@@ -64,14 +64,14 @@ export function CalendarScreen() {
               key={d.date}
               type="button"
               onClick={() => setSelectedDay(d.date === selectedDay ? null : d.date)}
-              className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl px-0.5 py-1 transition active:scale-95 ${selectedDay === d.date ? 'ring-2 ring-[#130B59] ring-offset-1' : ''} ${d.date === todayISO ? 'outline outline-1 outline-[#130B59]/40' : ''}`}
+              className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center rounded-xl px-0.5 py-1 transition active:scale-95 ${selectedDay === d.date ? 'ring-2 ring-[#130B59] ring-offset-1' : ''} ${d.date === todayISO ? 'outline outline-1 outline-[#130B59]/40' : ''}`}
               style={{ backgroundColor: BUCKET_BG[d.bucket], color: BUCKET_FG[d.bucket] }}
             >
               <span className="flex items-center gap-0.5 text-[13px] font-extrabold leading-none">
                 {d.day}
                 {starMap.get(d.date) ? <Icon name="spark" size={10} strokeWidth={2.6} className="text-[#d97706]" /> : null}
               </span>
-              {d.total > 0 ? <span className="mt-1 text-[9px] font-bold leading-none">{formatPKR(d.total).replace('Rs ', '')}</span> : null}
+              {d.total > 0 ? <span className="mt-1 w-full truncate text-center text-[9px] font-bold leading-none">{formatPKR(d.total).replace('Rs ', '')}</span> : null}
             </button>
           ))}
         </div>
@@ -82,13 +82,13 @@ export function CalendarScreen() {
         </div>
         <p className="mt-2 text-center text-xs text-gray-400">Tap a day to see its expenses.</p>
         <div className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-[#fff4e5] px-3.5 py-2.5 text-sm font-semibold text-[#7c4a03]">
-          <Icon name="spark" size={16} strokeWidth={2.2} />
-          <span>
+          <Icon name="spark" size={16} strokeWidth={2.2} className="shrink-0" />
+          <span className="min-w-0 text-center">
             {stars} star day{stars === 1 ? '' : 's'} this month
             {least ? ` · least spending: ${formatDateLabel(least.date)} (${formatPKR(least.spent)})` : ''}
           </span>
         </div>
-        <p className="mt-2 text-center text-[11px] text-gray-400">A day earns a star when spending stays within the daily limit (monthly budget ÷ days in month).</p>
+        <p className="mt-2 text-center text-[11px] text-gray-400">A day earns a star when spending stays within the daily limit (your monthly budget divided by the days in the month).</p>
       </Card>
 
       {selectedDay ? (

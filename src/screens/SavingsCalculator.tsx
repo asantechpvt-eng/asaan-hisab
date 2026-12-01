@@ -3,7 +3,7 @@ import { useStore } from '../lib/store'
 import { savingsCalc, type SaveEvery } from '../lib/savingsCalc'
 import { formatPKR, parseRupees } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Card, Field, HeroCard, PrimaryButton, inputCls } from '../components/ui'
+import { Card, EmptyState, Field, HeroCard, PrimaryButton, inputCls } from '../components/ui'
 
 const EVERY_OPTIONS: { id: SaveEvery; label: string }[] = [
   { id: 'day', label: 'Every day' },
@@ -41,12 +41,12 @@ export function SavingsCalculatorScreen({ onOpenGoals }: { onOpenGoals: () => vo
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="px-0.5 text-sm text-gray-500">Small saving, big result. See what a little money becomes over time.</p>
 
       <Card>
         <Field label="I will save (Rs)">
-          <input className={`${inputCls} py-3.5 text-center text-[30px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" autoFocus />
+          <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" autoFocus />
         </Field>
         <div className="mt-4 grid grid-cols-3 rounded-full bg-[#eef3f0] p-1.5">
           {EVERY_OPTIONS.map((o) => (
@@ -54,7 +54,7 @@ export function SavingsCalculatorScreen({ onOpenGoals }: { onOpenGoals: () => vo
               key={o.id}
               type="button"
               onClick={() => setEvery(o.id)}
-              className={`rounded-full py-2.5 text-[13px] font-extrabold transition ${every === o.id ? 'bg-[#007D51] text-white shadow' : 'text-gray-500'}`}
+              className={`rounded-full py-3 text-[13px] font-extrabold transition ${every === o.id ? 'bg-[#007D51] text-white shadow' : 'text-gray-500'}`}
             >
               {o.label}
             </button>
@@ -68,16 +68,16 @@ export function SavingsCalculatorScreen({ onOpenGoals }: { onOpenGoals: () => vo
             <div className="text-center text-sm font-semibold text-white/80">
               Save {formatPKR(amountPaisa)} {everyWord} and you will have
             </div>
-            <div className="mt-2 text-center text-[40px] font-extrabold leading-none tracking-tight">{formatPKR(result.perYear)}</div>
+            <div className="mt-2 text-center text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(result.perYear)}</div>
             <div className="mt-1 text-center text-sm font-semibold text-white/80">in one year</div>
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-white/15 px-3.5 py-3 text-center backdrop-blur-sm">
+              <div className="min-w-0 rounded-2xl bg-white/15 px-3.5 py-3 text-center backdrop-blur-sm">
                 <div className="text-[11px] font-bold uppercase tracking-wide text-white/75">In one month</div>
-                <div className="mt-0.5 text-lg font-extrabold">{formatPKR(result.perMonth)}</div>
+                <div className="mt-0.5 truncate text-[17px] font-extrabold">{formatPKR(result.perMonth)}</div>
               </div>
-              <div className="rounded-2xl bg-white/15 px-3.5 py-3 text-center backdrop-blur-sm">
+              <div className="min-w-0 rounded-2xl bg-white/15 px-3.5 py-3 text-center backdrop-blur-sm">
                 <div className="text-[11px] font-bold uppercase tracking-wide text-white/75">In 5 years</div>
-                <div className="mt-0.5 text-lg font-extrabold">{formatPKR(result.per5Years)}</div>
+                <div className="mt-0.5 truncate text-[17px] font-extrabold">{formatPKR(result.per5Years)}</div>
               </div>
             </div>
           </HeroCard>
@@ -92,7 +92,7 @@ export function SavingsCalculatorScreen({ onOpenGoals }: { onOpenGoals: () => vo
         </>
       ) : (
         <Card>
-          <p className="text-center text-sm text-gray-500">Write an amount to see the result.</p>
+          <EmptyState icon="piggy" title="Write an amount" body="Write how much you will save and the result will appear here." />
         </Card>
       )}
     </div>

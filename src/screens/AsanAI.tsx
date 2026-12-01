@@ -3,7 +3,7 @@ import { useStore } from '../lib/store'
 import { approvedNews } from '../lib/news'
 import { formatDateLabel } from '../lib/format'
 import { APP_LINK } from '../lib/plan'
-import { Card, HeroCard, IconTile, Pill } from '../components/ui'
+import { Card, HeroCard, IconTile, Pill, SectionHeader } from '../components/ui'
 import { Icon } from '../components/icons'
 import { PosOfferCard, shopWhatsAppLink } from './Shop'
 
@@ -47,10 +47,10 @@ export function AsanAIScreen() {
     <div className="space-y-5">
       <HeroCard>
         <div className="flex items-center gap-3.5">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-white/20 text-[26px] font-extrabold backdrop-blur-sm">A</span>
-          <div>
-            <div className="text-[20px] font-extrabold leading-tight tracking-tight">AsanAI</div>
-            <div className="text-sm text-white/80">We make software for shops and small business.</div>
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-white/20 text-[24px] font-extrabold backdrop-blur-sm">A</span>
+          <div className="min-w-0">
+            <div className="text-[18px] font-extrabold leading-tight tracking-tight">AsanAI</div>
+            <div className="text-[13px] leading-relaxed text-white/80">We make software for shops and small business.</div>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -65,14 +65,14 @@ export function AsanAIScreen() {
         </div>
       </HeroCard>
 
-      <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">What We Make</h2>
+      <SectionHeader title="What We Make" />
       <div className="space-y-3">
         {SERVICES.map((s) => (
           <Card key={s.title} className="flex items-center gap-3.5 !p-4">
             <IconTile icon={s.icon} color={s.color} size={48} iconSize={22} />
             <div className="min-w-0">
-              <div className="font-extrabold text-[#222222]">{s.title}</div>
-              <div className="text-sm text-gray-500">{s.text}</div>
+              <div className="truncate text-[15px] font-extrabold text-[#222222]">{s.title}</div>
+              <div className="text-[13px] leading-relaxed text-gray-500">{s.text}</div>
             </div>
           </Card>
         ))}
@@ -82,7 +82,7 @@ export function AsanAIScreen() {
 
       {news.length > 0 ? (
         <>
-          <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">AsanAI News</h2>
+          <SectionHeader title="AsanAI News" />
           <Card className="!p-4">
             <div className="space-y-3">
               {news.map((n) => (
@@ -100,7 +100,7 @@ export function AsanAIScreen() {
                 </div>
               ))}
             </div>
-            <button type="button" onClick={() => void markNewsSeen()} className="mt-3 text-sm font-bold text-[#007D51]">
+            <button type="button" onClick={() => void markNewsSeen()} className="mt-2 flex min-h-[44px] items-center text-sm font-bold text-[#007D51]">
               Mark as read
             </button>
           </Card>
@@ -113,8 +113,8 @@ export function AsanAIScreen() {
             <Icon name="share" size={21} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="font-extrabold text-[#222222]">Share App</div>
-            <div className="text-sm text-gray-500">Send Asaan Hisab to a friend.</div>
+            <div className="text-[15px] font-extrabold text-[#222222]">Share App</div>
+            <div className="text-[13px] text-gray-500">Send Asaan Hisab to a friend.</div>
           </div>
         </div>
         <button type="button" onClick={() => void shareApp()} className="mt-3 w-full rounded-full bg-[#007D51] px-4 py-3 text-sm font-extrabold text-white transition active:scale-[0.98]">

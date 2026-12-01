@@ -4,7 +4,7 @@ import { useStore } from '../lib/store'
 import { totalBalance, walletBalance } from '../lib/pace'
 import { formatPKR, parseRupees, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Card, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, PrimaryButton, SectionHeader, inputCls } from '../components/ui'
+import { Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, PrimaryButton, SectionHeader, inputCls } from '../components/ui'
 import { walletIcon, Icon } from '../components/icons'
 
 const KIND_LABEL: Record<Wallet['kind'], string> = {
@@ -12,7 +12,7 @@ const KIND_LABEL: Record<Wallet['kind'], string> = {
   bank: 'Bank account',
   easypaisa: 'Easypaisa',
   jazzcash: 'JazzCash',
-  custom: 'Custom wallet',
+  custom: 'Other wallet',
 }
 
 const KIND_COLOR: Record<Wallet['kind'], string> = {
@@ -70,20 +70,23 @@ export function WalletsScreen() {
   }
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">Wallets</h1>
+    <div className="space-y-4">
+      <h1 className="text-[20px] font-extrabold tracking-tight text-[#222222]">Wallets</h1>
 
       <HeroCard>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Total Balance</div>
         <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(total)}</div>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <HeroPill label="Wallets" value={`${data.wallets.length}`} icon="wallet" />
-          <HeroPill label="Biggest" value={formatPKR(Math.max(0, ...data.wallets.map((w) => walletBalance(data, w.id))))} icon="piggy" />
+          <HeroPill label="Largest wallet" value={formatPKR(Math.max(0, ...data.wallets.map((w) => walletBalance(data, w.id))))} icon="piggy" />
         </div>
       </HeroCard>
 
       <div>
         <SectionHeader title="My Wallets" />
+        {data.wallets.length === 0 ? (
+          <Card className="mt-3"><EmptyState icon="wallet" title="No wallets yet" body="Tap Add Wallet below to add your first wallet." /></Card>
+        ) : (
         <div className="mt-3 space-y-3">
           {data.wallets.map((w) => (
             <Card key={w.id} className="flex items-center gap-3.5 !p-4">
@@ -92,17 +95,18 @@ export function WalletsScreen() {
                 <div className="truncate font-extrabold text-[#222222]">{w.name}</div>
                 <div className="text-xs font-medium text-gray-400">{KIND_LABEL[w.kind]}</div>
               </div>
-              <div className="shrink-0 text-lg font-extrabold tracking-tight text-[#130B59]">{formatPKR(walletBalance(data, w.id))}</div>
+              <div className="shrink-0 text-base font-extrabold tracking-tight text-[#130B59]">{formatPKR(walletBalance(data, w.id))}</div>
             </Card>
           ))}
         </div>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
           onClick={() => { setError(''); setShowTransfer(true) }}
-          className="flex items-center justify-center gap-2 rounded-full bg-[#130B59] px-4 py-3.5 text-base font-bold text-white shadow-[0_8px_20px_rgba(19,11,89,0.3)] transition active:scale-[0.99]"
+          className="flex min-w-0 items-center justify-center gap-2 rounded-full bg-[#007D51] px-4 py-3.5 text-[15px] font-bold text-white shadow-[0_8px_20px_rgba(0,125,81,0.35)] transition active:scale-[0.99]"
         >
           <Icon name="swap" size={18} strokeWidth={2.2} /> Move Money
         </button>

@@ -75,7 +75,7 @@ export function ReportsScreen() {
     .sort((a, b) => Math.abs(b.now - b.before) - Math.abs(a.now - a.before))
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => setYm(shiftMonth(ym, -1))} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95" aria-label="Previous month">
           <Icon name="back" size={18} strokeWidth={2.2} />
@@ -155,10 +155,10 @@ export function ReportsScreen() {
             </div>
             <div className="mt-3"><ProgressBar pct={score.score} color="#7c3aed" /></div>
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-semibold text-gray-600">
-              <span>Budget discipline: {score.budgetPts}/40</span>
+              <span>Staying in budget: {score.budgetPts}/40</span>
               <span>Saving: {score.savingPts}/30</span>
-              <span>Daily discipline: {score.dailyPts}/20</span>
-              <span>Regular entries: {score.entryPts}/10</span>
+              <span>Daily control: {score.dailyPts}/20</span>
+              <span>Writing regularly: {score.entryPts}/10</span>
             </div>
             {pastScores.length > 0 ? (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -183,7 +183,7 @@ export function ReportsScreen() {
                 key={n}
                 type="button"
                 onClick={() => setSavingsMonths(n)}
-                className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition ${savingsMonths === n ? 'bg-[#007D51] text-white shadow' : 'text-gray-500'}`}
+                className={`rounded-full px-3 py-2.5 text-xs font-extrabold transition ${savingsMonths === n ? 'bg-[#007D51] text-white shadow' : 'text-gray-500'}`}
               >
                 {n === 6 ? '6 months' : '1 year'}
               </button>
@@ -269,11 +269,11 @@ export function ReportsScreen() {
             {salary ? (
               <>
                 <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                  <div className="flex justify-between"><span className="text-gray-500">Salary came</span><span className="font-bold text-[#222222]">{formatPKR(salary.income)}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">Spent</span><span className="font-bold text-[#222222]">{formatPKR(salary.spent)}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">Saved</span><span className="font-bold text-[#222222]">{formatPKR(Math.max(0, salary.saved))}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">Given to people</span><span className="font-bold text-[#222222]">{formatPKR(salary.udhaarGiven)}</span></div>
-                  <div className="col-span-2 flex justify-between border-t border-gray-100 pt-2"><span className="font-bold text-[#222222]">Left</span><span className="font-extrabold text-[#130B59]">{formatPKR(salary.left)}</span></div>
+                  <div className="flex min-w-0 justify-between gap-2"><span className="truncate text-gray-500">Salary came</span><span className="shrink-0 font-bold text-[#222222]">{formatPKR(salary.income)}</span></div>
+                  <div className="flex min-w-0 justify-between gap-2"><span className="truncate text-gray-500">Spent</span><span className="shrink-0 font-bold text-[#222222]">{formatPKR(salary.spent)}</span></div>
+                  <div className="flex min-w-0 justify-between gap-2"><span className="truncate text-gray-500">Saved</span><span className="shrink-0 font-bold text-[#222222]">{formatPKR(Math.max(0, salary.saved))}</span></div>
+                  <div className="flex min-w-0 justify-between gap-2"><span className="truncate text-gray-500">Given to people</span><span className="shrink-0 font-bold text-[#222222]">{formatPKR(salary.udhaarGiven)}</span></div>
+                  <div className="col-span-2 flex justify-between gap-2 border-t border-gray-100 pt-2"><span className="font-bold text-[#222222]">Left</span><span className="shrink-0 font-extrabold text-[#130B59]">{formatPKR(salary.left)}</span></div>
                 </div>
                 {salary.topCategories.length > 0 ? (
                   <p className="mt-3 text-sm text-gray-600">Most money went on {salary.topCategories.map((c) => `${c.name} (${formatPKR(c.amount)})`).join(', ')}.</p>
@@ -387,7 +387,7 @@ export function ReportsScreen() {
           </p>
         ) : null}
         {deltas.length === 0 ? (
-          <EmptyState icon="swap" title="Nothing to compare yet" />
+          <EmptyState icon="swap" title="Nothing to compare yet" body="Add expenses in two months and the comparison will appear here." />
         ) : (
           <div className="mt-2 divide-y divide-[#f0f4f1]">
             {deltas.map((d) => {
@@ -454,9 +454,9 @@ function SavingsChart({ rows }: { rows: ReturnType<typeof monthlySavings> }) {
       </svg>
       <div className="mt-1 flex">
         {rows.map((r) => (
-          <div key={r.ym} className="flex-1 text-center">
-            <div className="text-[10px] font-bold text-gray-400">{r.label.split(' ')[0]}</div>
-            <div className={`text-[10px] font-extrabold ${r.saved >= 0 ? 'text-[#007D51]' : 'text-red-600'}`}>{formatPKR(r.saved)}</div>
+          <div key={r.ym} className="min-w-0 flex-1 px-0.5 text-center">
+            <div className="truncate text-[10px] font-bold text-gray-400">{r.label.split(' ')[0]}</div>
+            <div className={`truncate text-[10px] font-extrabold ${r.saved >= 0 ? 'text-[#007D51]' : 'text-red-600'}`}>{formatPKR(r.saved)}</div>
           </div>
         ))}
       </div>

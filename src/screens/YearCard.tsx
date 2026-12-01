@@ -54,19 +54,19 @@ export function YearCardScreen() {
 
   return (
     <div className="space-y-5">
-      <p className="px-0.5 text-sm text-gray-500">Your whole year in one picture — income, spent, saved, star days and medals.</p>
+      <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">Your whole year in one picture — income, spent, saved, star days and medals.</p>
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => setYear(year - 1)}
           aria-label="Last year"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
         >
           <Icon name="back" size={18} strokeWidth={2.2} />
         </button>
-        <div className="text-center">
-          <div className="font-extrabold text-[#222222]">{year}</div>
+        <div className="min-w-0 text-center">
+          <div className="truncate text-[15px] font-extrabold text-[#222222]">{year}</div>
           <div className="text-xs text-gray-400">{year === currentYear ? 'This year so far' : 'Past year'}</div>
         </div>
         <button
@@ -74,7 +74,7 @@ export function YearCardScreen() {
           onClick={() => setYear(year + 1)}
           disabled={year >= currentYear}
           aria-label="Next year"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95 disabled:opacity-40"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95 disabled:opacity-40"
         >
           <Icon name="chevronRight" size={18} strokeWidth={2.2} />
         </button>
@@ -85,16 +85,16 @@ export function YearCardScreen() {
       </Card>
 
       <Card>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          <div className="flex justify-between"><span className="text-gray-500">Income</span><span className="font-bold text-[#222222]">{formatPKR(card.income)}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">Spent</span><span className="font-bold text-[#222222]">{formatPKR(card.spent)}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">{card.saved >= 0 ? 'Saved' : 'Over by'}</span><span className="font-bold text-[#222222]">{formatPKR(Math.abs(card.saved))}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">Star days</span><span className="font-bold text-[#222222]">{card.stars}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">Medals</span><span className="font-bold text-[#222222]">{card.medals}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">Top spending</span><span className="font-bold text-[#222222]">{card.topCategoryName ?? '—'}</span></div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Income</span><span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(card.income)}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Spent</span><span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(card.spent)}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">{card.saved >= 0 ? 'Saved' : 'Over by'}</span><span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(Math.abs(card.saved))}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Star days</span><span className="min-w-0 truncate font-bold text-[#222222]">{card.stars}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Medals</span><span className="min-w-0 truncate font-bold text-[#222222]">{card.medals}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Top spending</span><span className="min-w-0 truncate font-bold text-[#222222]">{card.topCategoryName ?? '—'}</span></div>
         </div>
         {card.bestMonthName && card.bestMonthSaved > 0 ? (
-          <p className="mt-3 text-sm text-gray-600">Best saving month: <span className="font-bold text-[#222222]">{card.bestMonthName}</span> — saved {formatPKR(card.bestMonthSaved)}.</p>
+          <p className="mt-3 text-[13px] leading-relaxed text-gray-600">Best saving month: <span className="font-bold text-[#222222]">{card.bestMonthName}</span> — saved {formatPKR(card.bestMonthSaved)}.</p>
         ) : null}
       </Card>
 

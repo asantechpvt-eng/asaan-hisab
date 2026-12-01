@@ -5,7 +5,7 @@ import { uid } from '../lib/defaults'
 import { formatDateLabel, formatPKR, parseRupees, paisaToInput } from '../lib/format'
 import { currentMonth } from '../lib/features'
 import { nextRecurringDate } from '../lib/recurring'
-import { Card, EmptyState, Field, GhostButton, IconTile, Modal, Pill, PrimaryButton, inputCls } from '../components/ui'
+import { Card, EmptyState, Field, IconTile, Modal, Pill, PrimaryButton, inputCls } from '../components/ui'
 import { Icon } from '../components/icons'
 
 /**
@@ -27,13 +27,13 @@ export function RecurringScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Card className="!p-4">
         <div className="flex items-start gap-3">
           <IconTile icon="calendar" color="#007D51" size={44} iconSize={21} />
           <div className="min-w-0">
-            <div className="font-extrabold text-[#222222]">Monthly Fixed Expenses</div>
-            <p className="mt-0.5 text-sm text-gray-500">
+            <div className="text-[15px] font-extrabold text-[#222222]">Monthly Fixed Expenses</div>
+            <p className="mt-0.5 text-[13px] leading-relaxed text-gray-500">
               Rent, internet and other fixed costs — the app writes them by itself every month when you open it. No need to remember.
             </p>
           </div>
@@ -54,7 +54,7 @@ export function RecurringScreen() {
                   <IconTile icon="calendar" color={cat?.color ?? '#007D51'} pastel size={44} iconSize={20} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-extrabold text-[#222222]">{rule.name}</div>
-                    <div className="text-xs text-gray-400">
+                    <div className="truncate text-xs text-gray-400">
                       {cat?.name ?? 'Expense'} · {wallet?.name ?? ''} · every month on day {rule.dayOfMonth}
                     </div>
                     <div className="mt-0.5 text-xs font-semibold text-gray-500">
@@ -67,9 +67,9 @@ export function RecurringScreen() {
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2">
-                  <GhostButton onClick={() => setEditing(rule)}>Edit</GhostButton>
-                  <GhostButton onClick={() => void toggleActive(rule)}>{rule.active ? 'Pause' : 'Resume'}</GhostButton>
-                  <GhostButton danger onClick={() => void deleteRule(rule)}>Delete</GhostButton>
+                  <button type="button" onClick={() => setEditing(rule)} className="min-h-[44px] rounded-full border border-[#e2e8e4] bg-white px-2 text-[13px] font-bold text-[#222222] transition active:scale-[0.98]">Edit</button>
+                  <button type="button" onClick={() => void toggleActive(rule)} className="min-h-[44px] rounded-full border border-[#e2e8e4] bg-white px-2 text-[13px] font-bold text-[#222222] transition active:scale-[0.98]">{rule.active ? 'Pause' : 'Resume'}</button>
+                  <button type="button" onClick={() => void deleteRule(rule)} className="min-h-[44px] rounded-full border border-red-200 bg-red-50 px-2 text-[13px] font-bold text-red-700 transition active:scale-[0.98]">Delete</button>
                 </div>
               </Card>
             )
@@ -79,7 +79,7 @@ export function RecurringScreen() {
 
       <PrimaryButton onClick={() => setAdding(true)}>Add Fixed Expense</PrimaryButton>
       <p className="px-1 text-center text-[11px] text-gray-400">
-        Entries are made when you open the app. If you delete an auto entry, it will not come back for that month.
+        Entries are made when you open the app. If you delete an automatic entry, it will not come back for that month.
       </p>
 
       {adding || editing ? (

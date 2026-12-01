@@ -3,7 +3,7 @@ import { useStore } from '../lib/store'
 import { buildGullakDeposit, buildGullakOpen, gullakStatus, GULLAK_GOAL_ID } from '../lib/gullak'
 import { goalEntries } from '../lib/features'
 import { formatDateLabel, formatPKR, parseRupees, todayISO } from '../lib/format'
-import { Avatar, Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, Modal, PrimaryButton, inputCls } from '../components/ui'
+import { Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, PrimaryButton, inputCls } from '../components/ui'
 
 /**
  * My Gullak — put small money in any day; it opens at cycle end.
@@ -41,7 +41,7 @@ export function GullakScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <HeroCard>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">My Gullak</div>
         <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">{formatPKR(status.balance)}</div>
@@ -63,7 +63,7 @@ export function GullakScreen() {
                 key={rs}
                 type="button"
                 onClick={() => setAmount(String(rs))}
-                className={`rounded-full py-2.5 text-sm font-extrabold transition ${amount === String(rs) ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-gray-600'}`}
+                className={`min-h-[44px] rounded-full text-sm font-extrabold transition ${amount === String(rs) ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-gray-600'}`}
               >
                 Rs {rs}
               </button>
@@ -87,7 +87,7 @@ export function GullakScreen() {
       {status.balance > 0 ? (
         <Card>
           <div className="text-[15px] font-extrabold text-[#222222]">Open Gullak</div>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-[13px] leading-relaxed text-gray-500">
             {status.locked
               ? `Your Gullak opens at month end (after ${formatDateLabel(status.cycleEnd)}). You can open it early if you really need the money.`
               : 'The month is over — open your Gullak and move the money where you want.'}
@@ -112,7 +112,7 @@ export function GullakScreen() {
           <div className="mt-3 space-y-2">
             {entries.map((t) => (
               <div key={t.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
-                <Avatar name={t.goalDirection === 'out' ? 'Out' : 'In'} size={36} />
+                <IconTile icon="piggy" color={t.goalDirection === 'out' ? '#130B59' : '#007D51'} pastel size={36} iconSize={18} className="rounded-[11px]" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-bold text-[#222222]">{t.note}</div>
                   <div className="text-xs text-gray-400">{formatDateLabel(t.date)}</div>

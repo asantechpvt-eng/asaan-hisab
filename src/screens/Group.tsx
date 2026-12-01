@@ -22,7 +22,7 @@ export function GroupScreen() {
 
   return (
     <div className="space-y-5">
-      <p className="px-0.5 text-sm text-gray-500">Going on a trip or a party? Add shared expenses here — the app works out who owes whom. Saved on this phone only.</p>
+      <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">Going on a trip or a party? Add shared expenses here — the app works out who owes whom. Saved on this phone only.</p>
       {data.groups.length === 0 ? (
         <Card>
           <EmptyState icon="users" title="No groups yet" body="Make a group for a trip, a dinner, or any shared spending." />
@@ -75,7 +75,7 @@ function GroupForm({ onDone }: { onDone: () => void }) {
   return (
     <div className="space-y-5">
       <Card>
-        <div className="text-lg font-extrabold text-[#222222]">New Group</div>
+        <div className="text-[17px] font-extrabold tracking-tight text-[#222222]">New Group</div>
         <div className="mt-4 space-y-4">
           <Field label="Group name">
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Murree Trip, Dinner Party…" />
@@ -154,7 +154,7 @@ function GroupDetail({ group, onBack }: { group: MoneyGroup; onBack: () => void 
 
       <HeroCard>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">{group.name}</div>
-        <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">{formatPKR(groupTotalSpent(group))} spent</div>
+        <div className="mt-1.5 text-[28px] font-extrabold leading-none tracking-tight">{formatPKR(groupTotalSpent(group))} spent</div>
         <div className="mt-1.5 text-xs font-medium text-white/75">{group.members.length} people · {group.expenses.length} expenses</div>
       </HeroCard>
 
@@ -183,7 +183,7 @@ function GroupDetail({ group, onBack }: { group: MoneyGroup; onBack: () => void 
             <div className="text-sm font-bold text-[#222222]">Easy way to settle</div>
             {suggestions.map((s, i) => (
               <div key={i} className="flex items-center justify-between gap-3 rounded-2xl bg-[#e2f4ec] px-3.5 py-2.5">
-                <span className="text-sm font-semibold text-[#14532d]">{memberName(s.from)} pays {memberName(s.to)} {formatPKR(s.amount)}</span>
+                <span className="min-w-0 flex-1 text-[13px] font-semibold leading-relaxed text-[#14532d]">{memberName(s.from)} pays {memberName(s.to)} {formatPKR(s.amount)}</span>
                 <SmallButton onClick={() => void addSettle(s.from, s.to, s.amount)}>Done</SmallButton>
               </div>
             ))}
@@ -194,7 +194,7 @@ function GroupDetail({ group, onBack }: { group: MoneyGroup; onBack: () => void 
       <PrimaryButton onClick={() => setShowExpense(true)}>Add Group Expense</PrimaryButton>
 
       <Card>
-        <div className="text-[15px] font-extrabold text-[#222222]">Settle by hand</div>
+        <div className="text-[15px] font-extrabold text-[#222222]">Settle Manually</div>
         <div className="mt-3.5 space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Who paid back">
@@ -217,14 +217,14 @@ function GroupDetail({ group, onBack }: { group: MoneyGroup; onBack: () => void 
           <Field label="Amount (Rs)">
             <input className={inputCls} inputMode="decimal" value={settleAmount} onChange={(e) => setSettleAmount(e.target.value)} placeholder="1,000" />
           </Field>
-          <GhostButton onClick={() => void addSettle(settleFrom, settleTo, parseRupees(settleAmount) ?? 0)}>Save Settle Payment</GhostButton>
+          <GhostButton onClick={() => void addSettle(settleFrom, settleTo, parseRupees(settleAmount) ?? 0)}>Save Payment</GhostButton>
         </div>
       </Card>
 
       <Card>
         <div className="text-[15px] font-extrabold text-[#222222]">Expenses</div>
         {group.expenses.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-500">No expenses yet.</p>
+          <EmptyState icon="receipt" title="No expenses yet" body="Tap Add Group Expense to add the first shared expense." />
         ) : (
           <div className="mt-3 space-y-2">
             {[...group.expenses].sort((a, b) => b.createdAt - a.createdAt).map((e) => (
@@ -301,7 +301,7 @@ function GroupExpenseForm({ group, onSave, onDone }: { group: MoneyGroup; onSave
         <Field label="Date">
           <input className={inputCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        <Field label="Split between (equal shares)">
+        <Field label="Split between">
           <div className="flex flex-wrap gap-2">
             {group.members.map((m) => (
               <button

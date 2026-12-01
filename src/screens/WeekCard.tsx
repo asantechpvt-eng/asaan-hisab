@@ -52,19 +52,19 @@ export function WeekCardScreen() {
 
   return (
     <div className="space-y-5">
-      <p className="px-0.5 text-sm text-gray-500">Your last 7 days in one picture. Save it or share it.</p>
+      <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">Your last 7 days in one picture. Save it or share it.</p>
 
       <Card className="!p-3">
         <canvas ref={canvasRef} className="mx-auto block h-auto w-full max-w-[320px] rounded-[18px]" aria-label="Week picture" />
       </Card>
 
       <Card>
-        <div className="space-y-2 text-sm">
-          <div className="flex justify-between"><span className="text-gray-600">Week</span><span className="font-bold text-[#222222]">{card.rangeLabel}</span></div>
-          <div className="flex justify-between"><span className="text-gray-600">Spent this week</span><span className="font-extrabold text-[#130B59]">{formatPKR(card.total)}</span></div>
-          {card.topCategoryName ? <div className="flex justify-between"><span className="text-gray-600">Most on</span><span className="font-bold text-[#222222]">{card.topCategoryName} ({formatPKR(card.topCategoryAmount)})</span></div> : null}
-          {card.biggestName ? <div className="flex justify-between gap-3"><span className="text-gray-600">Biggest purchase</span><span className="min-w-0 truncate text-right font-bold text-[#222222]">{card.biggestName} ({formatPKR(card.biggestAmount)})</span></div> : null}
-          {card.total === 0 ? <p className="text-sm text-gray-600">No expenses in the last 7 days yet.</p> : null}
+        <div className="space-y-2 text-[13px]">
+          <div className="flex justify-between gap-3"><span className="shrink-0 text-gray-600">Week</span><span className="min-w-0 truncate text-right font-bold text-[#222222]">{card.rangeLabel}</span></div>
+          <div className="flex justify-between gap-3"><span className="shrink-0 text-gray-600">Spent this week</span><span className="min-w-0 truncate font-extrabold text-[#130B59]">{formatPKR(card.total)}</span></div>
+          {card.topCategoryName ? <div className="flex justify-between gap-3"><span className="shrink-0 text-gray-600">Most on</span><span className="min-w-0 truncate text-right font-bold text-[#222222]">{card.topCategoryName} ({formatPKR(card.topCategoryAmount)})</span></div> : null}
+          {card.biggestName ? <div className="flex justify-between gap-3"><span className="shrink-0 text-gray-600">Biggest purchase</span><span className="min-w-0 truncate text-right font-bold text-[#222222]">{card.biggestName} ({formatPKR(card.biggestAmount)})</span></div> : null}
+          {card.total === 0 ? <p className="text-[13px] text-gray-600">No expenses in the last 7 days yet.</p> : null}
         </div>
       </Card>
 

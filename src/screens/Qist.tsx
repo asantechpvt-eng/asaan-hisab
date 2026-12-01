@@ -4,7 +4,7 @@ import { useStore } from '../lib/store'
 import { buildQistPayment, currentMonth, qistSummary } from '../lib/features'
 import { formatDateLabel, formatPKR, parseRupees, paisaToInput, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, ProgressBar, SmallButton, inputCls } from '../components/ui'
+import { Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, ProgressBar, SectionHeader, SmallButton, inputCls } from '../components/ui'
 import { Icon } from '../components/icons'
 
 export function QistScreen() {
@@ -29,7 +29,7 @@ export function QistScreen() {
   if (selected) return <QistDetail plan={selected} onBack={() => setSelectedId(null)} />
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {data.qists.length > 0 ? (
         <HeroCard>
           <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Installments</div>
@@ -63,7 +63,7 @@ export function QistScreen() {
                     <IconTile icon="receipt" color="#b45309" pastel size={50} iconSize={23} className="rounded-[16px]" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-extrabold text-[#222222]">{q.name}</div>
-                      <div className="mt-0.5 text-xs text-gray-400">
+                      <div className="mt-0.5 truncate text-xs text-gray-400">
                         {formatPKR(q.monthlyAmount)}/month · {s.paidCount} of {q.totalQists} paid
                       </div>
                       <span className="mt-2 inline-flex">
@@ -80,9 +80,9 @@ export function QistScreen() {
                   </div>
                   <div className="mt-3">
                     <ProgressBar pct={s.progressPct} color="#b45309" />
-                    <div className="mt-1.5 flex justify-between text-[11px] font-medium text-gray-400">
-                      <span>{formatPKR(s.paidAmount)} paid</span>
-                      <span>{formatPKR(s.remainingAmount)} left</span>
+                    <div className="mt-1.5 flex justify-between gap-3 text-[11px] font-medium text-gray-400">
+                      <span className="truncate">{formatPKR(s.paidAmount)} paid</span>
+                      <span className="shrink-0">{formatPKR(s.remainingAmount)} left</span>
                     </div>
                   </div>
                 </Card>
@@ -135,18 +135,18 @@ function QistDetail({ plan, onBack }: { plan: QistPlan; onBack: () => void }) {
   if (editing) return <QistForm existing={plan} onDone={() => setEditing(false)} />
 
   return (
-    <div className="space-y-5">
-      <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm font-bold text-[#007D51]">
-        <Icon name="back" size={16} strokeWidth={2.2} /> All plans
+    <div className="space-y-4">
+      <button type="button" onClick={onBack} className="flex min-h-[44px] items-center gap-1.5 text-sm font-extrabold text-[#007D51]">
+        <Icon name="back" size={16} strokeWidth={2.3} /> All Plans
       </button>
 
       <HeroCard navy>
-        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">{plan.name}</div>
+        <div className="truncate text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">{plan.name}</div>
         <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">{formatPKR(s.remainingAmount)} left</div>
         <div className="mt-1.5 text-xs font-medium text-white/75">
           {done ? 'All payments done — finished' : `Next payment ${s.nextQistNumber} of ${plan.totalQists} · due ${formatDateLabel(s.nextDueDate!)}`}
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-3">
+        <div className="mt-4 grid grid-cols-3 gap-2.5">
           <HeroPill label="Paid" value={formatPKR(s.paidAmount)} icon="check" />
           <HeroPill label="Payments left" value={`${s.remainingCount}`} icon="receipt" />
           <HeroPill label="Per month" value={formatPKR(plan.monthlyAmount)} icon="calendar" />
@@ -159,9 +159,9 @@ function QistDetail({ plan, onBack }: { plan: QistPlan; onBack: () => void }) {
           <span className="text-gray-400">{s.progressPct}%</span>
         </div>
         <div className="mt-2.5"><ProgressBar pct={s.progressPct} color="#b45309" /></div>
-        <div className="mt-2.5 flex justify-between text-xs text-gray-400">
-          <span>Total price {formatPKR(plan.totalPrice)}</span>
-          <span>Down payment {formatPKR(plan.downPayment)}</span>
+        <div className="mt-2.5 flex justify-between gap-3 text-xs text-gray-400">
+          <span className="truncate">Total price {formatPKR(plan.totalPrice)}</span>
+          <span className="shrink-0">Down payment {formatPKR(plan.downPayment)}</span>
         </div>
         {wallet ? <div className="mt-1 text-xs text-gray-400">Paid from {wallet.name}</div> : null}
         {!done ? (
@@ -175,7 +175,7 @@ function QistDetail({ plan, onBack }: { plan: QistPlan; onBack: () => void }) {
 
       {plan.payments.length > 0 ? (
         <Card>
-          <div className="text-[15px] font-extrabold text-[#222222]">Paid payments</div>
+          <SectionHeader title="Paid Payments" />
           <div className="mt-3 space-y-2">
             {[...plan.payments].sort((a, b) => a.qistNumber - b.qistNumber).map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
@@ -261,9 +261,9 @@ function QistForm({ existing, onDone }: { existing?: QistPlan; onDone: () => voi
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Card>
-        <div className="text-lg font-extrabold text-[#222222]">{existing ? 'Edit Installment Plan' : 'New Installment Plan'}</div>
+        <div className="text-[15px] font-extrabold text-[#222222]">{existing ? 'Edit Installment Plan' : 'New Installment Plan'}</div>
         <div className="mt-4 space-y-4">
           <Field label="What is it for?">
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Bike, Mobile, Fridge…" />

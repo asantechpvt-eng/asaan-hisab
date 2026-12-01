@@ -4,7 +4,7 @@ import { useStore } from '../lib/store'
 import { goalBalance, goalEntries, goalMonthlyNeeded, goalProjectedCompletion } from '../lib/features'
 import { formatDateLabel, formatPKR, parseRupees, paisaToInput, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, PrimaryButton, inputCls } from '../components/ui'
+import { Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, PrimaryButton, SectionHeader, inputCls } from '../components/ui'
 import { Icon } from '../components/icons'
 import { MiniRing } from '../components/charts'
 import { GoalCelebration } from '../components/GoalCelebration'
@@ -49,7 +49,8 @@ export function GoalsScreen() {
   const totalTarget = data.goals.reduce((sum, g) => sum + g.targetAmount, 0)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <h1 className="text-[20px] font-extrabold tracking-tight text-[#222222]">Goals</h1>
       {data.goals.length > 0 ? (
         <HeroCard>
           <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Total Saved</div>
@@ -78,7 +79,7 @@ export function GoalsScreen() {
                 <Card className="flex items-center gap-4 !p-4">
                   <MiniRing pct={pct} color={g.color} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-extrabold text-[#222222]">{g.name}</div>
+                    <div className="truncate text-[15px] font-extrabold text-[#222222]">{g.name}</div>
                     <div className="mt-0.5 text-sm text-gray-600">
                       <span className="font-extrabold text-[#130B59]">{formatPKR(saved)}</span> of {formatPKR(g.targetAmount)}
                     </div>
@@ -104,7 +105,7 @@ export function GoalsScreen() {
               key={p.id}
               type="button"
               onClick={() => { setPreset(p.id); setShowForm(true) }}
-              className="rounded-full px-4 py-2.5 text-sm font-bold text-white transition active:scale-[0.97]"
+              className="min-h-[44px] rounded-full px-4 py-2.5 text-sm font-bold text-white transition active:scale-[0.97]"
               style={{ backgroundColor: p.color }}
             >
               {p.label}
@@ -142,8 +143,8 @@ function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
   }
 
   return (
-    <div className="space-y-5">
-      <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm font-extrabold text-[#007D51]">
+    <div className="space-y-4">
+      <button type="button" onClick={onBack} className="flex min-h-[44px] items-center gap-1.5 text-sm font-extrabold text-[#007D51]">
         <Icon name="back" size={16} strokeWidth={2.3} /> All Goals
       </button>
       {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
@@ -168,7 +169,7 @@ function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
             <div className="absolute inset-0 flex items-center justify-center text-lg font-extrabold">{Math.round(Math.min(100, pct))}%</div>
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-lg font-extrabold tracking-tight">{goal.name}</div>
+            <div className="truncate text-[17px] font-extrabold tracking-tight">{goal.name}</div>
             <div className="mt-0.5 text-sm text-white/80">Target {formatPKR(goal.targetAmount)}</div>
             {goal.targetDate ? <div className="text-xs text-white/65">Target date: {formatDateLabel(goal.targetDate)} · {daysLeftLabel(goal.targetDate)}</div> : null}
           </div>
@@ -204,7 +205,7 @@ function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
         ) : null}
       </HeroCard>
 
-      <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">History</h2>
+      <SectionHeader title="History" />
       {entries.length === 0 ? (
         <Card><EmptyState icon="piggy" title="No money added yet" body="Tap Add Money to start saving." /></Card>
       ) : (
@@ -295,7 +296,7 @@ function GoalMoveForm({ goal, mode, saved, onDone }: { goal: Goal; mode: 'in' | 
             : `Money moves back from this goal to your wallet. Available: ${formatPKR(saved)}.`}
         </p>
         <Field label="Amount (Rs)">
-          <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" autoFocus />
+          <input className={`${inputCls} py-3.5 text-center text-[22px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" autoFocus />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={mode === 'in' ? 'From wallet' : 'To wallet'}>
@@ -364,7 +365,7 @@ function GoalForm({ existing, preset, onDone }: { existing?: Goal; preset?: Goal
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. New Bike" autoFocus={!existing} />
         </Field>
         <Field label="Target amount (Rs)">
-          <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" placeholder="0" />
+          <input className={`${inputCls} py-3.5 text-center text-[22px] font-extrabold`} value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" placeholder="0" />
         </Field>
         <Field label="Target date (optional)">
           <input className={inputCls} type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
@@ -383,7 +384,7 @@ function GoalForm({ existing, preset, onDone }: { existing?: Goal; preset?: Goal
                 type="button"
                 aria-label={`Colour ${c}`}
                 onClick={() => setColor(c)}
-                className={`h-10 w-10 rounded-full transition ${color === c ? 'scale-110 ring-2 ring-[#130B59] ring-offset-2' : ''}`}
+                className={`h-11 w-11 rounded-full transition ${color === c ? 'scale-110 ring-2 ring-[#130B59] ring-offset-2' : ''}`}
                 style={{ backgroundColor: c }}
               />
             ))}

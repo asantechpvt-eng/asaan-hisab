@@ -55,21 +55,21 @@ export function MonthCardScreen() {
 
   return (
     <div className="space-y-5">
-      <p className="px-0.5 text-sm text-gray-500">
+      <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">
         A picture of your month — spent, saved and your Monthly Result. Save it or share it on WhatsApp status.
       </p>
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => setYm(shiftMonth(ym, -1))}
           aria-label="Last month"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
         >
           <Icon name="back" size={18} strokeWidth={2.2} />
         </button>
-        <div className="text-center">
-          <div className="font-extrabold text-[#222222]">{card.monthName}</div>
+        <div className="min-w-0 text-center">
+          <div className="truncate text-[15px] font-extrabold text-[#222222]">{card.monthName}</div>
           <div className="text-xs text-gray-400">{isCurrent ? 'This month so far' : 'Past month'}</div>
         </div>
         <button
@@ -77,7 +77,7 @@ export function MonthCardScreen() {
           onClick={() => setYm(shiftMonth(ym, 1))}
           disabled={isCurrent}
           aria-label="Next month"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95 disabled:opacity-40"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95 disabled:opacity-40"
         >
           <Icon name="chevronRight" size={18} strokeWidth={2.2} />
         </button>
@@ -88,16 +88,16 @@ export function MonthCardScreen() {
       </Card>
 
       <Card>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          <div className="flex justify-between"><span className="text-gray-500">Spent</span><span className="font-bold text-[#222222]">{formatPKR(card.spent)}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">{card.saved >= 0 ? 'Saved' : 'Over by'}</span><span className="font-bold text-[#222222]">{formatPKR(Math.abs(card.saved))}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">Monthly Result</span><span className="font-bold text-[#222222]">{card.score != null ? `${card.score} (${card.grade})` : '—'}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">Best streak</span><span className="font-bold text-[#222222]">{card.streakBest} day{card.streakBest === 1 ? '' : 's'}</span></div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Spent</span><span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(card.spent)}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">{card.saved >= 0 ? 'Saved' : 'Over by'}</span><span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(Math.abs(card.saved))}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Monthly Result</span><span className="min-w-0 truncate font-bold text-[#222222]">{card.score != null ? `${card.score} (${card.grade})` : '—'}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Best streak</span><span className="min-w-0 truncate font-bold text-[#222222]">{card.streakBest} day{card.streakBest === 1 ? '' : 's'}</span></div>
         </div>
         {card.topCategoryName ? (
-          <p className="mt-3 text-sm text-gray-600">Most money went on <span className="font-bold text-[#222222]">{card.topCategoryName}</span> — {formatPKR(card.topCategoryAmount)}.</p>
+          <p className="mt-3 text-[13px] leading-relaxed text-gray-600">Most money went on <span className="font-bold text-[#222222]">{card.topCategoryName}</span> — {formatPKR(card.topCategoryAmount)}.</p>
         ) : (
-          <p className="mt-3 text-sm text-gray-600">No spending this month yet.</p>
+          <p className="mt-3 text-[13px] text-gray-600">No spending this month yet.</p>
         )}
       </Card>
 

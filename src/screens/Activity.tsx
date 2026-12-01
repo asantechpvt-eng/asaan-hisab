@@ -126,16 +126,16 @@ export function ActivityScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">History</h1>
+        <h1 className="text-[20px] font-extrabold tracking-tight text-[#222222]">History</h1>
         {unlocked ? (
           speaking ? (
-            <button type="button" onClick={() => { stopSpeaking(); setSpeaking(false) }} className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#e11d48] px-4 py-2.5 text-xs font-extrabold text-white transition active:scale-95">
+            <button type="button" onClick={() => { stopSpeaking(); setSpeaking(false) }} className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-[#e11d48] px-4 py-2.5 text-xs font-extrabold text-white transition active:scale-95">
               <Icon name="x" size={14} strokeWidth={2.4} /> Stop
             </button>
           ) : (
-            <button type="button" onClick={listenToday} className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#130B59] px-4 py-2.5 text-xs font-extrabold text-white transition active:scale-95">
+            <button type="button" onClick={listenToday} className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-[#130B59] px-4 py-2.5 text-xs font-extrabold text-white transition active:scale-95">
               <Icon name="mic" size={14} strokeWidth={2.2} /> Listen to Spending
             </button>
           )
@@ -149,11 +149,11 @@ export function ActivityScreen() {
         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
           <Icon name="search" size={19} />
         </span>
-        <input className={`${inputCls} !pl-11`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find Spending…" />
+        <input className={`${inputCls} !pl-11`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search entries…" />
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <select className={inputCls} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}>
+        <select className={`${inputCls} min-w-0`} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}>
           <option value="all">All</option>
           <option value="expense">Expense</option>
           <option value="income">Income</option>
@@ -161,27 +161,27 @@ export function ActivityScreen() {
           <option value="khata">Money Lent / Borrowed</option>
           <option value="goal">Savings goal</option>
         </select>
-        <input className={inputCls} type="month" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} aria-label="Filter by month" />
-        <select className={inputCls} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+        <input className={`${inputCls} min-w-0`} type="month" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} aria-label="Filter by month" />
+        <select className={`${inputCls} min-w-0`} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
           <option value="all">All categories</option>
           {data.categories.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
-        <select className={inputCls} value={walletFilter} onChange={(e) => setWalletFilter(e.target.value)}>
+        <select className={`${inputCls} min-w-0`} value={walletFilter} onChange={(e) => setWalletFilter(e.target.value)}>
           <option value="all">All wallets</option>
           {data.wallets.map((w) => (
             <option key={w.id} value={w.id}>{w.name}</option>
           ))}
         </select>
-        <select className={inputCls} value={labelFilter} onChange={(e) => setLabelFilter(e.target.value)}>
+        <select className={`${inputCls} min-w-0`} value={labelFilter} onChange={(e) => setLabelFilter(e.target.value)}>
           <option value="all">All labels</option>
           {allLabels(data).map((label) => (
             <option key={label} value={label}>{label}</option>
           ))}
         </select>
         {showMemberFilter ? (
-          <select className={inputCls} value={memberFilter} onChange={(e) => setMemberFilter(e.target.value)} aria-label="Filter by family member">
+          <select className={`${inputCls} min-w-0`} value={memberFilter} onChange={(e) => setMemberFilter(e.target.value)} aria-label="Filter by family member">
             <option value="all">Everyone</option>
             {data.familyMembers.map((m) => (
               <option key={m.id} value={m.id}>{m.name}</option>
@@ -207,7 +207,7 @@ export function ActivityScreen() {
       ) : (
         groups.map(([date, list]) => (
           <div key={date}>
-            <div className="mb-2 px-1 text-xs font-extrabold uppercase tracking-wide text-gray-400">{formatDateLabel(date)}</div>
+            <div className="mb-2 px-1 text-xs font-extrabold uppercase tracking-wide text-gray-500">{formatDateLabel(date)}</div>
             <Card className="!p-2">
               <div className="divide-y divide-[#f0f4f1] px-3">
                 {list.map((tx) => (

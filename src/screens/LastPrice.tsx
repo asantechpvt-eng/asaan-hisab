@@ -19,7 +19,7 @@ export function LastPriceScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="px-0.5 text-sm text-gray-500">
         Write down what things cost. Next time, the app shows the last price — so you know if the price went up.
       </p>
@@ -204,15 +204,15 @@ function PriceItemDetail({ item, onBack }: { item: PriceItem; onBack: () => void
   }
 
   return (
-    <div className="space-y-5">
-      <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm font-extrabold text-[#007D51]">
+    <div className="space-y-4">
+      <button type="button" onClick={onBack} className="flex items-center gap-1.5 py-2.5 text-sm font-extrabold text-[#007D51]">
         <Icon name="back" size={16} strokeWidth={2.3} /> All Items
       </button>
 
       <Card>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="truncate text-lg font-extrabold text-[#222222]">{item.name}</div>
+            <div className="truncate text-[17px] font-extrabold text-[#222222]">{item.name}</div>
             <div className="mt-0.5 text-sm text-gray-500">
               {entries.length} price{entries.length === 1 ? '' : 's'} saved
             </div>
@@ -252,9 +252,9 @@ function PriceItemDetail({ item, onBack }: { item: PriceItem; onBack: () => void
                       <div className="text-xs text-gray-400">{formatDateLabel(entry.date)}</div>
                     </div>
                     {diff != null && diff !== 0 ? (
-                      <Pill tone={diff > 0 ? 'red' : 'green'}>{diff > 0 ? `${formatPKR(diff)} more` : `${formatPKR(-diff)} less`}</Pill>
+                      <Pill tone={diff > 0 ? 'red' : 'green'} className="shrink-0">{diff > 0 ? `${formatPKR(diff)} more` : `${formatPKR(-diff)} less`}</Pill>
                     ) : diff === 0 ? (
-                      <Pill tone="neutral">Same</Pill>
+                      <Pill tone="neutral" className="shrink-0">Same</Pill>
                     ) : null}
                     <div className="flex shrink-0 gap-1.5">
                       <SmallButton onClick={() => { setEditingEntryId(entry.id); setEditPrice(paisaToInput(entry.price)); setEditDate(entry.date); setError('') }}>Edit</SmallButton>

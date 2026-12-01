@@ -31,19 +31,19 @@ export function MonthPdfScreen() {
 
   return (
     <div className="space-y-5">
-      <p className="px-0.5 text-sm text-gray-500">Your month as a PDF file — summary, spending by category, all entries, and money lent / borrowed. Good for printing.</p>
+      <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">Your month as a PDF file — summary, spending by category, all entries, and money lent / borrowed. Good for printing.</p>
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => setYm(shiftMonth(ym, -1))}
           aria-label="Last month"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
         >
           <Icon name="back" size={18} strokeWidth={2.2} />
         </button>
-        <div className="text-center">
-          <div className="font-extrabold text-[#222222]">{monthLabel(ym)}</div>
+        <div className="min-w-0 text-center">
+          <div className="truncate text-[15px] font-extrabold text-[#222222]">{monthLabel(ym)}</div>
           <div className="text-xs text-gray-400">{isCurrent ? 'This month so far' : 'Past month'}</div>
         </div>
         <button
@@ -51,20 +51,20 @@ export function MonthPdfScreen() {
           onClick={() => setYm(shiftMonth(ym, 1))}
           disabled={isCurrent}
           aria-label="Next month"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95 disabled:opacity-40"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95 disabled:opacity-40"
         >
           <Icon name="chevronRight" size={18} strokeWidth={2.2} />
         </button>
       </div>
 
       <Card>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          <div className="flex justify-between"><span className="text-gray-500">Income</span><span className="font-bold text-[#222222]">{formatPKR(pdf.income)}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">Spent</span><span className="font-bold text-[#222222]">{formatPKR(pdf.spent)}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">{pdf.saved >= 0 ? 'Saved' : 'Over by'}</span><span className="font-bold text-[#222222]">{formatPKR(Math.abs(pdf.saved))}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">Entries</span><span className="font-bold text-[#222222]">{pdf.entries.length}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">To get back</span><span className="font-bold text-[#222222]">{formatPKR(pdf.toGet)}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">To pay back</span><span className="font-bold text-[#222222]">{formatPKR(pdf.toPay)}</span></div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Income</span><span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(pdf.income)}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Spent</span><span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(pdf.spent)}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">{pdf.saved >= 0 ? 'Saved' : 'Over by'}</span><span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(Math.abs(pdf.saved))}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">Entries</span><span className="min-w-0 truncate font-bold text-[#222222]">{pdf.entries.length}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">To get back</span><span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(pdf.toGet)}</span></div>
+          <div className="flex min-w-0 justify-between gap-2"><span className="shrink-0 text-gray-500">To pay back</span><span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(pdf.toPay)}</span></div>
         </div>
       </Card>
 

@@ -4,7 +4,7 @@ import { useStore } from '../lib/store'
 import { nextBillDue } from '../lib/features'
 import { formatDateLabel, formatPKR, parseRupees, paisaToInput, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Card, EmptyState, Field, GhostButton, IconTile, Modal, Pill, PrimaryButton, SmallButton, inputCls } from '../components/ui'
+import { Card, EmptyState, Field, GhostButton, IconTile, Modal, Pill, PrimaryButton, inputCls } from '../components/ui'
 import { categoryIcon, Icon } from '../components/icons'
 
 export function BillsScreen() {
@@ -45,7 +45,8 @@ export function BillsScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <h1 className="text-[20px] font-extrabold tracking-tight text-[#222222]">Bills</h1>
       <Card className="!p-4">
         <div className="flex items-center gap-3.5">
           <IconTile icon="bell" color="#7c3aed" pastel size={46} iconSize={21} />
@@ -62,7 +63,7 @@ export function BillsScreen() {
             </div>
           </div>
           {notifState === 'default' ? (
-            <button type="button" onClick={() => void enableNotifications()} className="shrink-0 rounded-full bg-[#007D51] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_6px_16px_rgba(0,125,81,0.35)] transition active:scale-95">Enable</button>
+            <button type="button" onClick={() => void enableNotifications()} className="min-h-[44px] shrink-0 rounded-full bg-[#007D51] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_6px_16px_rgba(0,125,81,0.35)] transition active:scale-95">Enable</button>
           ) : null}
         </div>
       </Card>
@@ -88,7 +89,7 @@ export function BillsScreen() {
                   <IconTile icon={categoryIcon(category?.id, category?.name)} color={category?.color ?? '#130B59'} pastel size={50} iconSize={23} className="rounded-[16px]" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-extrabold text-[#222222]">{bill.name}</span>
+                      <span className="truncate text-[15px] font-extrabold text-[#222222]">{bill.name}</span>
                       {!bill.active ? <Pill>Paused</Pill> : null}
                     </div>
                     <div className="mt-0.5 text-xs text-gray-400">
@@ -97,15 +98,15 @@ export function BillsScreen() {
                     <span className="mt-2 inline-flex"><Pill tone={badge.tone}>{badge.text}</Pill></span>
                   </div>
                   <div className="shrink-0 text-right">
-                    <div className="text-lg font-extrabold tracking-tight text-[#130B59]">{formatPKR(bill.amount)}</div>
+                    <div className="text-base font-extrabold tracking-tight text-[#130B59]">{formatPKR(bill.amount)}</div>
                     <div className="text-[11px] font-medium text-gray-400">every month</div>
                   </div>
                 </div>
                 <div className="mt-3.5 grid grid-cols-4 gap-1.5">
-                  <SmallButton tone="primary" onClick={() => setPaying(bill)} disabled={!bill.active}>Mark Paid</SmallButton>
-                  <SmallButton onClick={() => setHistoryOf(bill)}>History</SmallButton>
-                  <SmallButton onClick={() => setEditing(bill)}>Edit</SmallButton>
-                  <SmallButton tone="danger" onClick={() => setConfirmDelete(bill)}>Delete</SmallButton>
+                  <button type="button" onClick={() => setPaying(bill)} disabled={!bill.active} className="min-h-[44px] rounded-full bg-[#007D51] px-2 py-2 text-xs font-bold text-white transition active:scale-[0.97] disabled:opacity-40">Mark Paid</button>
+                  <button type="button" onClick={() => setHistoryOf(bill)} className="min-h-[44px] rounded-full bg-[#eef3f0] px-2 py-2 text-xs font-bold text-[#130B59] transition active:scale-[0.97]">History</button>
+                  <button type="button" onClick={() => setEditing(bill)} className="min-h-[44px] rounded-full bg-[#eef3f0] px-2 py-2 text-xs font-bold text-[#130B59] transition active:scale-[0.97]">Edit</button>
+                  <button type="button" onClick={() => setConfirmDelete(bill)} className="min-h-[44px] rounded-full bg-red-50 px-2 py-2 text-xs font-bold text-red-700 transition active:scale-[0.97]">Delete</button>
                 </div>
               </Card>
             )
@@ -131,7 +132,7 @@ export function BillsScreen() {
                     <div className="font-bold text-[#222222]">{formatPKR(p.amount)}</div>
                     <div className="text-xs text-gray-400">For due date {formatDateLabel(p.dueDate)} · Paid {formatDateLabel(p.paidDate)}</div>
                   </div>
-                  <SmallButton tone="danger" onClick={() => void deletePayment(historyOf, p.id, p.txId)}>Delete</SmallButton>
+                  <button type="button" onClick={() => void deletePayment(historyOf, p.id, p.txId)} className="min-h-[44px] shrink-0 rounded-full bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition active:scale-[0.97]">Delete</button>
                 </div>
               ))}
             </div>
@@ -200,10 +201,10 @@ function BillForm({ existing, onDone }: { existing?: Bill; onDone: () => void })
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Electricity Bill" autoFocus={!existing} />
         </Field>
         <Field label="Amount (Rs)">
-          <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
+          <input className={`${inputCls} py-3.5 text-center text-[22px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Pay by day">
+          <Field label="Due day">
             <select className={inputCls} value={dueDay} onChange={(e) => setDueDay(e.target.value)}>
               {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
                 <option key={d} value={d}>{d}</option>
@@ -235,7 +236,7 @@ function BillForm({ existing, onDone }: { existing?: Bill; onDone: () => void })
           </Field>
         </div>
         <label className="flex items-center justify-between rounded-2xl bg-[#f5f8f6] px-4 py-3">
-          <span className="flex items-center gap-2 text-sm font-bold text-[#222222]"><Icon name="bell" size={16} /> Bill is on</span>
+          <span className="flex items-center gap-2 text-sm font-bold text-[#222222]"><Icon name="bell" size={16} /> Keep this bill on</span>
           <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-5 w-5 accent-[#007D51]" />
         </label>
         {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
@@ -287,7 +288,7 @@ function PayBillForm({ bill, onDone }: { bill: Bill; onDone: () => void }) {
           This pays the bill due on <span className="font-bold">{formatDateLabel(due.dueDate)}</span> and adds it as an expense in your History.
         </p>
         <Field label="Amount paid (Rs)">
-          <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
+          <input className={`${inputCls} py-3.5 text-center text-[22px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Paid from wallet">

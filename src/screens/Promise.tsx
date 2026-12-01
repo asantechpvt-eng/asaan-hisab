@@ -13,7 +13,7 @@ export function PromiseScreen() {
   const [editing, setEditing] = useState<SpendingPromise | null>(null)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="px-0.5 text-sm text-gray-500">
         Make a promise to yourself — like “at most Rs 2,000 on eating out each week”. The app watches your spending and tells you if the promise breaks.
       </p>
@@ -64,17 +64,17 @@ function PromiseCard({ promise, onEdit }: { promise: SpendingPromise; onEdit: ()
             At most {formatPKR(promise.limit)} on {matchLabel} · {promise.period === 'week' ? 'each week' : 'each month'}
           </div>
         </div>
-        {status.broken ? <Pill tone="red">Broken</Pill> : <Pill tone="green">On track</Pill>}
+        {status.broken ? <Pill tone="red" className="shrink-0">Broken</Pill> : <Pill tone="green" className="shrink-0">On track</Pill>}
       </div>
 
       <div className="mt-3.5">
         <ProgressBar pct={status.pct} color={status.broken ? '#dc2626' : undefined} />
-        <div className="mt-2 flex items-center justify-between text-[13px]">
-          <span className="font-bold text-[#222222]">{formatPKR(status.spent)} spent</span>
+        <div className="mt-2 flex items-center justify-between gap-3 text-[13px]">
+          <span className="min-w-0 truncate font-bold text-[#222222]">{formatPKR(status.spent)} spent</span>
           {status.broken ? (
-            <span className="font-bold text-red-600">Promise broken — {formatPKR(status.over)} over</span>
+            <span className="shrink-0 font-bold text-red-600">Promise broken — {formatPKR(status.over)} over</span>
           ) : (
-            <span className="font-semibold text-gray-500">{formatPKR(status.remaining)} left · {status.daysLeft} day{status.daysLeft === 1 ? '' : 's'} to go</span>
+            <span className="shrink-0 font-semibold text-gray-500">{formatPKR(status.remaining)} left · {status.daysLeft} day{status.daysLeft === 1 ? '' : 's'} to go</span>
           )}
         </div>
         <div className="mt-0.5 text-[11px] text-gray-400">{periodWord}: {promisePeriodLabel(promise, status.periodStart)}</div>
@@ -161,7 +161,7 @@ function PromiseForm({ existing, onDone }: { existing?: SpendingPromise; onDone:
                 key={m}
                 type="button"
                 onClick={() => setMatchBy(m)}
-                className={`rounded-full py-2.5 text-sm font-extrabold transition ${matchBy === m ? 'bg-[#130B59] text-white shadow' : 'text-gray-500'}`}
+                className={`rounded-full py-3 text-sm font-extrabold transition ${matchBy === m ? 'bg-[#130B59] text-white shadow' : 'text-gray-500'}`}
               >
                 {m === 'category' ? 'A category' : 'A word in notes'}
               </button>
@@ -195,7 +195,7 @@ function PromiseForm({ existing, onDone }: { existing?: SpendingPromise; onDone:
                 key={p}
                 type="button"
                 onClick={() => setPeriod(p)}
-                className={`rounded-full py-2.5 text-sm font-extrabold transition ${period === p ? 'bg-[#007D51] text-white shadow' : 'text-gray-500'}`}
+                className={`rounded-full py-3 text-sm font-extrabold transition ${period === p ? 'bg-[#007D51] text-white shadow' : 'text-gray-500'}`}
               >
                 {p === 'week' ? 'Each week' : 'Each month'}
               </button>

@@ -97,7 +97,7 @@ export function ZakatScreen() {
           key={u}
           type="button"
           onClick={() => setUnit(u)}
-          className={`rounded-full py-1.5 text-xs font-extrabold capitalize transition ${unit === u ? 'bg-[#130B59] text-white shadow' : 'text-gray-500'}`}
+          className={`rounded-full py-2.5 text-xs font-extrabold capitalize transition ${unit === u ? 'bg-[#130B59] text-white shadow' : 'text-gray-500'}`}
         >
           {u}
         </button>
@@ -106,15 +106,15 @@ export function ZakatScreen() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {message ? <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div> : null}
 
       <HeroCard>
         <div className="flex items-center gap-3.5">
-          <IconTile icon="heart" color="#ffffff" size={52} iconSize={24} className="bg-white/20" />
+          <IconTile icon="heart" color="#ffffff" pastel size={52} iconSize={24} />
           <div className="min-w-0 flex-1">
-            <div className="text-lg font-extrabold tracking-tight">How Much Zakat</div>
-            <div className="text-sm text-white/75">2.5% of your zakatable wealth, if it reaches nisab.</div>
+            <div className="text-[17px] font-extrabold tracking-tight">How Much Zakat</div>
+            <div className="text-sm text-white/75">2.5% of your wealth, if it reaches nisab.</div>
           </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3">
@@ -191,16 +191,16 @@ export function ZakatScreen() {
       <Card>
         <SectionHeader title="Result" />
         <div className="mt-3.5 space-y-2 text-sm">
-          <div className="flex justify-between"><span className="text-gray-500">Total assets</span><span className="font-bold text-[#222222]">{formatPKR(result.totalAssets)}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">Minus debts</span><span className="font-bold text-[#222222]">− {formatPKR(rs(debts))}</span></div>
-          <div className="flex justify-between border-t border-[#f0f4f1] pt-2"><span className="font-bold text-[#222222]">Zakatable wealth</span><span className="font-extrabold text-[#130B59]">{formatPKR(result.zakatable)}</span></div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">Gold nisab (7.5 tola)</span>
-            <span className="font-bold text-[#222222]">{result.goldNisabValue !== null ? formatPKR(result.goldNisabValue) : 'Enter gold rate'}</span>
+          <div className="flex justify-between gap-3"><span className="min-w-0 text-gray-500">Total wealth</span><span className="shrink-0 font-bold text-[#222222]">{formatPKR(result.totalAssets)}</span></div>
+          <div className="flex justify-between gap-3"><span className="min-w-0 text-gray-500">Minus debts</span><span className="shrink-0 font-bold text-[#222222]">− {formatPKR(rs(debts))}</span></div>
+          <div className="flex justify-between gap-3 border-t border-[#f0f4f1] pt-2"><span className="min-w-0 font-bold text-[#222222]">Wealth for zakat</span><span className="shrink-0 font-extrabold text-[#130B59]">{formatPKR(result.zakatable)}</span></div>
+          <div className="flex justify-between gap-3">
+            <span className="min-w-0 text-gray-500">Gold nisab (7.5 tola)</span>
+            <span className="shrink-0 font-bold text-[#222222]">{result.goldNisabValue !== null ? formatPKR(result.goldNisabValue) : 'Enter gold rate'}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">Silver nisab (52.5 tola)</span>
-            <span className="font-bold text-[#222222]">{result.silverNisabValue !== null ? formatPKR(result.silverNisabValue) : 'Enter silver rate'}</span>
+          <div className="flex justify-between gap-3">
+            <span className="min-w-0 text-gray-500">Silver nisab (52.5 tola)</span>
+            <span className="shrink-0 font-bold text-[#222222]">{result.silverNisabValue !== null ? formatPKR(result.silverNisabValue) : 'Enter silver rate'}</span>
           </div>
         </div>
 
@@ -222,7 +222,7 @@ export function ZakatScreen() {
             <>
               <div className="font-extrabold text-[#222222]">Below nisab — no zakat due</div>
               <p className="mt-1 text-sm text-gray-600">
-                Your zakatable wealth ({formatPKR(result.zakatable)}) is less than the {result.nisabUsedKind} nisab of {formatPKR(result.nisabUsed)}.
+                Your wealth ({formatPKR(result.zakatable)}) is less than the {result.nisabUsedKind} nisab of {formatPKR(result.nisabUsed)}.
               </p>
             </>
           )}

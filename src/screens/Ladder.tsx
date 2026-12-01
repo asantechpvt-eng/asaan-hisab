@@ -34,10 +34,10 @@ export function LadderScreen() {
 
   if (!ladder || editing) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <Card>
-          <div className="text-lg font-extrabold text-[#222222]">Savings Ladder</div>
-          <p className="mt-1.5 text-sm leading-relaxed text-gray-600">
+          <div className="text-[15px] font-extrabold text-[#222222]">Savings Ladder</div>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-gray-600">
             Save a little more every month. Pick a first saving and a small monthly increase — the app shows your target rising, month by month, next to what you really saved.
           </p>
           <div className="mt-4 space-y-4">
@@ -57,11 +57,11 @@ export function LadderScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Card>
         <div className="flex items-center justify-between">
           <div className="text-[15px] font-extrabold text-[#222222]">Your Ladder</div>
-          <button type="button" onClick={() => setEditing(true)} className="text-sm font-bold text-[#007D51]">Change</button>
+          <button type="button" onClick={() => setEditing(true)} className="flex min-h-[44px] shrink-0 items-center px-1 text-sm font-bold text-[#007D51]">Change</button>
         </div>
         <p className="mt-1 text-xs text-gray-400">Green bar = you saved · grey mark = target</p>
         <div className="mt-4 flex items-end gap-2" style={{ height: 150 }}>
@@ -85,15 +85,15 @@ export function LadderScreen() {
           <Card key={m.ym} className="!p-4">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <div className="font-extrabold text-[#222222]">{monthLabel(m.ym)}{m.isCurrent ? ' · this month' : ''}</div>
-                <div className="mt-0.5 text-xs text-gray-400">Target {formatPKR(m.target)} · saved {formatPKR(m.actual)}</div>
+                <div className="truncate font-extrabold text-[#222222]">{monthLabel(m.ym)}{m.isCurrent ? ' · this month' : ''}</div>
+                <div className="mt-0.5 truncate text-xs text-gray-400">Target {formatPKR(m.target)} · saved {formatPKR(m.actual)}</div>
               </div>
               {m.isCurrent ? (
-                <Pill tone="amber">Going on</Pill>
+                <Pill tone="amber" className="shrink-0">In progress</Pill>
               ) : m.met ? (
-                <Pill tone="green">Done</Pill>
+                <Pill tone="green" className="shrink-0">Done</Pill>
               ) : (
-                <Pill tone="red">Missed</Pill>
+                <Pill tone="red" className="shrink-0">Missed</Pill>
               )}
             </div>
           </Card>
@@ -102,7 +102,7 @@ export function LadderScreen() {
 
       {months.length === 0 ? (
         <Card>
-          <EmptyState icon="trend" title="No ladder yet" body="Start your ladder above." />
+          <EmptyState icon="trend" title="No months yet" body="Your monthly saving targets will show here." />
         </Card>
       ) : null}
     </div>

@@ -56,8 +56,8 @@ export function LockScreen({
       <div className="mt-5">
         <Logo light />
       </div>
-      <h1 className="mt-5 text-[22px] font-extrabold tracking-tight text-white">Enter your PIN</h1>
-      <p className="mt-1 text-sm text-white/75">Your data is locked and safe.</p>
+      <h1 className="mt-5 text-[20px] font-extrabold tracking-tight text-white">Enter your PIN</h1>
+      <p className="mt-1 text-[13px] text-white/75">Your data is locked and safe.</p>
       <div className="mt-6 flex gap-2.5" aria-label="PIN progress">
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <div key={i} className={`h-3.5 w-3.5 rounded-full transition ${i < pin.length ? 'scale-110 bg-white' : 'bg-white/30'}`} />
@@ -97,7 +97,7 @@ export function LockScreen({
         {busy ? 'Checking…' : 'Unlock'}
       </button>
       <p className="mt-6 flex items-center gap-1.5 text-xs font-medium text-white/60">
-        <Icon name="shield" size={13} /> Encrypted · Works without internet
+        <Icon name="shield" size={13} /> Safe · Works without internet
       </p>
     </div>
   )

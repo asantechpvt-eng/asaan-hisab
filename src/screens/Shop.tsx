@@ -19,7 +19,7 @@ import { ACTIVATION_WHATSAPP } from '../lib/plan'
 import { SHOP_WHATSAPP } from '../lib/shop'
 import { formatDateLabel, formatPKR, parseRupees, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Avatar, Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, ModeToggle, Pill, PrimaryButton, inputCls } from '../components/ui'
+import { Avatar, Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, ModeToggle, Pill, PrimaryButton, SectionHeader, inputCls } from '../components/ui'
 import { Icon } from '../components/icons'
 
 /** WhatsApp number for shop software questions (owner fills the constant). */
@@ -45,10 +45,10 @@ export function PosOfferCard() {
           <Icon name="store" size={21} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="font-extrabold text-[#222222]">Try AsanAI POS free for your shop</div>
-          <p className="mt-0.5 text-sm text-gray-500">Full shop software — billing, stock and reports. Made by AsanAI.</p>
+          <div className="text-[15px] font-extrabold text-[#222222]">Try AsanAI POS free for your shop</div>
+          <p className="mt-0.5 text-[13px] text-gray-500">Full shop software — billing, stock and reports. Made by AsanAI.</p>
         </div>
-        <button type="button" onClick={() => setHidden(true)} aria-label="Hide" className="shrink-0 rounded-full bg-gray-100 p-1.5 text-gray-500 transition active:scale-95">
+        <button type="button" onClick={() => setHidden(true)} aria-label="Hide" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition active:scale-95">
           <Icon name="x" size={14} strokeWidth={2.2} />
         </button>
       </div>
@@ -78,8 +78,8 @@ export function PosVideoCard() {
           <Icon name="play" size={21} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="font-extrabold text-[#222222]">See how shop software works</div>
-          <div className="text-sm text-gray-500">{kind ? 'Short video by AsanAI' : 'Video coming soon'}</div>
+          <div className="text-[15px] font-extrabold text-[#222222]">See how shop software works</div>
+          <div className="text-[13px] text-gray-500">{kind ? 'Short video by AsanAI' : 'Video coming soon'}</div>
         </div>
       </div>
       {kind && !playing ? (
@@ -117,8 +117,8 @@ export function ShopScreen({ onBackToPersonal }: { onBackToPersonal?: () => void
         <ModeToggle mode="shop" onChange={(m) => { if (m === 'personal') onBackToPersonal?.() }} />
         <HeroCard>
           <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">My Shop</div>
-          <div className="mt-1.5 text-[24px] font-extrabold leading-tight tracking-tight">Keep your shop book here</div>
-          <p className="mt-1.5 text-sm text-white/80">Daily sale, shop expenses and shop credit — all in one place. Shop money stays separate from your personal money.</p>
+          <div className="mt-1.5 text-[20px] font-extrabold leading-tight tracking-tight">Keep your shop book here</div>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-white/80">Daily sale, shop expenses and shop credit — all in one place. Shop money stays separate from your personal money.</p>
         </HeroCard>
         <Card>
           <Field label="Shop name">
@@ -154,13 +154,13 @@ export function ShopScreen({ onBackToPersonal }: { onBackToPersonal?: () => void
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">My Shop</div>
-            <div className="mt-1 truncate text-[22px] font-extrabold leading-tight tracking-tight">{data.shopName}</div>
+            <div className="mt-1 truncate text-[20px] font-extrabold leading-tight tracking-tight">{data.shopName}</div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" onClick={() => setYm(shiftMonth(ym, -1))} aria-label="Last month" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95">
+            <button type="button" onClick={() => setYm(shiftMonth(ym, -1))} aria-label="Last month" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95">
               <Icon name="back" size={16} strokeWidth={2.2} />
             </button>
-            <button type="button" onClick={() => setYm(shiftMonth(ym, 1))} disabled={isCurrent} aria-label="Next month" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95 disabled:opacity-40">
+            <button type="button" onClick={() => setYm(shiftMonth(ym, 1))} disabled={isCurrent} aria-label="Next month" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95 disabled:opacity-40">
               <Icon name="chevronRight" size={16} strokeWidth={2.2} />
             </button>
           </div>
@@ -186,7 +186,7 @@ export function ShopScreen({ onBackToPersonal }: { onBackToPersonal?: () => void
         </button>
       </div>
 
-      <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">Shop Credit</h2>
+      <SectionHeader title="Shop Credit" />
       {data.people.length === 0 ? (
         <Card>
           <EmptyState icon="book" title="No shop credit yet" body="When a customer takes goods on credit, add the sale and pick the customer. You can add customers from the credit sale form." />
@@ -225,7 +225,7 @@ export function ShopScreen({ onBackToPersonal }: { onBackToPersonal?: () => void
         </div>
       )}
 
-      <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">Recent Shop Entries</h2>
+      <SectionHeader title="Recent Shop Entries" />
       {recent.length === 0 ? (
         <Card><EmptyState icon="store" title="No shop entries yet" body="Tap Add Sale to write today's first sale." /></Card>
       ) : (
@@ -469,7 +469,7 @@ function ShopPersonDetail({ person, onBack }: { person: Person; onBack: () => vo
         </button>
       </HeroCard>
 
-      <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">History</h2>
+      <SectionHeader title="History" />
       {entries.length === 0 ? (
         <Card><EmptyState icon="book" title="No shop credit yet" body="Credit sales for this customer will show here." /></Card>
       ) : (

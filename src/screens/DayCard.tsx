@@ -3,7 +3,7 @@ import { useStore } from '../lib/store'
 import { dayCardData } from '../lib/cards'
 import { canvasToBlob, downloadBlob, drawDayCard, shareImage } from '../lib/cardImage'
 import { formatPKR, todayISO } from '../lib/format'
-import { Card, PrimaryButton, GhostButton } from '../components/ui'
+import { Card, EmptyState, PrimaryButton, GhostButton } from '../components/ui'
 
 /** Today's Expenses as a shareable picture (same pattern as Month Card). */
 export function DayCardScreen() {
@@ -52,7 +52,7 @@ export function DayCardScreen() {
 
   return (
     <div className="space-y-5">
-      <p className="px-0.5 text-sm text-gray-500">Today’s expenses in one picture. Save it or share it.</p>
+      <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">Today’s expenses in one picture. Save it or share it.</p>
 
       <Card className="!p-3">
         <canvas ref={canvasRef} className="mx-auto block h-auto w-full max-w-[320px] rounded-[18px]" aria-label="Today's expenses picture" />
@@ -60,9 +60,9 @@ export function DayCardScreen() {
 
       <Card>
         {card.items.length === 0 ? (
-          <p className="text-sm text-gray-600">No expenses today yet.</p>
+          <EmptyState icon="receipt" title="No expenses today yet" body="Add an expense and it will show in this picture." />
         ) : (
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-[13px]">
             {card.items.map((item, i) => (
               <div key={i} className="flex justify-between gap-3">
                 <span className="min-w-0 truncate text-gray-600">{item.name}</span>

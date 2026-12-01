@@ -238,7 +238,7 @@ export function SmallButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-full px-3 py-2 text-xs font-bold transition active:scale-[0.97] disabled:opacity-40 ${tones[tone]}`}
+      className={`min-h-[40px] rounded-full px-3.5 py-2.5 text-xs font-bold transition active:scale-[0.97] disabled:opacity-40 ${tones[tone]}`}
     >
       {children}
     </button>

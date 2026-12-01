@@ -117,7 +117,7 @@ export function SalaryDayScreen({ onOpenSettings }: { onOpenSettings: () => void
 
   if (data.salary <= 0) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <Card>
           <div className="flex items-center gap-3.5">
             <IconTile icon="cash" color="#007D51" pastel size={50} iconSize={23} />
@@ -133,7 +133,7 @@ export function SalaryDayScreen({ onOpenSettings }: { onOpenSettings: () => void
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {message ? <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div> : null}
       {error ? <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
 
@@ -154,7 +154,7 @@ export function SalaryDayScreen({ onOpenSettings }: { onOpenSettings: () => void
       <Card>
         <SectionHeader title="Your Split" />
         <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">
-          Give each part a percent of salary (must total 100%) or a fixed amount. Applying sets that category's budget for this month. A savings part can also move money into a savings goal.
+          Give each part a % of your salary (all parts must add up to 100%) or a fixed amount. Applying sets that category's budget for this month. A savings part can also move money into a savings goal.
         </p>
         <div className="mt-4 space-y-3">
           {drafts.map((d, i) => {
@@ -163,7 +163,7 @@ export function SalaryDayScreen({ onOpenSettings }: { onOpenSettings: () => void
               <div key={d.id} className="rounded-2xl bg-[#f8faf9] p-3.5">
                 <div className="flex items-center gap-2">
                   <input
-                    className={`${inputCls} flex-1 !py-2.5 font-bold`}
+                    className={`${inputCls} min-w-0 flex-1 !py-2.5 font-bold`}
                     value={d.name}
                     onChange={(e) => setDraft(d.id, { name: e.target.value })}
                     placeholder="Part name"
@@ -174,7 +174,7 @@ export function SalaryDayScreen({ onOpenSettings }: { onOpenSettings: () => void
                     onClick={() => setDrafts(drafts.filter((x) => x.id !== d.id))}
                     disabled={drafts.length <= 1}
                     aria-label="Remove part"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 transition active:scale-95 disabled:opacity-30"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 transition active:scale-95 disabled:opacity-30"
                   >
                     <Icon name="x" size={15} strokeWidth={2.3} />
                   </button>
@@ -186,14 +186,14 @@ export function SalaryDayScreen({ onOpenSettings }: { onOpenSettings: () => void
                         key={k}
                         type="button"
                         onClick={() => setDraft(d.id, { kind: k, value: '' })}
-                        className={`rounded-full py-1.5 text-xs font-extrabold transition ${d.kind === k ? 'bg-[#130B59] text-white shadow' : 'text-gray-500'}`}
+                        className={`rounded-full py-2.5 text-xs font-extrabold transition ${d.kind === k ? 'bg-[#130B59] text-white shadow' : 'text-gray-500'}`}
                       >
                         {k === 'percent' ? '% of salary' : 'Fixed Rs'}
                       </button>
                     ))}
                   </div>
                   <input
-                    className={`${inputCls} !py-2.5 text-center font-extrabold`}
+                    className={`${inputCls} min-w-0 !py-2.5 text-center font-extrabold`}
                     value={d.value}
                     onChange={(e) => setDraft(d.id, { value: e.target.value })}
                     inputMode="decimal"
@@ -203,7 +203,7 @@ export function SalaryDayScreen({ onOpenSettings }: { onOpenSettings: () => void
                 </div>
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5">
                   <select
-                    className={`${inputCls} !py-2.5 text-sm`}
+                    className={`${inputCls} min-w-0 !py-2.5 text-sm`}
                     value={d.categoryId}
                     onChange={(e) => setDraft(d.id, { categoryId: e.target.value, goalId: e.target.value ? '' : d.goalId })}
                     aria-label="Budget category"
@@ -214,7 +214,7 @@ export function SalaryDayScreen({ onOpenSettings }: { onOpenSettings: () => void
                     ))}
                   </select>
                   <select
-                    className={`${inputCls} !py-2.5 text-sm`}
+                    className={`${inputCls} min-w-0 !py-2.5 text-sm`}
                     value={d.goalId}
                     onChange={(e) => setDraft(d.id, { goalId: e.target.value, categoryId: e.target.value ? '' : d.categoryId })}
                     aria-label="Savings goal"

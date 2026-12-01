@@ -34,7 +34,7 @@ export function CardBillScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {!status ? (
         <>
           <Card className="!p-4">
@@ -43,8 +43,8 @@ export function CardBillScreen() {
                 <Icon name="card" size={21} />
               </span>
               <div className="min-w-0">
-                <div className="font-extrabold text-[#222222]">Card Bill Money</div>
-                <p className="mt-0.5 text-sm text-gray-500">
+                <div className="text-[15px] font-extrabold text-[#222222]">Card Bill Money</div>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-gray-500">
                   Keep money aside for your credit card bill before it arrives — so the bill never surprises you.
                 </p>
               </div>
@@ -57,14 +57,14 @@ export function CardBillScreen() {
           <HeroCard>
             <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/75">Card bill coming</div>
             <div className="mt-1 text-3xl font-extrabold text-white">{formatPKR(status.amount)}</div>
-            <div className="mt-1 text-sm font-semibold text-white/85">
+            <div className="mt-1 text-[13px] font-semibold text-white/85">
               Due {formatDateLabel(status.dueDate)}
               {status.daysLeft > 0 ? ` · ${status.daysLeft} day${status.daysLeft === 1 ? '' : 's'} left` : status.daysLeft === 0 ? ' · due today' : ` · ${-status.daysLeft} day${status.daysLeft === -1 ? '' : 's'} late`}
             </div>
             <div className="mt-4 rounded-[16px] bg-white/12 px-4 py-3.5 backdrop-blur-sm">
-              <div className="flex items-baseline justify-between">
-                <span className="text-sm font-bold text-white/85">Money kept aside</span>
-                <span className="text-lg font-extrabold text-white">{formatPKR(status.reserved)}</span>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="truncate text-sm font-bold text-white/85">Money kept aside</span>
+                <span className="shrink-0 text-[17px] font-extrabold text-white">{formatPKR(status.reserved)}</span>
               </div>
               <div className="mt-2.5">
                 <ProgressBar pct={status.pct} color="#ffffff" />
@@ -174,7 +174,7 @@ function AddMoneyForm({ onClose }: { onClose: () => void }) {
       <div className="space-y-3.5">
         <div className="flex flex-wrap gap-2">
           {[500, 1000, 2000, 5000].map((rs) => (
-            <button key={rs} type="button" onClick={() => setAmount(String(rs))} className="rounded-full bg-[#eef3f0] px-3.5 py-2 text-sm font-bold text-[#130B59] transition active:scale-95">
+            <button key={rs} type="button" onClick={() => setAmount(String(rs))} className="min-h-[44px] rounded-full bg-[#eef3f0] px-4 text-sm font-bold text-[#130B59] transition active:scale-95">
               Rs {rs.toLocaleString('en-PK')}
             </button>
           ))}

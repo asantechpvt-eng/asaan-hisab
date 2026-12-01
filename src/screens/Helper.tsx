@@ -95,13 +95,13 @@ export function HelperScreen({ onNavigate }: { onNavigate: (view: FeatureView) =
             <Icon name="spark" size={21} />
           </span>
           <div className="min-w-0">
-            <div className="font-extrabold text-[#222222]">Ask Helper</div>
-            <p className="mt-0.5 text-sm text-gray-500">Type or speak in English, Roman Urdu or Urdu. The helper works on your phone — no internet needed.</p>
+            <div className="text-[15px] font-extrabold text-[#222222]">Ask Helper</div>
+            <p className="mt-0.5 text-[13px] leading-relaxed text-gray-500">Type or speak in English, Roman Urdu or Urdu. The helper works on your phone — no internet needed.</p>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {HELPER_EXAMPLES.slice(0, 6).map((ex) => (
-            <button key={ex} type="button" onClick={() => send(ex)} className="rounded-full bg-[#eef3f0] px-3 py-1.5 text-xs font-bold text-[#130B59] transition active:scale-95">
+            <button key={ex} type="button" onClick={() => send(ex)} className="flex min-h-[44px] items-center rounded-full bg-[#eef3f0] px-3.5 py-2.5 text-xs font-bold text-[#130B59] transition active:scale-95">
               {ex}
             </button>
           ))}
@@ -112,7 +112,7 @@ export function HelperScreen({ onNavigate }: { onNavigate: (view: FeatureView) =
         {msgs.map((msg) => (
           <div key={msg.id} className={`flex ${msg.from === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div
-              className={`max-w-[85%] whitespace-pre-line rounded-[20px] px-4 py-3 text-sm font-semibold ${
+              className={`max-w-[85%] whitespace-pre-line rounded-[20px] px-4 py-3 text-[13px] leading-relaxed font-semibold ${
                 msg.from === 'user' ? 'rounded-br-md bg-[#007D51] text-white' : 'rounded-bl-md bg-white text-[#222222] card-shadow'
               }`}
             >

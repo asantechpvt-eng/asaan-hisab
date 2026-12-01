@@ -72,15 +72,15 @@ export function GalleryScreen() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <button type="button" onClick={() => setYm(shiftMonth(ym, -1))} aria-label="Last month" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95">
+      <div className="flex items-center justify-between gap-3">
+        <button type="button" onClick={() => setYm(shiftMonth(ym, -1))} aria-label="Last month" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95">
           <Icon name="back" size={18} strokeWidth={2.2} />
         </button>
-        <div className="text-center">
-          <div className="font-extrabold text-[#222222]">{monthLabel(ym)}</div>
+        <div className="min-w-0 text-center">
+          <div className="truncate text-[15px] font-extrabold text-[#222222]">{monthLabel(ym)}</div>
           <div className="text-xs text-gray-400">{photos.length} photo{photos.length === 1 ? '' : 's'}</div>
         </div>
-        <button type="button" onClick={() => setYm(shiftMonth(ym, 1))} disabled={isCurrent} aria-label="Next month" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95 disabled:opacity-40">
+        <button type="button" onClick={() => setYm(shiftMonth(ym, 1))} disabled={isCurrent} aria-label="Next month" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95 disabled:opacity-40">
           <Icon name="chevronRight" size={18} strokeWidth={2.2} />
         </button>
       </div>
@@ -100,8 +100,8 @@ export function GalleryScreen() {
                   <Icon name="image" size={28} />
                 </div>
               )}
-              <div className="p-3">
-                <div className="font-extrabold text-[#222222]">{formatPKR(tx.amount)}</div>
+              <div className="min-w-0 p-3">
+                <div className="truncate text-[15px] font-extrabold text-[#222222]">{formatPKR(tx.amount)}</div>
                 <div className="truncate text-xs text-gray-400">{tx.note || 'Expense'} · {formatDateLabel(tx.date)}</div>
               </div>
             </button>
@@ -110,14 +110,14 @@ export function GalleryScreen() {
       )}
 
       {selected ? (
-        <Modal title="Expense" onClose={() => setSelected(null)}>
+        <Modal title="Expense Photo" onClose={() => setSelected(null)}>
           <div className="space-y-4">
             {urls[selected.id] ? <img src={urls[selected.id]} alt="Expense photo" className="w-full rounded-[18px] border border-[#e6ece9] object-cover" /> : null}
-            <div className="space-y-1.5 text-sm">
-              <div className="flex justify-between"><span className="text-gray-500">Amount</span><span className="font-extrabold text-[#222222]">{formatPKR(selected.amount)}</span></div>
-              <div className="flex justify-between"><span className="text-gray-500">Date</span><span className="font-semibold text-[#222222]">{formatDateLabel(selected.date)}</span></div>
-              {selectedCategory ? <div className="flex justify-between"><span className="text-gray-500">Category</span><span className="font-semibold text-[#222222]">{selectedCategory.name}</span></div> : null}
-              {selected.note ? <div className="flex justify-between gap-4"><span className="shrink-0 text-gray-500">Note</span><span className="text-right font-semibold text-[#222222]">{selected.note}</span></div> : null}
+            <div className="space-y-1.5 text-[13px]">
+              <div className="flex justify-between gap-3"><span className="shrink-0 text-gray-500">Amount</span><span className="min-w-0 truncate font-extrabold text-[#222222]">{formatPKR(selected.amount)}</span></div>
+              <div className="flex justify-between gap-3"><span className="shrink-0 text-gray-500">Date</span><span className="min-w-0 truncate font-semibold text-[#222222]">{formatDateLabel(selected.date)}</span></div>
+              {selectedCategory ? <div className="flex justify-between gap-3"><span className="shrink-0 text-gray-500">Category</span><span className="min-w-0 truncate font-semibold text-[#222222]">{selectedCategory.name}</span></div> : null}
+              {selected.note ? <div className="flex justify-between gap-4"><span className="shrink-0 text-gray-500">Note</span><span className="min-w-0 text-right font-semibold text-[#222222]">{selected.note}</span></div> : null}
             </div>
             <GhostButton onClick={() => void stampSelected()}>{stamping ? 'Writing…' : 'Write Amount on Photo'}</GhostButton>
             {stampMsg ? <p className="text-center text-sm font-semibold text-[#007D51]">{stampMsg}</p> : null}

@@ -143,7 +143,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
   function onPickReceipt(file: File | undefined) {
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      setError('Please choose an image file.')
+      setError('Please choose a photo.')
       return
     }
     setReceiptFile(file)
@@ -154,7 +154,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
   async function save() {
     setError('')
     const amountPaisa = parseRupees(amount)
-    if (Number.isNaN(amountPaisa) || amountPaisa <= 0) return setError('Please enter a valid amount greater than zero.')
+    if (Number.isNaN(amountPaisa) || amountPaisa <= 0) return setError('Please enter an amount more than zero.')
     if (!categoryId) return setError('Please select a category.')
     if (!walletId) return setError('Please select a wallet.')
     if (!date) return setError('Please select a date.')
@@ -280,7 +280,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#007D51]/10 text-[#007D51]">
             <Icon name="check" size={26} strokeWidth={2.2} />
           </span>
-          <div className="mt-3 text-lg font-extrabold text-[#222222]">Saved</div>
+          <div className="mt-3 text-[17px] font-extrabold text-[#222222]">Saved</div>
         </div>
         {notices.map((line) => (
           <div key={line} className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">{line}</div>
@@ -291,7 +291,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Type segmented control */}
       <div className="grid grid-cols-2 rounded-full bg-[#eef3f0] p-1.5">
         {(['expense', 'income'] as const).map((t) => (
@@ -299,7 +299,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
             key={t}
             type="button"
             onClick={() => setType(t)}
-            className={`flex items-center justify-center gap-1.5 rounded-full py-2.5 font-extrabold capitalize transition ${type === t ? (t === 'expense' ? 'bg-[#e11d48] text-white shadow' : 'bg-[#007D51] text-white shadow') : 'text-gray-500'}`}
+            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-full py-3 font-extrabold capitalize transition ${type === t ? (t === 'expense' ? 'bg-[#e11d48] text-white shadow' : 'bg-[#007D51] text-white shadow') : 'text-gray-500'}`}
           >
             <Icon name={t === 'expense' ? 'arrowUp' : 'arrowDown'} size={15} strokeWidth={2.4} />
             {t}
@@ -323,7 +323,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
                   setNote(f.note)
                   setManualCategory(true)
                 }}
-                className="rounded-full bg-[#eef3f0] px-3.5 py-2 text-sm font-bold text-[#130B59] transition active:scale-95"
+                className="flex min-h-[44px] items-center rounded-full bg-[#eef3f0] px-3.5 py-2.5 text-sm font-bold text-[#130B59] transition active:scale-95"
               >
                 {f.note || data.categories.find((c) => c.id === f.categoryId)?.name || 'Expense'} · {formatPKR(f.amount)}
               </button>
@@ -336,9 +336,9 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
       <div className={`rounded-[22px] px-5 py-5 text-center text-white ${isExpense ? 'bg-gradient-to-br from-[#e11d48] to-[#9f1239] shadow-[0_12px_32px_rgba(225,29,72,0.35)]' : 'hero-gradient hero-shadow'}`}>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/75">Amount</div>
         <div className="mt-1 flex items-baseline justify-center gap-1.5">
-          <span className="text-xl font-extrabold text-white/80">Rs</span>
+          <span className="shrink-0 text-xl font-extrabold text-white/80">Rs</span>
           <input
-            className="w-44 bg-transparent text-center text-[40px] font-extrabold leading-none tracking-tight text-white outline-none placeholder:text-white/40"
+            className="w-full min-w-0 max-w-[180px] bg-transparent text-center text-[36px] font-extrabold leading-none tracking-tight text-white outline-none placeholder:text-white/40"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
@@ -381,7 +381,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
       <div>
         <div className="mb-2.5 flex items-baseline justify-between">
           <span className="text-sm font-bold text-[#222222]">Category</span>
-          {autoPicked ? <span className="text-[11px] font-semibold text-[#007D51]">Category Picked for You — tap to change</span> : null}
+          {autoPicked ? <span className="text-[11px] font-semibold text-[#007D51]">Picked for you — tap to change</span> : null}
         </div>
         <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
           {data.categories.map((c) => {
@@ -396,9 +396,9 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
                   iconSize={23}
                   className={`rounded-[16px] ${selected ? 'shadow-md ring-2 ring-offset-2' : ''}`}
                 />
-                <span className={`text-center text-[10.5px] font-bold leading-tight ${selected ? 'text-[#222222]' : 'text-gray-500'}`}>
+                <span className={`text-center text-[11px] font-bold leading-tight ${selected ? 'text-[#222222]' : 'text-gray-500'}`}>
                   {c.name}
-                  {c.urduName ? <span dir="rtl" className="block text-[9px] font-semibold text-gray-400">{c.urduName}</span> : null}
+                  {c.urduName ? <span dir="rtl" className="block text-[10px] font-semibold text-gray-400">{c.urduName}</span> : null}
                 </span>
               </button>
             )
@@ -418,7 +418,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
                   key={m.id}
                   type="button"
                   onClick={() => setMemberId(m.id)}
-                  className={`flex items-center gap-1.5 rounded-full border py-1.5 pl-1.5 pr-3.5 text-sm font-bold transition active:scale-95 ${selected ? 'border-transparent bg-[#130B59] text-white shadow' : 'border-[#e2e8e4] bg-white text-gray-600'}`}
+                  className={`flex min-h-[44px] items-center gap-1.5 rounded-full border py-2 pl-1.5 pr-3.5 text-sm font-bold transition active:scale-95 ${selected ? 'border-transparent bg-[#130B59] text-white shadow' : 'border-[#e2e8e4] bg-white text-gray-600'}`}
                 >
                   <Avatar name={m.name} size={26} />
                   {m.name}
@@ -440,7 +440,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
                 key={w.id}
                 type="button"
                 onClick={() => setWalletId(w.id)}
-                className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-bold transition active:scale-95 ${selected ? 'border-transparent bg-[#130B59] text-white shadow' : 'border-[#e2e8e4] bg-white text-gray-600'}`}
+                className={`flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2.5 text-sm font-bold transition active:scale-95 ${selected ? 'border-transparent bg-[#130B59] text-white shadow' : 'border-[#e2e8e4] bg-white text-gray-600'}`}
               >
                 <Icon name={walletIcon(w.kind)} size={15} strokeWidth={2.1} />
                 {w.name}
@@ -460,7 +460,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
 
       {/* Last Price: write this amount in the price book (Paid Plan) */}
       {!existing && type === 'expense' && unlocked ? (
-        <div className="rounded-[18px] border border-[#e6ece9] bg-[#f8faf9] p-3.5">
+        <div className="rounded-[18px] bg-[#f8faf9] p-3.5">
           <label className="flex cursor-pointer items-center gap-2.5 text-sm font-bold text-[#222222]">
             <input
               type="checkbox"
@@ -495,7 +495,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
         </div>
       ) : null}
 
-      <Field label="Labels (optional, separated by commas)">
+      <Field label="Labels (optional)">
         <input className={inputCls} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="e.g. home, monthly" />
         <div className="mt-2 flex flex-wrap gap-2">
           {allLabels(data).map((label) => {
@@ -508,7 +508,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
                   const current = tags.split(',').map((t) => t.trim()).filter(Boolean)
                   setTags((active ? current.filter((t) => t !== label) : [...current, label]).join(', '))
                 }}
-                className={`rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-95 ${active ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-[#130B59]'}`}
+                className={`flex min-h-[44px] items-center rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95 ${active ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-[#130B59]'}`}
               >
                 {label}
               </button>
@@ -542,8 +542,8 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
           <div className="flex items-center gap-3">
             <img src={receiptUrl} alt="Receipt" className="h-20 w-20 rounded-2xl border border-[#e6ece9] object-cover" />
             <div className="space-y-2">
-              <button type="button" onClick={() => fileRef.current?.click()} className="block rounded-full bg-[#eef3f0] px-3.5 py-1.5 text-sm font-bold text-[#130B59]">Change photo</button>
-              <button type="button" onClick={() => setRemoveReceipt(true)} className="block rounded-full bg-red-50 px-3.5 py-1.5 text-sm font-bold text-red-700">Remove photo</button>
+              <button type="button" onClick={() => fileRef.current?.click()} className="flex min-h-[44px] items-center rounded-full bg-[#eef3f0] px-3.5 py-2 text-sm font-bold text-[#130B59]">Change photo</button>
+              <button type="button" onClick={() => setRemoveReceipt(true)} className="flex min-h-[44px] items-center rounded-full bg-red-50 px-3.5 py-2 text-sm font-bold text-red-700">Remove photo</button>
               {unlocked && isExpense ? (
                 <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-[#222222]">
                   <input type="checkbox" checked={stampOnPhoto} onChange={(e) => setStampOnPhoto(e.target.checked)} className="h-4.5 w-4.5 accent-[#007D51]" />
