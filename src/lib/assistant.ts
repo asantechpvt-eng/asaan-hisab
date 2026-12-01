@@ -107,7 +107,7 @@ export function answerQuestion(data: AppData, intent: AssistantIntent, today: Da
       return lines.join(' ')
     }
     default:
-      return 'Sorry, I did not understand. You can ask about your balance, today\'s spending, daily limit, where your money went, money lent, committee or installments.'
+      return 'Sorry, I did not understand. You can ask about your balance, today\'s spending, daily limit, where your money went, money given, committee or installments.'
   }
 }
 

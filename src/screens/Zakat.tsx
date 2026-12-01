@@ -176,7 +176,7 @@ export function ZakatScreen() {
       </Card>
 
       <Card>
-        <SectionHeader title="Money Lent / Borrowed" />
+        <SectionHeader title="Money Given / Taken" />
         <p className="mt-1 px-0.5 text-xs text-gray-400">Filled from your money list — change any amount if needed.</p>
         <div className="mt-3.5 space-y-3.5">
           <Field label="Money people owe you (Rs)">

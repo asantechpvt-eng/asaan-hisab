@@ -78,7 +78,7 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 ]
 
 const VIEW_TITLES: Record<FeatureView, string> = {
-  khata: 'Money Lent / Borrowed',
+  khata: 'Money Given / Taken',
   committee: 'Committee',
   bills: 'Bills',
   goals: 'Savings Goals',
@@ -646,7 +646,7 @@ export default function App() {
                 </button>
                 <h1 className="text-[22px] font-extrabold tracking-tight text-[#222222]">{VIEW_TITLES[view]}</h1>
               </div>
-              {view === 'khata' ? <PaidGate featureName="Money Lent / Borrowed" onOpenPlan={() => goTab('more')}><KhataScreen /></PaidGate> : null}
+              {view === 'khata' ? <PaidGate featureName="Money Given / Taken" onOpenPlan={() => goTab('more')}><KhataScreen /></PaidGate> : null}
               {view === 'committee' ? <PaidGate featureName="Committee" onOpenPlan={() => goTab('more')}><CommitteeScreen /></PaidGate> : null}
               {view === 'bills' ? <PaidGate featureName="Bills" onOpenPlan={() => goTab('more')}><BillsScreen /></PaidGate> : null}
               {view === 'goals' ? <PaidGate featureName="Savings Goals" onOpenPlan={() => goTab('more')}><GoalsScreen /></PaidGate> : null}

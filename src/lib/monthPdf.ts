@@ -106,7 +106,7 @@ export async function buildMonthPdf(data: AppData, ym: string): Promise<Blob> {
     y += 3
   }
 
-  line('Money lent / borrowed (now)', 13, true, 8)
+  line('Money given / taken (now)', 13, true, 8)
   row('To get back', formatPKR(d.toGet))
   row('To pay back', formatPKR(d.toPay))
   y += 3

@@ -48,7 +48,7 @@ const HELP_TOPICS: { keys: string[]; answer: string }[] = [
   { keys: ['bill', 'bills'], answer: 'To add a bill: tap Settings → Money → Bills → Add Bill. Write the name, amount and due date. When the date comes, the app reminds you. Tap "Mark Paid" and the expense is added by itself.' },
   { keys: ['gullak'], answer: 'My Gullak is a piggy bank. Settings → Money → My Gullak. Put small money in any day. It stays locked and opens at month end — then the money goes to your wallet or a savings goal.' },
   { keys: ['committee'], answer: 'Committee: Settings → Money → Committee. Add members and the monthly amount. Every month, mark who paid and whose turn it is to take the money.' },
-  { keys: ['khata', 'money lent', 'udhaar'], answer: 'Money Lent / Borrowed: Settings → People → Money Lent / Borrowed. Add a person, then write money you gave or took. The app keeps the balance and can remind them on WhatsApp.' },
+  { keys: ['khata', 'money lent', 'udhaar'], answer: 'Money Given / Taken: Settings → People → Money Given / Taken. Add a person, then write money you gave or took. The app keeps the balance and can remind them on WhatsApp.' },
   { keys: ['goal', 'goals', 'savings goal'], answer: 'Savings Goals: Settings → Money → Savings Goals. Make a goal (for example a bike), then put money in little by little from your wallet.' },
   { keys: ['backup', 'save my data', 'export'], answer: 'Backup: Settings → Backup → Save Backup File. Keep the file safe. On a new phone: Settings → Backup → Open Backup File.' },
   { keys: ['chat', 'friend', 'friends'], answer: 'Chat: Settings → People → Chat. Write your number once, find friends by number or from contacts, send a friend request — chat opens after they accept.' },
@@ -65,7 +65,7 @@ const HELP_TOPICS: { keys: string[]; answer: string }[] = [
 ]
 
 const OPEN_TARGETS: { keys: string[]; view: FeatureView; label: string }[] = [
-  { keys: ['khata', 'money lent', 'udhaar', 'lent'], view: 'khata', label: 'Money Lent / Borrowed' },
+  { keys: ['khata', 'money lent', 'udhaar', 'lent'], view: 'khata', label: 'Money Given / Taken' },
   { keys: ['reports', 'report'], view: 'reports', label: 'Reports' },
   { keys: ['bills', 'bill'], view: 'bills', label: 'Bills' },
   { keys: ['goals', 'goal'], view: 'goals', label: 'Savings Goals' },
@@ -136,7 +136,7 @@ export function parseHelperCommand(rawText: string, data: AppData): HelperResult
   if (/what can you do|tum kya kar sakte|kya kar sakte ho|help me|مدد/.test(lower)) {
     return {
       kind: 'answer',
-      text: 'I can do these things for you:\n• Add expense — "chai 100", "add 500 petrol"\n• Add income — "add 50000 salary"\n• Money lent — "Ali ko 2000 udhaar"\n• Show balance, today\'s spending, month total, category total\n• Delete last expense or delete by name\n• Set a category budget — "set food budget 15000"\n• Open any screen — "open reports"\n• Answer how-to questions — "how to add a bill?"\n\nFor anything that changes your money, I will show a card first — you tap Confirm.',
+      text: 'I can do these things for you:\n• Add expense — "chai 100", "add 500 petrol"\n• Add income — "add 50000 salary"\n• Money given — "Ali ko 2000 udhaar"\n• Show balance, today\'s spending, month total, category total\n• Delete last expense or delete by name\n• Set a category budget — "set food budget 15000"\n• Open any screen — "open reports"\n• Answer how-to questions — "how to add a bill?"\n\nFor anything that changes your money, I will show a card first — you tap Confirm.',
     }
   }
 

@@ -158,7 +158,7 @@ export function ActivityScreen() {
           <option value="expense">Expense</option>
           <option value="income">Income</option>
           <option value="transfer">Moved money</option>
-          <option value="khata">Money Lent / Borrowed</option>
+          <option value="khata">Money Given / Taken</option>
           <option value="goal">Savings goal</option>
         </select>
         <input className={`${inputCls} min-w-0`} type="month" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} aria-label="Filter by month" />
@@ -241,7 +241,7 @@ export function ActivityScreen() {
               {selected.tags.length > 0 ? <div className="text-sm text-gray-600">Labels: {selected.tags.join(', ')}</div> : null}
               {selected.type === 'khata' || selected.type === 'goal' ? (
                 <p className="rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm text-gray-600">
-                  This is a {selected.type === 'khata' ? 'money lent / borrowed' : 'savings goal'} entry. To edit it, open {selected.type === 'khata' ? 'Money Lent / Borrowed' : 'Goals'} from the Settings tab. Deleting it here is safe and updates balances.
+                  This is a {selected.type === 'khata' ? 'money given / taken' : 'savings goal'} entry. To edit it, open {selected.type === 'khata' ? 'Money Given / Taken' : 'Goals'} from the Settings tab. Deleting it here is safe and updates balances.
                 </p>
               ) : (
                 <GhostButton onClick={() => setEditing(true)}>Edit</GhostButton>

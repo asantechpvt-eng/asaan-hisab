@@ -48,7 +48,7 @@ const FEATURE_SECTIONS: { title: string; items: FeatureMenuItem[] }[] = [
   {
     title: 'People',
     items: [
-      { view: 'khata', title: 'Money Lent / Borrowed', sub: 'Track money given and received per person', icon: 'book', color: '#130B59' },
+      { view: 'khata', title: 'Money Given / Taken', sub: 'Track money given and received per person', icon: 'book', color: '#130B59' },
       { view: 'group', title: 'Group Money', sub: 'Shared expenses for trips and parties', icon: 'users', color: '#0e7490' },
       { view: 'chat', title: 'Chat', sub: 'Friends and messages in the app', icon: 'chat', color: '#007D51' },
     ],
