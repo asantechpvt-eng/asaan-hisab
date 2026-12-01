@@ -86,7 +86,13 @@ function phoneHash(normalized) {
   return sha256(normalized)
 }
 
+// Owner privacy rule: other users NEVER see a phone number — name only.
+// The phone is included only in self responses (/me, /register).
 function publicUser(user) {
+  return { id: user.id, name: user.name }
+}
+
+function selfUser(user) {
   return { id: user.id, phone: user.phone, name: user.name }
 }
 
@@ -194,7 +200,7 @@ const server = http.createServer(async (req, res) => {
     if (!me) return send(res, 401, { error: 'Please set up chat again on this phone.' })
 
     if (req.method === 'GET' && path === '/me') {
-      return send(res, 200, { user: publicUser(me) })
+      return send(res, 200, { user: selfUser(me) })
     }
 
     if (req.method === 'POST' && path === '/me/name') {
@@ -203,7 +209,7 @@ const server = http.createServer(async (req, res) => {
       if (!name) return send(res, 400, { error: 'Please enter your name.' })
       me.name = name
       saveStore()
-      return send(res, 200, { user: publicUser(me) })
+      return send(res, 200, { user: selfUser(me) })
     }
 
     if (req.method === 'GET' && path === '/find') {
@@ -442,8 +448,8 @@ function publicRequest(r) {
   const to = store.users[r.to]
   return {
     id: r.id,
-    from: from ? publicUser(from) : { id: r.from, phone: '', name: 'Unknown' },
-    to: to ? publicUser(to) : { id: r.to, phone: '', name: 'Unknown' },
+    from: from ? publicUser(from) : { id: r.from, name: 'Unknown' },
+    to: to ? publicUser(to) : { id: r.to, name: 'Unknown' },
     status: r.status,
     createdAt: r.createdAt,
   }

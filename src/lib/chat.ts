@@ -69,7 +69,6 @@ export function inviteSmsLink(phone: string): string {
 
 export interface ChatUser {
   id: string
-  phone: string
   name: string
 }
 

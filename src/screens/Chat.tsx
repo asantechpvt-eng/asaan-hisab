@@ -381,7 +381,6 @@ function FindFriends({ profile, onChanged }: { profile: ChatProfile; onChanged: 
               <Avatar name={found.user.name} size={42} />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-extrabold text-[#222222]">{found.user.name}</div>
-                <div className="text-xs text-gray-400">{found.user.phone}</div>
               </div>
               {stateButton(found.user, found.state)}
             </div>
@@ -488,7 +487,6 @@ function RequestsTab({ profile, onChanged }: { profile: ChatProfile; onChanged: 
                 <Avatar name={r.from.name} size={40} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-bold text-[#222222]">{r.from.name}</div>
-                  <div className="text-xs text-gray-400">{r.from.phone}</div>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
                   <SmallButton onClick={() => void act(r.id, 'accept')}>Accept</SmallButton>
@@ -639,7 +637,6 @@ function ChatThread({ profile, friend, onBack }: { profile: ChatProfile; friend:
         <Avatar name={friend.name} size={42} />
         <div className="min-w-0 flex-1">
           <div className="truncate font-extrabold text-[#222222]">{friend.name}</div>
-          <div className="text-xs text-gray-400">{friend.phone}</div>
         </div>
         <button type="button" onClick={() => setShowMenu(!showMenu)} aria-label="Chat options" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95">
           <Icon name="dots" size={19} strokeWidth={2.2} />
