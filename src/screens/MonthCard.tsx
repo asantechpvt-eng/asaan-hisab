@@ -54,7 +54,7 @@ export function MonthCardScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">
         A picture of your month — spent, saved and your Monthly Result. Save it or share it on WhatsApp status.
       </p>

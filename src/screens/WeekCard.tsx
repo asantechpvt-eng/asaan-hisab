@@ -51,7 +51,7 @@ export function WeekCardScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">Your last 7 days in one picture. Save it or share it.</p>
 
       <Card className="!p-3">

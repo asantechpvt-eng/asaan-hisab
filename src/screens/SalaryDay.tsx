@@ -134,12 +134,12 @@ export function SalaryDayScreen({ onOpenSettings }: { onOpenSettings: () => void
 
   return (
     <div className="space-y-4">
-      {message ? <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div> : null}
-      {error ? <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
+      {message ? <div className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-800">{message}</div> : null}
+      {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
 
       <HeroCard>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Salary Day</div>
-        <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">{formatPKR(data.salary)}</div>
+        <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(data.salary)}</div>
         <div className="mt-1.5 text-xs font-medium text-white/75">
           {applied
             ? 'Split applied for this salary month. You can apply again or change the rules below.'

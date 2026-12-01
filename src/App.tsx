@@ -715,17 +715,17 @@ export default function App() {
         ) : null}
         <main className="flex-1 px-5 pb-32 pt-6">
           {view ? (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setView(null)}
                   aria-label="Back"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
                 >
                   <Icon name="back" size={19} strokeWidth={2.2} />
                 </button>
-                <h1 className="text-[22px] font-extrabold tracking-tight text-[#222222]">{VIEW_TITLES[view]}</h1>
+                <h1 className="min-w-0 truncate text-[20px] font-extrabold tracking-tight text-[#222222]">{VIEW_TITLES[view]}</h1>
               </div>
               {view === 'khata' ? <PaidGate featureName="Money Given / Taken" onOpenPlan={() => goTab('more')}><KhataScreen /></PaidGate> : null}
               {view === 'committee' ? <PaidGate featureName="Committee" onOpenPlan={() => goTab('more')}><CommitteeScreen /></PaidGate> : null}

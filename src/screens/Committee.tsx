@@ -42,7 +42,7 @@ export function CommitteeScreen() {
       {data.committees.length > 0 ? (
         <HeroCard>
           <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">My Committees</div>
-          <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">
+          <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">
             {data.committees.length} committee{data.committees.length === 1 ? '' : 's'}
           </div>
           <div className="mt-1.5 text-xs font-medium text-white/75">
@@ -224,7 +224,7 @@ function CommitteeDetail({ committee, onBack }: { committee: Committee; onBack: 
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-bold text-[#222222]">
                       {m.memberName}
-                      {m.isUserTurn ? <span className="ml-1.5 rounded-full bg-[#130B59] px-2 py-0.5 text-[10px] font-extrabold text-white">YOU</span> : null}
+                      {m.isUserTurn ? <span className="ml-1.5 rounded-full bg-[#130B59] px-2 py-0.5 text-[11px] font-extrabold text-white">YOU</span> : null}
                     </div>
                     <div className="truncate text-xs text-gray-400">
                       {monthLabel(m.month)} · Full {formatPKR(m.pot)}

@@ -54,7 +54,7 @@ export function GoalsScreen() {
       {data.goals.length > 0 ? (
         <HeroCard>
           <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Total Saved</div>
-          <div className="mt-1.5 text-[32px] font-extrabold leading-none tracking-tight">{formatPKR(totalSaved)}</div>
+          <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(totalSaved)}</div>
           <div className="mt-1.5 text-xs font-medium text-white/75">across {data.goals.length} goal{data.goals.length === 1 ? '' : 's'}</div>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <HeroPill label="Target" value={formatPKR(totalTarget)} icon="target" />

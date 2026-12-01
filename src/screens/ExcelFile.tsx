@@ -25,7 +25,7 @@ export function ExcelFileScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">Your month as a file for Excel. It has a summary and all your entries.</p>
 
       <div className="flex items-center gap-2">

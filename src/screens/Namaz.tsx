@@ -113,7 +113,7 @@ export function NamazScreen() {
 
       {day ? (
         <Card className="!p-1.5">
-          <div className="divide-y divide-[#eef2f0]">
+          <div className="divide-y divide-[#f0f4f1]">
             {PRAYERS.map((p) => {
               const isNext = next?.name === p && !next.tomorrow
               return (
@@ -128,11 +128,13 @@ export function NamazScreen() {
           </div>
         </Card>
       ) : !loading ? (
-        <EmptyState
-          icon="moon"
-          title="No times yet"
-          body="Connect to the internet once — today’s namaz times will be saved on this phone."
-        />
+        <Card>
+          <EmptyState
+            icon="moon"
+            title="No times yet"
+            body="Connect to the internet once — today’s namaz times will be saved on this phone."
+          />
+        </Card>
       ) : null}
 
       {day && (stale || wrongCity || failed) ? (
@@ -157,12 +159,12 @@ export function NamazScreen() {
             type="button"
             onClick={() => void toggleReminder()}
             aria-label="Azan reminder on or off"
-            className={`relative h-8 w-[52px] shrink-0 rounded-full transition ${reminderOn ? 'bg-[#007D51]' : 'bg-gray-200'}`}
+            className={`relative h-9 w-[56px] shrink-0 rounded-full transition ${reminderOn ? 'bg-[#007D51]' : 'bg-gray-200'}`}
           >
-            <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${reminderOn ? 'left-[24px]' : 'left-1'}`} />
+            <span className={`absolute top-1 h-7 w-7 rounded-full bg-white shadow transition-all ${reminderOn ? 'left-[25px]' : 'left-1'}`} />
           </button>
         </div>
-        <div className="mt-4 border-t border-[#eef2f0] pt-4">
+        <div className="mt-4 border-t border-[#e6ece9] pt-4">
           <div className="text-[13px] font-bold text-[#222222]">Your city</div>
           <div className="mt-2.5 flex flex-wrap gap-2">
             {PK_CITIES.map((c) => (
@@ -170,7 +172,7 @@ export function NamazScreen() {
                 key={c}
                 type="button"
                 onClick={() => void pickCity(c)}
-                className={`rounded-full px-3.5 py-2 text-[13px] font-bold transition active:scale-95 ${
+                className={`flex min-h-[40px] items-center rounded-full px-3.5 py-2 text-[13px] font-bold transition active:scale-95 ${
                   c.toLowerCase() === city.toLowerCase() ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-[#130B59]'
                 }`}
               >

@@ -53,7 +53,7 @@ export function YearCardScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">Your whole year in one picture — income, spent, saved, star days and medals.</p>
 
       <div className="flex items-center justify-between gap-3">

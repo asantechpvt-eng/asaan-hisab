@@ -418,7 +418,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
                   key={m.id}
                   type="button"
                   onClick={() => setMemberId(m.id)}
-                  className={`flex min-h-[44px] items-center gap-1.5 rounded-full border py-2 pl-1.5 pr-3.5 text-sm font-bold transition active:scale-95 ${selected ? 'border-transparent bg-[#130B59] text-white shadow' : 'border-[#e2e8e4] bg-white text-gray-600'}`}
+                  className={`flex min-h-[44px] items-center gap-1.5 rounded-full border py-2 pl-1.5 pr-3.5 text-sm font-bold transition active:scale-95 ${selected ? 'border-transparent bg-[#130B59] text-white shadow' : 'border-[#e6ece9] bg-white text-gray-600'}`}
                 >
                   <Avatar name={m.name} size={26} />
                   {m.name}
@@ -440,7 +440,7 @@ export function AddTransaction({ existing, initialType, prefill, onDone, onCance
                 key={w.id}
                 type="button"
                 onClick={() => setWalletId(w.id)}
-                className={`flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2.5 text-sm font-bold transition active:scale-95 ${selected ? 'border-transparent bg-[#130B59] text-white shadow' : 'border-[#e2e8e4] bg-white text-gray-600'}`}
+                className={`flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2.5 text-sm font-bold transition active:scale-95 ${selected ? 'border-transparent bg-[#130B59] text-white shadow' : 'border-[#e6ece9] bg-white text-gray-600'}`}
               >
                 <Icon name={walletIcon(w.kind)} size={15} strokeWidth={2.1} />
                 {w.name}

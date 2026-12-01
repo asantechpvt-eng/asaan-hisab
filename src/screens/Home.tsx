@@ -245,7 +245,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               type="button"
               onClick={() => setHideAmounts((h) => !h)}
               aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition active:scale-95"
             >
               <Icon name={hideAmounts ? 'eyeOff' : 'eye'} size={18} />
             </button>
@@ -293,7 +293,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
                 Total Balance
               </div>
-              <div className="mt-1.5 text-[32px] font-extrabold leading-none tracking-tight">{masked(formatPKR(balance))}</div>
+              <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{masked(formatPKR(balance))}</div>
               <div className="mt-2 text-[12px] font-medium leading-relaxed text-white/75">
                 {pace.budget > 0
                   ? 'Daily limit and smart features are in the Paid Plan — see Settings.'
@@ -304,7 +304,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               type="button"
               onClick={() => setHideAmounts((h) => !h)}
               aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition active:scale-95"
             >
               <Icon name={hideAmounts ? 'eyeOff' : 'eye'} size={18} />
             </button>
@@ -327,7 +327,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
             {quickActions.map((a) => (
               <button key={a.label} type="button" onClick={a.onClick} className="flex flex-col items-center gap-1.5 py-0.5 transition active:scale-95">
                 <IconTile icon={a.icon} color={a.color} size={44} iconSize={20} className="rounded-[14px] shadow-[0_6px_16px_rgba(19,11,89,0.12)]" />
-                <span className="text-center text-[10px] font-semibold leading-tight text-[#222222]">{a.label}</span>
+                <span className="text-center text-[11px] font-semibold leading-tight text-[#222222]">{a.label}</span>
               </button>
             ))}
           </div>
@@ -406,12 +406,12 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
 
       {/* Plan chip */}
       {plan.status === 'trial' ? (
-        <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full border border-amber-200 bg-amber-100 px-4 py-2 text-xs font-extrabold text-amber-800 shadow-sm transition active:scale-[0.99]">
+        <button type="button" onClick={onOpenSettings} className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full border border-amber-200 bg-amber-100 px-4 py-2 text-xs font-extrabold text-amber-800 shadow-sm transition active:scale-[0.99]">
           <Icon name="clock" size={14} strokeWidth={2.2} />
           Free trial — {plan.trialHoursLeft} hour{plan.trialHoursLeft === 1 ? '' : 's'} left · all features open
         </button>
       ) : plan.status === 'free' ? (
-        <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full border border-[#130B59]/15 bg-[#130B59]/10 px-4 py-2 text-xs font-extrabold text-[#130B59] shadow-sm transition active:scale-[0.99]">
+        <button type="button" onClick={onOpenSettings} className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full border border-[#130B59]/15 bg-[#130B59]/10 px-4 py-2 text-xs font-extrabold text-[#130B59] shadow-sm transition active:scale-[0.99]">
           <Icon name="lock" size={14} strokeWidth={2.2} />
           Free plan — tap to unlock all features
         </button>
@@ -737,9 +737,9 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               </span>
               <div className="min-w-0 flex-1 text-[13px] font-extrabold text-[#130B59]">Listen to Spending</div>
               {speaking ? (
-                <button type="button" onClick={() => { stopSpeaking(); setSpeaking(false) }} className="shrink-0 rounded-full bg-[#e11d48] px-4 py-2 text-xs font-extrabold text-white transition active:scale-95">Stop</button>
+                <button type="button" onClick={() => { stopSpeaking(); setSpeaking(false) }} className="flex min-h-[40px] shrink-0 items-center rounded-full bg-[#e11d48] px-4 py-2 text-xs font-extrabold text-white transition active:scale-95">Stop</button>
               ) : (
-                <button type="button" onClick={listenToday} className="shrink-0 rounded-full bg-[#130B59] px-4 py-2 text-xs font-extrabold text-white transition active:scale-95">Listen</button>
+                <button type="button" onClick={listenToday} className="flex min-h-[40px] shrink-0 items-center rounded-full bg-[#130B59] px-4 py-2 text-xs font-extrabold text-white transition active:scale-95">Listen</button>
               )}
             </div>
             {speakText ? <p className="mt-2.5 text-sm leading-relaxed text-[#130B59]/80">{speakText}</p> : null}

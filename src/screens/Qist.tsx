@@ -33,7 +33,7 @@ export function QistScreen() {
       {data.qists.length > 0 ? (
         <HeroCard>
           <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Installments</div>
-          <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">{formatPKR(totals.remaining)} left</div>
+          <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(totals.remaining)} left</div>
           <div className="mt-1.5 text-xs font-medium text-white/75">Total still to pay on all installments</div>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <HeroPill label="Plans" value={`${data.qists.length}`} icon="receipt" />
@@ -142,7 +142,7 @@ function QistDetail({ plan, onBack }: { plan: QistPlan; onBack: () => void }) {
 
       <HeroCard navy>
         <div className="truncate text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">{plan.name}</div>
-        <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">{formatPKR(s.remainingAmount)} left</div>
+        <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(s.remainingAmount)} left</div>
         <div className="mt-1.5 text-xs font-medium text-white/75">
           {done ? 'All payments done — finished' : `Next payment ${s.nextQistNumber} of ${plan.totalQists} · due ${formatDateLabel(s.nextDueDate!)}`}
         </div>

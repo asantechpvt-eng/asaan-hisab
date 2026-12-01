@@ -73,11 +73,13 @@ export function RatesScreen() {
           />
         </div>
       ) : !loading ? (
-        <EmptyState
-          icon="trend"
-          title="No rates yet"
-          body="Connect to the internet once — today’s dollar, gold and petrol rates will be saved on this phone."
-        />
+        <Card>
+          <EmptyState
+            icon="trend"
+            title="No rates yet"
+            body="Connect to the internet once — today’s dollar, gold and petrol rates will be saved on this phone."
+          />
+        </Card>
       ) : null}
 
       {hasAny && failed ? (

@@ -45,7 +45,7 @@ export function ComingScreen() {
     <div className="space-y-4">
       <HeroCard navy>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Keep aside</div>
-        <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">{formatPKR(total)}</div>
+        <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(total)}</div>
         <div className="mt-1.5 text-xs font-medium text-white/75">For {items.length} coming expense{items.length === 1 ? '' : 's'}</div>
       </HeroCard>
 

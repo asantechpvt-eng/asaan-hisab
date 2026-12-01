@@ -71,7 +71,7 @@ export function GalleryScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <button type="button" onClick={() => setYm(shiftMonth(ym, -1))} aria-label="Last month" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95">
           <Icon name="back" size={18} strokeWidth={2.2} />

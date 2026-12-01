@@ -101,7 +101,7 @@ function FeatureSectionList({ onNavigate }: { onNavigate: (view: FeatureView) =>
         <div key={section.title}>
           <p className="px-1 text-[12px] font-extrabold uppercase tracking-[0.08em] text-gray-400">{section.title}</p>
           <Card className="mt-2 !p-1.5">
-            <div className="divide-y divide-[#eef2f0]">
+            <div className="divide-y divide-[#f0f4f1]">
               {section.items.map((item) => (
                 <button key={item.view} type="button" onClick={() => onNavigate(item.view)} className="flex min-h-[58px] w-full items-center gap-3 px-2.5 py-2.5 text-left transition active:opacity-70">
                   <IconTile icon={item.icon} color={item.color} size={40} iconSize={19} />
@@ -123,7 +123,7 @@ function FeatureSectionList({ onNavigate }: { onNavigate: (view: FeatureView) =>
 /** All Features page: every feature in one clear list. Tapping opens it. */
 export function AllFeaturesScreen({ onNavigate }: { onNavigate: (view: FeatureView) => void }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <FeatureSectionList onNavigate={onNavigate} />
     </div>
   )
@@ -175,7 +175,7 @@ function ChatProfileCard() {
           <div className="mt-0.5 text-[12px] text-gray-400">My Chat Profile</div>
         </div>
       </div>
-      <div className="mt-4 space-y-3.5 border-t border-[#eef2f0] pt-4">
+      <div className="mt-4 space-y-3.5 border-t border-[#e6ece9] pt-4">
         <Field label="Display name">
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
@@ -712,15 +712,15 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
     : 'Never'
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#007D51]/10 text-[#007D51]">
           <Icon name="settings" size={22} strokeWidth={2} />
         </span>
         <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">Settings</h1>
       </div>
-      {message ? <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div> : null}
-      {error ? <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
+      {message ? <div className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-800">{message}</div> : null}
+      {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
 
       {/* Profile header */}
       <HeroCard navy>
@@ -788,7 +788,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
           <GhostButton onClick={() => setShowPayHelp(true)}>How to Pay (Rs {PLAN_PRICE_RS.toLocaleString('en-PK')}/month)</GhostButton>
         </div>
 
-        <div className="mt-5 border-t border-[#f0f4f1] pt-4">
+        <div className="mt-5 border-t border-[#e6ece9] pt-4">
           <div className="font-extrabold text-[#222222]">Share App</div>
           <p className="mt-1 text-sm leading-relaxed text-gray-600">Send Asaan Hisab to a friend — no code needed.</p>
           <button
@@ -807,7 +807,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
           </button>
         </div>
 
-        <div className="mt-5 border-t border-[#f0f4f1] pt-4">
+        <div className="mt-5 border-t border-[#e6ece9] pt-4">
           <div className="font-extrabold text-[#222222]">Invite a Friend</div>
           <p className="mt-1 text-sm leading-relaxed text-gray-600">
             Share Asaan Hisab with a friend. When your friend enters your invite code, they get {REFERRAL_BONUS_DAYS} extra free trial days.
@@ -1027,7 +1027,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
               key={day}
               type="button"
               onClick={() => void update({ ...data, savingsDay: data.savingsDay === i ? undefined : i })}
-              className={`rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${data.savingsDay === i ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-gray-600'}`}
+              className={`flex min-h-[40px] items-center rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${data.savingsDay === i ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-gray-600'}`}
             >
               {day.slice(0, 3)}
             </button>
@@ -1257,7 +1257,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
             No backup in the last 30 days. Back up now so your data stays safe if this device is lost or damaged.
           </div>
         ) : null}
-        <div className="mt-3.5 divide-y divide-[#eef2f0] rounded-2xl border border-[#eef2f0]">
+        <div className="mt-3.5 divide-y divide-[#f0f4f1] rounded-2xl border border-[#e6ece9]">
           <button type="button" onClick={() => setShowExportChoices(!showExportChoices)} className="flex min-h-[58px] w-full items-center gap-3 px-3 py-2.5 text-left transition active:opacity-70">
             <IconTile icon="download" color="#007D51" size={40} iconSize={19} />
             <span className="min-w-0 flex-1">
@@ -1298,7 +1298,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void onImportFile(e.target.files?.[0])} />
         </div>
 
-        <div className="mt-5 border-t border-[#f0f4f1] pt-4">
+        <div className="mt-5 border-t border-[#e6ece9] pt-4">
           <div className="font-extrabold text-[#222222]">Google Drive Backup</div>
           {!unlocked ? (
             <p className="mt-2 flex items-center gap-2 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-semibold text-gray-500">
@@ -1313,7 +1313,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
               <p className="text-sm leading-relaxed text-gray-600">
                 Your encrypted backup file goes to a folder named "Asaan Hisab Backups" in your own Google Drive. Only your PIN can open it.
               </p>
-              <div className="flex min-h-[58px] items-center gap-3 rounded-2xl border border-[#eef2f0] px-3 py-2.5">
+              <div className="flex min-h-[58px] items-center gap-3 rounded-2xl border border-[#e6ece9] px-3 py-2.5">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-bold leading-snug text-[#222222]">Auto Backup</span>
                   <span className="mt-0.5 block text-[13px] leading-snug text-gray-500">Backup by itself when you open the app</span>
@@ -1418,7 +1418,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {ASSISTANT_EXAMPLES.map((ex) => (
-                  <button key={ex} type="button" onClick={() => { setAssistantText(ex); void askAssistant(ex) }} className="rounded-full bg-[#eef3f0] px-3 py-1.5 text-xs font-bold text-[#130B59] transition active:scale-95">
+                  <button key={ex} type="button" onClick={() => { setAssistantText(ex); void askAssistant(ex) }} className="flex min-h-[40px] items-center rounded-full bg-[#eef3f0] px-3 py-1.5 text-xs font-bold text-[#130B59] transition active:scale-95">
                     {ex}
                   </button>
                 ))}
@@ -1580,7 +1580,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
                     type="button"
                     onClick={() => setRenameColor(c)}
                     aria-label={`Colour ${c}`}
-                    className={`h-9 w-9 rounded-full transition active:scale-95 ${renameColor === c ? 'ring-2 ring-[#130B59] ring-offset-2' : ''}`}
+                    className={`h-10 w-10 rounded-full transition active:scale-95 ${renameColor === c ? 'ring-2 ring-[#130B59] ring-offset-2' : ''}`}
                     style={{ backgroundColor: c }}
                   />
                 ))}

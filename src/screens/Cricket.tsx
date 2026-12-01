@@ -60,7 +60,7 @@ export function CricketScreen() {
       ) : null}
 
       {data && data.matches.length === 0 && !loading ? (
-        <EmptyState icon="ball" title="No live match right now" body="When a match starts, its score will show here." />
+        <Card><EmptyState icon="ball" title="No live match right now" body="When a match starts, its score will show here." /></Card>
       ) : null}
 
       {live.length > 0 ? (
@@ -70,11 +70,13 @@ export function CricketScreen() {
       {results.length > 0 ? <MatchGroup title="Results" matches={results} /> : null}
 
       {!data && !loading ? (
-        <EmptyState
-          icon="ball"
-          title="No scores yet"
-          body="Connect to the internet once — live cricket scores will show here."
-        />
+        <Card>
+          <EmptyState
+            icon="ball"
+            title="No scores yet"
+            body="Connect to the internet once — live cricket scores will show here."
+          />
+        </Card>
       ) : null}
 
       <button

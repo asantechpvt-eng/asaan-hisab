@@ -67,8 +67,8 @@ export function RecurringScreen() {
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2">
-                  <button type="button" onClick={() => setEditing(rule)} className="min-h-[44px] rounded-full border border-[#e2e8e4] bg-white px-2 text-[13px] font-bold text-[#222222] transition active:scale-[0.98]">Edit</button>
-                  <button type="button" onClick={() => void toggleActive(rule)} className="min-h-[44px] rounded-full border border-[#e2e8e4] bg-white px-2 text-[13px] font-bold text-[#222222] transition active:scale-[0.98]">{rule.active ? 'Pause' : 'Resume'}</button>
+                  <button type="button" onClick={() => setEditing(rule)} className="min-h-[44px] rounded-full border border-[#e6ece9] bg-white px-2 text-[13px] font-bold text-[#222222] transition active:scale-[0.98]">Edit</button>
+                  <button type="button" onClick={() => void toggleActive(rule)} className="min-h-[44px] rounded-full border border-[#e6ece9] bg-white px-2 text-[13px] font-bold text-[#222222] transition active:scale-[0.98]">{rule.active ? 'Pause' : 'Resume'}</button>
                   <button type="button" onClick={() => void deleteRule(rule)} className="min-h-[44px] rounded-full border border-red-200 bg-red-50 px-2 text-[13px] font-bold text-red-700 transition active:scale-[0.98]">Delete</button>
                 </div>
               </Card>

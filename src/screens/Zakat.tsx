@@ -107,7 +107,7 @@ export function ZakatScreen() {
 
   return (
     <div className="space-y-4">
-      {message ? <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div> : null}
+      {message ? <div className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-800">{message}</div> : null}
 
       <HeroCard>
         <div className="flex items-center gap-3.5">
@@ -193,7 +193,7 @@ export function ZakatScreen() {
         <div className="mt-3.5 space-y-2 text-sm">
           <div className="flex justify-between gap-3"><span className="min-w-0 text-gray-500">Total wealth</span><span className="shrink-0 font-bold text-[#222222]">{formatPKR(result.totalAssets)}</span></div>
           <div className="flex justify-between gap-3"><span className="min-w-0 text-gray-500">Minus debts</span><span className="shrink-0 font-bold text-[#222222]">− {formatPKR(rs(debts))}</span></div>
-          <div className="flex justify-between gap-3 border-t border-[#f0f4f1] pt-2"><span className="min-w-0 font-bold text-[#222222]">Wealth for zakat</span><span className="shrink-0 font-extrabold text-[#130B59]">{formatPKR(result.zakatable)}</span></div>
+          <div className="flex justify-between gap-3 border-t border-[#e6ece9] pt-2"><span className="min-w-0 font-bold text-[#222222]">Wealth for zakat</span><span className="shrink-0 font-extrabold text-[#130B59]">{formatPKR(result.zakatable)}</span></div>
           <div className="flex justify-between gap-3">
             <span className="min-w-0 text-gray-500">Gold nisab (7.5 tola)</span>
             <span className="shrink-0 font-bold text-[#222222]">{result.goldNisabValue !== null ? formatPKR(result.goldNisabValue) : 'Enter gold rate'}</span>
@@ -213,7 +213,7 @@ export function ZakatScreen() {
           ) : result.aboveNisab ? (
             <>
               <div className="text-[11px] font-bold uppercase tracking-wide text-[#007D51]">Zakat due (2.5%)</div>
-              <div className="mt-1 text-[30px] font-extrabold leading-none text-[#007D51]">{formatPKR(result.zakatDue)}</div>
+              <div className="mt-1 text-[34px] font-extrabold leading-none text-[#007D51]">{formatPKR(result.zakatDue)}</div>
               <p className="mt-1.5 text-sm text-[#14532d]">
                 Your wealth is above the {result.nisabUsedKind} nisab of {formatPKR(result.nisabUsed)}.
               </p>

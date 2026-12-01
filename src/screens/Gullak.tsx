@@ -44,7 +44,7 @@ export function GullakScreen() {
     <div className="space-y-4">
       <HeroCard>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">My Gullak</div>
-        <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">{formatPKR(status.balance)}</div>
+        <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(status.balance)}</div>
         <div className="mt-1.5 text-xs font-medium text-white/75">
           {status.locked ? `Opens after ${formatDateLabel(status.cycleEnd)}` : 'You can open it now'}
         </div>
@@ -112,7 +112,7 @@ export function GullakScreen() {
           <div className="mt-3 space-y-2">
             {entries.map((t) => (
               <div key={t.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
-                <IconTile icon="piggy" color={t.goalDirection === 'out' ? '#130B59' : '#007D51'} pastel size={36} iconSize={18} className="rounded-[11px]" />
+                <IconTile icon="piggy" color={t.goalDirection === 'out' ? '#130B59' : '#007D51'} pastel size={36} iconSize={18} className="rounded-[12px]" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-bold text-[#222222]">{t.note}</div>
                   <div className="text-xs text-gray-400">{formatDateLabel(t.date)}</div>

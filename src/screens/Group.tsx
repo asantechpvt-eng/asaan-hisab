@@ -21,7 +21,7 @@ export function GroupScreen() {
   if (selected) return <GroupDetail group={selected} onBack={() => setSelectedId(null)} />
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">Going on a trip or a party? Add shared expenses here — the app works out who owes whom. Saved on this phone only.</p>
       {data.groups.length === 0 ? (
         <Card>
@@ -73,7 +73,7 @@ function GroupForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Card>
         <div className="text-[17px] font-extrabold tracking-tight text-[#222222]">New Group</div>
         <div className="mt-4 space-y-4">
@@ -102,7 +102,7 @@ function GroupForm({ onDone }: { onDone: () => void }) {
                     key={p.id}
                     type="button"
                     onClick={() => setMemberNames([...memberNames.filter(Boolean), p.name])}
-                    className="rounded-full bg-[#eef3f0] px-3.5 py-2 text-sm font-bold text-[#130B59] transition active:scale-95"
+                    className="flex min-h-[40px] items-center rounded-full bg-[#eef3f0] px-3.5 py-2 text-sm font-bold text-[#130B59] transition active:scale-95"
                   >
                     + {p.name}
                   </button>
@@ -308,7 +308,7 @@ function GroupExpenseForm({ group, onSave, onDone }: { group: MoneyGroup; onSave
                 key={m.id}
                 type="button"
                 onClick={() => toggle(m.id)}
-                className={`rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${splitIds.includes(m.id) ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-gray-500'}`}
+                className={`flex min-h-[40px] items-center rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${splitIds.includes(m.id) ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-gray-500'}`}
               >
                 {m.name}
               </button>

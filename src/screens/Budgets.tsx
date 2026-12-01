@@ -56,7 +56,7 @@ export function BudgetsScreen() {
 
       <HeroCard>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Monthly Budget</div>
-        <div className="mt-1.5 text-[32px] font-extrabold leading-none tracking-tight">{formatPKR(pace.budget)}</div>
+        <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(pace.budget)}</div>
         <div className="mt-4">
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/25">
             <div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, pace.spentPct))}%` }} />

@@ -157,10 +157,10 @@ export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
 export function EmptyState({ icon = 'receipt', title, body }: { icon?: IconName; title: string; body?: string }) {
   return (
     <div className="flex flex-col items-center px-4 py-7 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#007D51]/10 text-[#007D51]">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#007D51]/10 text-[#007D51] ring-8 ring-[#007D51]/[0.04]">
         <Icon name={icon} size={26} />
       </span>
-      <div className="mt-3 font-bold text-[#222222]">{title}</div>
+      <div className="mt-3 text-[15px] font-extrabold text-[#222222]">{title}</div>
       {body ? <p className="mt-1 max-w-[260px] text-sm text-gray-500">{body}</p> : null}
     </div>
   )
@@ -177,7 +177,7 @@ export function Field({ label, error, children }: { label: string; error?: strin
 }
 
 export const inputCls =
-  'w-full rounded-2xl border border-[#e2e8e4] bg-[#f8faf9] px-3.5 py-3 text-base text-[#222222] outline-none transition focus:border-[#007D51] focus:bg-white focus:ring-4 focus:ring-[#007D51]/15'
+  'w-full rounded-2xl border border-[#e6ece9] bg-[#f8faf9] px-3.5 py-3 text-base text-[#222222] outline-none transition focus:border-[#007D51] focus:bg-white focus:ring-4 focus:ring-[#007D51]/15'
 
 export function PrimaryButton({
   children,
@@ -208,7 +208,7 @@ export function GhostButton({ children, onClick, danger }: { children: ReactNode
       type="button"
       onClick={onClick}
       className={`w-full rounded-full border px-5 py-3.5 text-base font-bold transition active:scale-[0.99] ${
-        danger ? 'border-red-200 bg-red-50 text-red-700' : 'border-[#e2e8e4] bg-white text-[#222222]'
+        danger ? 'border-red-200 bg-red-50 text-red-700' : 'border-[#e6ece9] bg-white text-[#222222]'
       }`}
     >
       {children}
@@ -238,7 +238,7 @@ export function SmallButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`min-h-[40px] rounded-full px-3.5 py-2.5 text-xs font-bold transition active:scale-[0.97] disabled:opacity-40 ${tones[tone]}`}
+      className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-3.5 py-2.5 text-xs font-bold transition active:scale-[0.97] disabled:opacity-40 ${tones[tone]}`}
     >
       {children}
     </button>
@@ -254,7 +254,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-extrabold tracking-tight text-[#222222]">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition active:scale-95">
+          <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition active:scale-95">
             <Icon name="x" size={17} strokeWidth={2.2} />
           </button>
         </div>

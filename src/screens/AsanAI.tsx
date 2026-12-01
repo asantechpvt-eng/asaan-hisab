@@ -44,7 +44,7 @@ export function AsanAIScreen() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <HeroCard>
         <div className="flex items-center gap-3.5">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-white/20 text-[24px] font-extrabold backdrop-blur-sm">A</span>

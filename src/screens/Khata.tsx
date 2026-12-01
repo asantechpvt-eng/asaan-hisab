@@ -43,7 +43,7 @@ export function KhataScreen() {
     <div className="space-y-4">
       <HeroCard>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Money Summary</div>
-        <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">
+        <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">
           {net >= 0 ? '+' : '−'}{formatPKR(Math.abs(net))}
         </div>
         <div className="mt-1.5 text-xs font-medium text-white/75">{net >= 0 ? 'People owe you more than you owe them' : 'You owe people more than they owe you'}</div>

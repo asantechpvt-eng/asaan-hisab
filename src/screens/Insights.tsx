@@ -32,7 +32,7 @@ export function InsightsScreen() {
         return (
           <Card key={insight.id} className="!p-4">
             <div className="flex items-start gap-3.5">
-              <IconTile icon={tone.icon} color={tone.color} pastel size={48} iconSize={22} className="rounded-[15px]" />
+              <IconTile icon={tone.icon} color={tone.color} pastel size={48} iconSize={22} className="rounded-[16px]" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-[15px] font-extrabold leading-snug text-[#222222]">{insight.title}</h2>

@@ -92,7 +92,7 @@ export function WalletsScreen() {
             <Card key={w.id} className="flex items-center gap-3.5 !p-4">
               <IconTile icon={walletIcon(w.kind)} color={KIND_COLOR[w.kind]} size={50} iconSize={23} className="rounded-[16px]" />
               <div className="min-w-0 flex-1">
-                <div className="truncate font-extrabold text-[#222222]">{w.name}</div>
+                <div className="truncate text-[15px] font-bold text-[#222222]">{w.name}</div>
                 <div className="text-xs font-medium text-gray-400">{KIND_LABEL[w.kind]}</div>
               </div>
               <div className="shrink-0 text-base font-extrabold tracking-tight text-[#130B59]">{formatPKR(walletBalance(data, w.id))}</div>

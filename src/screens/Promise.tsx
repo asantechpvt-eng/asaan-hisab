@@ -81,7 +81,7 @@ function PromiseCard({ promise, onEdit }: { promise: SpendingPromise; onEdit: ()
       </div>
 
       {history.length > 0 ? (
-        <div className="mt-3.5 border-t border-[#f0f4f1] pt-3">
+        <div className="mt-3.5 border-t border-[#e6ece9] pt-3">
           <div className="text-[11px] font-bold uppercase tracking-wide text-gray-400">Past {promise.period === 'week' ? 'weeks' : 'months'}</div>
           <div className="mt-1.5 space-y-1">
             {history.slice(0, 4).map((h) => (

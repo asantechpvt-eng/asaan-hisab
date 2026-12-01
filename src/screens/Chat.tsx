@@ -65,7 +65,7 @@ export function ChatScreen() {
 
   if (!chatReady()) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <Card>
           <EmptyState icon="chat" title="Chat is not ready yet" body="AsanAI is setting up the chat server. Chat will start in a coming update — your money record stays safe on this phone." />
         </Card>
@@ -98,7 +98,7 @@ function ChatSetup({ onDone }: { onDone: (p: ChatProfile) => void }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Card>
         <div className="space-y-3.5">
           <Field label="Your mobile number">
@@ -117,7 +117,7 @@ function ChatSetup({ onDone }: { onDone: (p: ChatProfile) => void }) {
 
 function SearchField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-full border border-[#e2e8e4] bg-[#f8faf9] px-3.5 transition focus-within:border-[#007D51] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#007D51]/15">
+    <div className="flex items-center gap-2 rounded-full border border-[#e6ece9] bg-[#f8faf9] px-3.5 transition focus-within:border-[#007D51] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#007D51]/15">
       <Icon name="search" size={16} className="shrink-0 text-gray-400" strokeWidth={2.2} />
       <input
         className="w-full min-w-0 flex-1 bg-transparent py-2.5 text-sm text-[#222222] outline-none placeholder:text-gray-400"
@@ -217,7 +217,7 @@ function ChatHome({ profile }: { profile: ChatProfile }) {
               <p className="rounded-2xl bg-[#f8faf9] px-3.5 py-3 text-center text-[13px] text-gray-500">No chats match your search.</p>
             ) : (
               <Card className="!p-1.5">
-                <div className="divide-y divide-[#eef2f0]">
+                <div className="divide-y divide-[#f0f4f1]">
                   {shownFriends.map((f) => (
                     <button key={f.user.id} type="button" onClick={() => setOpenFriend(f.user)} className="flex w-full items-center gap-3 px-2.5 py-3 text-left transition active:opacity-70">
                       <Avatar name={f.user.name} size={46} />
@@ -402,8 +402,8 @@ function FindFriends({ profile, onChanged }: { profile: ChatProfile; onChanged: 
                   <div className="text-xs text-gray-400">Not on Asaan Hisab yet</div>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
-                  <a href={inviteWhatsAppLink(c.numbers[0])} target="_blank" rel="noreferrer" className="rounded-full bg-[#007D51] px-3.5 py-2 text-xs font-extrabold text-white transition active:scale-95">WhatsApp</a>
-                  <a href={inviteSmsLink(c.numbers[0])} className="rounded-full bg-[#eef3f0] px-3.5 py-2 text-xs font-extrabold text-[#130B59] transition active:scale-95">SMS</a>
+                  <a href={inviteWhatsAppLink(c.numbers[0])} target="_blank" rel="noreferrer" className="flex min-h-[40px] items-center rounded-full bg-[#007D51] px-3.5 py-2 text-xs font-extrabold text-white transition active:scale-95">WhatsApp</a>
+                  <a href={inviteSmsLink(c.numbers[0])} className="flex min-h-[40px] items-center rounded-full bg-[#eef3f0] px-3.5 py-2 text-xs font-extrabold text-[#130B59] transition active:scale-95">SMS</a>
                 </div>
               </div>
             ))}
@@ -634,7 +634,7 @@ function ChatThread({ profile, friend, onBack }: { profile: ChatProfile; friend:
 
       <div className="flex-1 space-y-2.5">
         {visible.length === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-400">{search ? 'No messages match your search.' : 'No messages yet. Say hello!'}</p>
+          <p className="py-6 text-center text-sm text-gray-500">{search ? 'No messages match your search.' : 'No messages yet. Say hello!'}</p>
         ) : null}
         {visible.map((m) => {
           const day = dayLabel(m.createdAt)
@@ -648,7 +648,7 @@ function ChatThread({ profile, friend, onBack }: { profile: ChatProfile; friend:
                 </div>
               ) : null}
               <div className={`flex ${m.fromMe ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[80%] rounded-[18px] px-3.5 py-2.5 ${m.fromMe ? 'rounded-br-md bg-[#007D51] text-white' : 'rounded-bl-md border border-[#eef2f0] bg-white text-[#222222] card-shadow'}`}>
+                <div className={`max-w-[80%] rounded-[18px] px-3.5 py-2.5 ${m.fromMe ? 'rounded-br-md bg-[#007D51] text-white' : 'rounded-bl-md border border-[#e6ece9] bg-white text-[#222222] card-shadow'}`}>
                   {m.deleted ? (
                     <p className={`text-sm italic ${m.fromMe ? 'text-white/80' : 'text-gray-400'}`}>This message was deleted</p>
                   ) : m.type === 'khata_reminder' && m.reminder ? (
@@ -691,7 +691,7 @@ function ChatThread({ profile, friend, onBack }: { profile: ChatProfile; friend:
         <div ref={bottomRef} />
       </div>
 
-      <div className="sticky bottom-24 flex items-center gap-1.5 rounded-full border border-[#e2e8e4] bg-white p-1.5 card-shadow">
+      <div className="sticky bottom-24 flex items-center gap-1.5 rounded-full border border-[#e6ece9] bg-white p-1.5 card-shadow">
         <input
           className="min-w-0 flex-1 bg-transparent px-3 py-2 text-[15px] text-[#222222] outline-none placeholder:text-gray-400"
           value={draft}

@@ -45,7 +45,7 @@ export function TxRow({ tx, onClick }: { tx: Transaction; onClick?: () => void }
     title = tx.shop
       ? `Shop credit: ${person?.name ?? 'Person'} — ${gave ? 'goods given' : 'paid back'}`
       : `${person?.name ?? 'Person'} — ${gave ? 'I gave' : 'I received'}`
-    subtitle = `${tx.shop ? 'Shop credit' : 'Money lent / borrowed'} · ${formatDateLabel(tx.date)}`
+    subtitle = `${tx.shop ? 'Shop credit' : 'Money given / taken'} · ${formatDateLabel(tx.date)}`
     sign = gave ? '−' : '+'
     amountColor = gave ? 'text-[#130B59]' : 'text-[#007D51]'
     tileColor = '#130B59'

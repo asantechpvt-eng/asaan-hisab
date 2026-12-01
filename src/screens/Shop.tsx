@@ -48,7 +48,7 @@ export function PosOfferCard() {
           <div className="text-[15px] font-extrabold text-[#222222]">Try AsanAI POS free for your shop</div>
           <p className="mt-0.5 text-[13px] text-gray-500">Full shop software — billing, stock and reports. Made by AsanAI.</p>
         </div>
-        <button type="button" onClick={() => setHidden(true)} aria-label="Hide" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition active:scale-95">
+        <button type="button" onClick={() => setHidden(true)} aria-label="Hide" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition active:scale-95">
           <Icon name="x" size={14} strokeWidth={2.2} />
         </button>
       </div>
@@ -113,7 +113,7 @@ export function ShopScreen({ onBackToPersonal }: { onBackToPersonal?: () => void
 
   if (!data.shopName) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <ModeToggle mode="shop" onChange={(m) => { if (m === 'personal') onBackToPersonal?.() }} />
         <HeroCard>
           <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">My Shop</div>
@@ -148,7 +148,7 @@ export function ShopScreen({ onBackToPersonal }: { onBackToPersonal?: () => void
   const isCurrent = ym === currentMonth()
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <ModeToggle mode="shop" onChange={(m) => { if (m === 'personal') onBackToPersonal?.() }} />
       <HeroCard>
         <div className="flex items-center justify-between gap-3">
@@ -392,7 +392,7 @@ function ExpenseForm({ onDone }: { onDone: () => void }) {
                 key={c}
                 type="button"
                 onClick={() => setCategory(c)}
-                className={`rounded-full border px-4 py-2 text-sm font-bold transition active:scale-95 ${category === c ? 'border-transparent bg-[#130B59] text-white shadow' : 'border-[#e2e8e4] bg-white text-gray-600'}`}
+                className={`flex min-h-[40px] items-center rounded-full border px-4 py-2 text-sm font-bold transition active:scale-95 ${category === c ? 'border-transparent bg-[#130B59] text-white shadow' : 'border-[#e6ece9] bg-white text-gray-600'}`}
               >
                 {c}
               </button>

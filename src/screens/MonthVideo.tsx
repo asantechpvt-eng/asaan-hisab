@@ -46,7 +46,7 @@ export function MonthVideoScreen({ onOpenMonthCard }: { onOpenMonthCard: () => v
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="px-0.5 text-[13px] leading-relaxed text-gray-500">A short video of your month — income, spending and your result. Made on your phone.</p>
 
       <div className="flex items-center justify-between gap-3">

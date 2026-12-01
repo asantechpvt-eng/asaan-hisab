@@ -108,7 +108,7 @@ export function HelperScreen({ onNavigate }: { onNavigate: (view: FeatureView) =
         </div>
       </Card>
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {msgs.map((msg) => (
           <div key={msg.id} className={`flex ${msg.from === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div
