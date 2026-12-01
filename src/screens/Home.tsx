@@ -315,8 +315,8 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
             <span className="relative flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15 ring-1 ring-white/20">
               <Icon name="book" size={20} strokeWidth={2} />
             </span>
-            <span className="relative mt-3 block truncate text-[14px] font-extrabold leading-tight">Udhaar Khata</span>
-            <span className="relative mt-0.5 block text-[11px] font-medium leading-snug text-white/75">Who owes you — clear record</span>
+            <span className="relative mt-3 block text-[14px] font-extrabold leading-tight">Money Given / Taken</span>
+            <span className="relative mt-0.5 block text-[11px] font-medium leading-snug text-white/75">Udhaar record — who gave, who took</span>
           </button>
           <button type="button" onClick={() => onNavigate('committee')} className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#0e7490] to-[#0aa2c0] p-4 text-left text-white shadow-[0_10px_24px_rgba(14,116,144,0.28)] transition active:scale-[0.98]">
             <div aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
