@@ -19,7 +19,7 @@ Asaan Hisab helps you plan a full salary month: set your salary and cycle start 
 - Currency: PKR, formatted as `Rs 12,500`. Amounts are stored in paisa integers for exact maths.
 
 ### Phase 2 — Khata, bills, goals, reports
-- **Khata / Udhaar** — people list with phone, per-person ledger (I Gave / I Received), running balance (they owe me / I owe them), total receivable + payable, settle-up, entry edit/delete, one-tap "Copy Reminder" text for WhatsApp (never auto-sent). Khata movements update wallet balances but are **not** counted as expense/income, so budget pace stays clean.
+- **Udhaar (Money Lent/Borrowed)** — people list with phone, per-person ledger (I Gave / I Received), running balance (they owe me / I owe them), total receivable + payable, settle-up, entry edit/delete, one-tap "Copy Reminder" text for WhatsApp (never auto-sent). Khata movements update wallet balances but are **not** counted as expense/income, so budget pace stays clean.
 - **Bills & Reminders** — recurring monthly bills (amount, due day, category, wallet, reminder days), next-due + days-left + overdue badges, **Mark Paid** creates a real expense for that cycle, full payment history, Home banner for due/overdue bills, optional browser notifications (local only, no server push).
 - **Savings Goals** — target amount + optional target date + colour, add money from a wallet / withdraw back (recorded as goal transfers, not expenses), progress ring + %, remaining amount, "save Rs X/month to reach on time".
 - **Reports** — month picker, category donut chart, daily spending trend line, category × week heatmap, this-month vs last-month comparison (income / expense / saved + per-category deltas), top 5 expenses. All charts are hand-rolled SVG — no chart library, no paid services.
@@ -49,6 +49,45 @@ Visual pass only — no feature, data, encryption, or flow changes. The UI now f
 - Home recomposed: greeting + date → balance hero → tinted Income/Expenses/Savings mini-cards → 8-action Quick Actions grid → mint budget-alert strip → budget pace ring → expense-overview donut → recent transactions.
 - Bottom navigation with SVG icons and a large protruding circular "+" button; restyled onboarding and a glass PIN pad on the lock screen.
 - All charts remain hand-rolled SVG (donut, trend with gradient fill, heatmap, pace rings).
+
+### v1.4.0 — Salary pace hero, committee, smart features, freemium
+
+Everything below runs on-device (free/open-source only — no paid APIs, no server). Simple plain-English labels throughout ("History", "Budget", "Settings", "Tips", "You can spend today").
+
+- **Today's Limit** (salary pace hero) on Home: "Today, try to stay under Rs X", pace ring, days left, and a run-out warning with the exact date ("At this speed, money will finish on 22 Dec — 10 days before salary day").
+- **Committee (BC)** tracking: members + turn order, month-by-month schedule, Mark Paid (real expense) / Mark Received (real income), totals. Deleting a committee keeps its transactions.
+- **Udhaar (Money Lent/Borrowed)** verified end-to-end, plus one-tap WhatsApp reminder (wa.me link — the user taps Send; nothing auto-sends), optional Days Left to Get Money Back (repayment due dates) with countdown labels ("3 days left", "Due today", "5 days late"), a due-date local reminder, and a per-entry WhatsApp remind button.
+- **Speak to Add** (voice entry) ("500 khana") via the browser Web Speech API — fills the form for confirmation, never auto-saves. **Category Picked for You** (auto category) from note keywords (English + Roman Urdu) and your own history.
+- **Smart (on-device) features**: This Month's Money (monthly report) written from your data, daily guidance line + local notification, Monthly Result (monthly score) /100 with grade (budget 40 + saving 30 + daily discipline 20 + regular entries 10), Big Expense warning (>20% of remaining budget or >3× daily allowance), Spend Limit notices at 80%/100%, month compare, One Day No Spend (no-spend challenge) (one zero-expense day per week, Mon–Sun), Daily Streak.
+- **Family Money** (family budget): member profiles on the same device; "Who spent?" picker; per-member totals in Reports.
+- **Salary Day + Save First**: split rules (% or fixed); savings (goal) parts apply first and the rest becomes the spending budget pace uses. **Copy Last Month** (budget copy): one tap copies last month's budget (snapshots are kept per month).
+- **Savings Goals + Save for Eid** (event planner): presets (Eid, Wedding, School Fees), monthly-needed preview, projected completion date, countdown.
+- **Installments** (qist tracker): installments with paid/remaining, next due date, Mark Paid creates a real expense.
+- **Photo of Bill** (scan bill): Tesseract.js (lazy-loaded only on tap; OCR engine/language data load from its free CDN on first use, graceful fallback to typing) reads the total and pre-fills the amount — never auto-saves.
+- **How Much Zakat** (zakat calculator): nisab-based (gold 87.48g / silver 612.36g, 2.5%), auto-fills from wallets + khata, rates entered by the user.
+- **Spending Calendar**: month view coloured by daily spending; tap a day for its expenses. **Savings Growth**: monthly saved (income − expenses) bars + cumulative line. **Find Spending** (expense search with total) (understands "mobile par kitna kharch hua").
+- **Small Savings** (round-up): leftover change on every expense moves to a wallet/goal automatically (transfer — never double-counted as spending).
+- **Night Reminder** (evening reminder): "Did you write today's expenses?" after a set time when no expense was written (fires on app open — browsers have no true background push without a server).
+- **Ask by Voice**: ask in Urdu/Roman Urdu/English ("mera balance kitna hai") and hear the answer (browser speech; audio never leaves the device through our code). **Listen to Spending** (listen to today's expenses) reads the day aloud.
+- **Save This Month** (monthly savings target) with daily amount still needed.
+- **Invite a Friend**: each install has an invite code; a friend entering it gets +2 trial days (once per install). The inviter's bonus is granted by the owner with an activation code — there is no server to auto-verify it, and the UI copy says so honestly.
+
+#### Freemium plan
+
+2-day free trial (everything unlocked) → Rs 2,000/month. Free forever: manual income/expense entry, balance, wallets, History + basic totals, streak, basic bill due strip on Home, file backup/import. Paid: everything else listed above. Locked features show a clean lock screen; user data is never hidden or deleted. Trial maths uses a max-seen timestamp, so turning the clock back cannot extend the trial.
+
+**Activation codes**: format `AH-YYYYMMDD-XXXXXX` (expiry date + checksum from an app secret — deters casual sharing, not determined crackers; accepted v1). The owner generates codes with:
+
+```bash
+node scripts/generate-code.mjs 30          # valid 30 days
+node scripts/generate-code.mjs 2027-01-31  # valid until a date
+```
+
+Payment instructions point to WhatsApp via `ACTIVATION_WHATSAPP` in `src/lib/plan.ts` (empty by default — fill with the AsanAI number, format `923xx…`).
+
+#### Google Drive backup (optional)
+
+Settings → Backup → Google Drive Backup uploads the **encrypted** backup file to a visible "Asaan Hisab Backups" folder in the user's own Drive (scope `drive.file`, token in memory only). One-time free setup: Google Cloud Console → create project → enable **Google Drive API** → OAuth consent screen → **Credentials → OAuth client ID (Web application)** → authorized JavaScript origins `https://asantechpvt-eng.github.io` and `http://localhost:5173` → paste the client ID into `GOOGLE_CLIENT_ID` in `src/lib/drive.ts`. Until then the section shows "not set up yet" and file backup works as normal.
 
 ## Tech stack
 
@@ -86,7 +125,7 @@ Output goes to `dist/`. Deploy `dist/` to any static host over HTTPS.
 
 ## Android APK
 
-The Android project lives in `android/` (Capacitor, appId `com.asanai.asaanhisab`, app name "Asaan Hisab", `versionName 1.3.0`).
+The Android project lives in `android/` (Capacitor, appId `com.asanai.asaanhisab`, app name "Asaan Hisab", `versionName 1.4.0`).
 
 ### Download the APK from GitHub Actions (easiest)
 
@@ -145,5 +184,6 @@ public/icons/  PWA icons (192 / 512)
 
 ## Data versioning
 
-App data is versioned (`version: 2`). Phase 1 backups/vaults (version 1) load safely: the new
-collections (`people`, `bills`, `goals`) default to empty and every existing record is kept as-is.
+App data is versioned (`version: 3`). Older backups/vaults (versions 1–2) load safely: new
+collections (`committees`, `familyMembers`, `salarySplit`, `qists`, plan/referral fields, …)
+default sensibly and every existing record is kept as-is (lossless migration in `migrateData`).

@@ -60,7 +60,7 @@ export function WalletsScreen() {
       walletId: fromId,
       toWalletId: toId,
       date: todayISO(),
-      note: 'Wallet transfer',
+      note: 'Money moved',
       tags: [],
       createdAt: Date.now(),
     }
@@ -77,8 +77,8 @@ export function WalletsScreen() {
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Total Balance</div>
         <div className="mt-1.5 text-[34px] font-extrabold leading-none tracking-tight">{formatPKR(total)}</div>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <HeroPill label="Wallets" value={`${data.wallets.length} active`} icon="wallet" />
-          <HeroPill label="Largest" value={formatPKR(Math.max(0, ...data.wallets.map((w) => walletBalance(data, w.id))))} icon="piggy" />
+          <HeroPill label="Wallets" value={`${data.wallets.length}`} icon="wallet" />
+          <HeroPill label="Biggest" value={formatPKR(Math.max(0, ...data.wallets.map((w) => walletBalance(data, w.id))))} icon="piggy" />
         </div>
       </HeroCard>
 
@@ -104,7 +104,7 @@ export function WalletsScreen() {
           onClick={() => { setError(''); setShowTransfer(true) }}
           className="flex items-center justify-center gap-2 rounded-full bg-[#130B59] px-4 py-3.5 text-base font-bold text-white shadow-[0_8px_20px_rgba(19,11,89,0.3)] transition active:scale-[0.99]"
         >
-          <Icon name="swap" size={18} strokeWidth={2.2} /> Transfer
+          <Icon name="swap" size={18} strokeWidth={2.2} /> Move Money
         </button>
         <GhostButton onClick={() => { setError(''); setShowAdd(true) }}>Add Wallet</GhostButton>
       </div>
@@ -115,7 +115,7 @@ export function WalletsScreen() {
             <Field label="Wallet name">
               <input className={inputCls} value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Savings" />
             </Field>
-            <Field label="Starting balance (Rs)">
+            <Field label="Starting money (Rs)">
               <input className={inputCls} value={newBalance} onChange={(e) => setNewBalance(e.target.value)} inputMode="decimal" placeholder="0" />
             </Field>
             {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
@@ -125,7 +125,7 @@ export function WalletsScreen() {
       ) : null}
 
       {showTransfer ? (
-        <Modal title="Transfer Between Wallets" onClose={() => setShowTransfer(false)}>
+        <Modal title="Move Money" onClose={() => setShowTransfer(false)}>
           <div className="space-y-3">
             <Field label="From wallet">
               <select className={inputCls} value={fromId} onChange={(e) => setFromId(e.target.value)}>
@@ -145,7 +145,7 @@ export function WalletsScreen() {
               <input className={inputCls} value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} inputMode="decimal" placeholder="0" />
             </Field>
             {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
-            <PrimaryButton onClick={() => void doTransfer()}>Transfer</PrimaryButton>
+            <PrimaryButton onClick={() => void doTransfer()}>Move Money</PrimaryButton>
           </div>
         </Modal>
       ) : null}

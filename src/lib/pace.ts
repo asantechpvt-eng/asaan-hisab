@@ -64,7 +64,7 @@ export function spentByCategory(data: AppData, cycle: CycleInfo): Record<string,
   return out
 }
 
-export type PaceStatus = 'On Track' | 'Spending Fast' | 'Over Budget'
+export type PaceStatus = 'On Track' | 'Spending Too Fast' | 'Over Budget'
 
 export interface PaceResult {
   cycle: CycleInfo
@@ -77,6 +77,18 @@ export interface PaceResult {
   spentPct: number
   elapsedPct: number
   status: PaceStatus
+  /** average expense per day so far this cycle, in paisa (0 when nothing spent) */
+  avgDailySpend: number
+  /**
+   * Projected date the budget runs out at the current average daily spend,
+   * or null when there is no projection (no budget, nothing spent yet, or
+   * the money lasts until salary day).
+   */
+  runOutDate: Date | null
+  /** whole days before salary day (cycle end) the money runs out; 0 when it lasts */
+  runOutDaysEarly: number
+  /** true when the projection finishes the money before salary day */
+  willRunOutEarly: boolean
 }
 
 export function computePace(data: AppData, today: Date = new Date()): PaceResult {
@@ -90,8 +102,36 @@ export function computePace(data: AppData, today: Date = new Date()): PaceResult
   const elapsedPct = (cycle.elapsedDays / cycle.totalDays) * 100
   let status: PaceStatus = 'On Track'
   if (budget > 0 && spent > budget) status = 'Over Budget'
-  else if (spentPct > elapsedPct + 10) status = 'Spending Fast'
-  return { cycle, spent, income, budget, remaining, dailyAllowance, spentPct, elapsedPct, status }
+  else if (spentPct > elapsedPct + 10) status = 'Spending Too Fast'
+
+  // Run-out projection: at the average daily spend so far, on which date
+  // does the remaining money finish? Only meaningful with a real budget
+  // and some spending already recorded.
+  const avgDailySpend = cycle.elapsedDays > 0 ? spent / cycle.elapsedDays : 0
+  let runOutDate: Date | null = null
+  let runOutDaysEarly = 0
+  let willRunOutEarly = false
+  if (budget > 0 && spent > 0 && avgDailySpend > 0) {
+    if (remaining <= 0) {
+      // Already over budget — the money has run out.
+      runOutDate = startOfDay(today)
+      runOutDaysEarly = Math.max(0, cycle.remainingDays - 1)
+      willRunOutEarly = true
+    } else {
+      const daysLeft = remaining / avgDailySpend
+      const t = startOfDay(today)
+      const projected = new Date(t.getFullYear(), t.getMonth(), t.getDate() + Math.floor(daysLeft))
+      if (projected < cycle.endExclusive) {
+        runOutDate = projected
+        runOutDaysEarly = Math.round((cycle.endExclusive.getTime() - projected.getTime()) / 86_400_000)
+        willRunOutEarly = runOutDaysEarly > 0
+      }
+    }
+  }
+  return {
+    cycle, spent, income, budget, remaining, dailyAllowance, spentPct, elapsedPct, status,
+    avgDailySpend: Math.round(avgDailySpend), runOutDate, runOutDaysEarly, willRunOutEarly,
+  }
 }
 
 /**

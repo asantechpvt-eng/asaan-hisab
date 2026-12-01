@@ -1,22 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
-import type { BiometricConfig, FeatureView, VaultRecord } from '../lib/types'
+import type { BiometricConfig, FamilyMember, FeatureView, VaultRecord } from '../lib/types'
 import { useStore } from '../lib/store'
 import { decryptData, encryptData, isValidPin } from '../lib/crypto'
 import { saveVault } from '../lib/db'
 import { disableBiometric, enableBiometric, getBiometricConfig, isBiometricSupported } from '../lib/biometric'
-import { formatPKR, paisaToInput, parseRupees } from '../lib/format'
+import { formatDateLabel, formatPKR, paisaToInput, parseRupees } from '../lib/format'
 import { uid } from '../lib/defaults'
-import { Avatar, Card, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, PrimaryButton, SectionHeader, SmallButton, inputCls } from '../components/ui'
+import { ACTIVATION_WHATSAPP, APP_LINK, PLAN_PRICE_RS, REFERRAL_BONUS_DAYS, checkReferralRedeem, effectiveNow, getPlanInfo, paidUnlocked, verifyActivationCode } from '../lib/plan'
+import { ASSISTANT_EXAMPLES, answerQuestion, parseQuestion, speakAnswer } from '../lib/assistant'
+import { listenOnce, speechRecognitionAvailable } from '../lib/voice'
+import { backupFileName, downloadBackup as downloadDriveBackup, driveConfigured, listBackups, requestDriveToken, uploadBackup, type DriveFileMeta } from '../lib/drive'
+import { Avatar, Card, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, SectionHeader, SmallButton, inputCls } from '../components/ui'
 import { categoryIcon, Icon, type IconName } from '../components/icons'
 
 const PALETTE = ['#007D51', '#130B59', '#e11d48', '#d97706', '#2563eb', '#7c3aed', '#0891b2', '#db2777', '#059669', '#6b7280']
 
 const FEATURE_MENU: { view: FeatureView; title: string; sub: string; icon: IconName; color: string }[] = [
-  { view: 'khata', title: 'Khata / Udhaar', sub: 'Track money given and received per person', icon: 'book', color: '#130B59' },
-  { view: 'bills', title: 'Bills & Reminders', sub: 'Monthly bills, due dates and payment history', icon: 'receipt', color: '#7c3aed' },
+  { view: 'khata', title: 'Udhaar (Money Lent/Borrowed)', sub: 'Track money given and received per person', icon: 'book', color: '#130B59' },
+  { view: 'committee', title: 'Committee (BC)', sub: 'Monthly installments and whose turn it is', icon: 'users', color: '#0e7490' },
+  { view: 'bills', title: 'Bills', sub: 'Monthly bills and due dates', icon: 'receipt', color: '#7c3aed' },
   { view: 'goals', title: 'Savings Goals', sub: 'Save towards a target, step by step', icon: 'target', color: '#d97706' },
-  { view: 'reports', title: 'Reports', sub: 'Category charts, trends and month comparison', icon: 'chart', color: '#0891b2' },
-  { view: 'insights', title: 'Smart Insights', sub: 'Forecasts and tips from your own data', icon: 'spark', color: '#db2777' },
+  { view: 'zakat', title: 'How Much Zakat', sub: 'Work out your zakat in seconds', icon: 'heart', color: '#65a30d' },
+  { view: 'salary', title: 'Salary Day', sub: 'Split your salary into budgets in one tap', icon: 'cash', color: '#007D51' },
+  { view: 'qist', title: 'Installments', sub: 'Track monthly installments for bike, mobile…', icon: 'receipt', color: '#b45309' },
+  { view: 'calendar', title: 'Spending Calendar', sub: 'See heavy and light spending days', icon: 'calendar', color: '#2563eb' },
+  { view: 'reports', title: 'Reports', sub: 'Charts and month comparison', icon: 'chart', color: '#0891b2' },
+  { view: 'insights', title: 'Tips', sub: 'Helpful tips from your own data', icon: 'spark', color: '#db2777' },
 ]
 
 const BACKUP_STALE_MS = 30 * 24 * 60 * 60 * 1000
@@ -45,7 +54,166 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   const [exportPinModal, setExportPinModal] = useState(false)
   const [exportPin, setExportPin] = useState('')
   const [exportPin2, setExportPin2] = useState('')
+  const [memberModal, setMemberModal] = useState<{ existing?: FamilyMember } | null>(null)
+  const [memberName, setMemberName] = useState('')
+  const [memberColor, setMemberColor] = useState(PALETTE[1])
   const fileRef = useRef<HTMLInputElement>(null)
+  const plan = getPlanInfo(data)
+  const unlocked = paidUnlocked(data)
+  const [codeInput, setCodeInput] = useState('')
+  const [codeBusy, setCodeBusy] = useState(false)
+  const [inviteInput, setInviteInput] = useState('')
+  const [savingsTargetInput, setSavingsTargetInput] = useState(data.savingsTarget ? paisaToInput(data.savingsTarget) : '')
+  const [showPayHelp, setShowPayHelp] = useState(false)
+  const [assistantOpen, setAssistantOpen] = useState(false)
+  const [assistantText, setAssistantText] = useState('')
+  const [assistantAnswer, setAssistantAnswer] = useState('')
+  const [assistantListening, setAssistantListening] = useState(false)
+  const [assistantError, setAssistantError] = useState('')
+  const [notifPermission, setNotifPermission] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported')
+  const [driveBusy, setDriveBusy] = useState(false)
+  const [drivePinModal, setDrivePinModal] = useState(false)
+  const [drivePin, setDrivePin] = useState('')
+  const [drivePin2, setDrivePin2] = useState('')
+  const [driveFiles, setDriveFiles] = useState<DriveFileMeta[] | null>(null)
+  const [lastDriveBackup, setLastDriveBackup] = useState<string | null>(() => {
+    try { return localStorage.getItem('asaan-hisab-drive-backup-at') } catch { return null }
+  })
+  const driveTokenRef = useRef<string>('')
+
+  async function getDriveToken(): Promise<string> {
+    if (!driveTokenRef.current) driveTokenRef.current = await requestDriveToken()
+    return driveTokenRef.current
+  }
+
+  async function uploadToDrive(record: VaultRecord) {
+    const content = JSON.stringify({ app: 'asaan-hisab', version: 3, exportedAt: new Date().toISOString(), vault: record }, null, 2)
+    const token = await getDriveToken()
+    await uploadBackup(token, backupFileName(), content)
+    const at = new Date().toISOString()
+    try { localStorage.setItem('asaan-hisab-drive-backup-at', at) } catch { /* best-effort */ }
+    setLastDriveBackup(at)
+    await update({ ...data, lastBackupAt: at })
+    flash('Backed up to Google Drive. The file is encrypted — only your PIN can open it.')
+  }
+
+  async function startDriveBackup() {
+    if (driveBusy) return
+    setError('')
+    if (vaultMode === 'device') {
+      setDrivePin('')
+      setDrivePin2('')
+      setDrivePinModal(true)
+      return
+    }
+    setDriveBusy(true)
+    try {
+      await uploadToDrive(await exportBackup())
+    } catch (e) {
+      fail(e instanceof Error && e.message ? e.message : 'Google Drive backup failed. Please try again.')
+    } finally {
+      setDriveBusy(false)
+    }
+  }
+
+  async function confirmDriveBackupWithPin() {
+    if (!isValidPin(drivePin)) return fail('Backup PIN must be 4 to 6 digits.')
+    if (drivePin !== drivePin2) return fail('Backup PINs do not match.')
+    setDriveBusy(true)
+    try {
+      await uploadToDrive(await encryptData(data, drivePin))
+      setDrivePinModal(false)
+      setDrivePin('')
+      setDrivePin2('')
+    } catch (e) {
+      fail(e instanceof Error && e.message ? e.message : 'Google Drive backup failed. Please try again.')
+    } finally {
+      setDriveBusy(false)
+    }
+  }
+
+  async function startDriveRestore() {
+    if (driveBusy) return
+    setError('')
+    setDriveBusy(true)
+    try {
+      const token = await getDriveToken()
+      const files = await listBackups(token)
+      if (files.length === 0) {
+        fail('No backups found in your Google Drive yet.')
+        return
+      }
+      setDriveFiles(files)
+    } catch (e) {
+      fail(e instanceof Error && e.message ? e.message : 'Could not load Google Drive backups.')
+    } finally {
+      setDriveBusy(false)
+    }
+  }
+
+  async function pickDriveFile(file: DriveFileMeta) {
+    setDriveBusy(true)
+    try {
+      const token = await getDriveToken()
+      const text = await downloadDriveBackup(token, file.id)
+      const parsed = JSON.parse(text) as { vault?: VaultRecord }
+      if (!parsed.vault?.salt || !parsed.vault?.iv || !parsed.vault?.ciphertext) throw new Error('bad file')
+      setDriveFiles(null)
+      setImportRecord(parsed.vault)
+      setImportPin('')
+    } catch {
+      fail('This Drive file is not a valid Asaan Hisab backup.')
+    } finally {
+      setDriveBusy(false)
+    }
+  }
+  const roundUp = data.roundUp ?? { enabled: false, stepRs: 100 as const }
+  const evening = data.eveningReminder ?? { enabled: true, time: '21:00' }
+
+  async function applyCode() {
+    if (codeBusy) return
+    setCodeBusy(true)
+    try {
+      const result = await verifyActivationCode(codeInput, effectiveNow(data))
+      if (!result.ok || !result.expiry) {
+        fail(result.error ?? 'This code is not valid.')
+        return
+      }
+      await update({ ...data, paidUntil: result.expiry })
+      setCodeInput('')
+      flash(`Paid plan active till ${formatDateLabel(result.expiry)}. All features are unlocked.`)
+    } finally {
+      setCodeBusy(false)
+    }
+  }
+
+  async function askAssistant(question: string) {
+    const q = question.trim()
+    if (!q) return
+    const answer = answerQuestion(data, parseQuestion(q))
+    setAssistantAnswer(answer)
+    speakAnswer(answer)
+  }
+
+  async function listenAssistant() {
+    if (assistantListening) return
+    setAssistantError('')
+    setAssistantListening(true)
+    try {
+      let transcript: string
+      try {
+        transcript = await listenOnce('ur-PK')
+      } catch {
+        transcript = await listenOnce('en-US')
+      }
+      setAssistantText(transcript)
+      await askAssistant(transcript)
+    } catch (e) {
+      setAssistantError(e instanceof Error ? e.message : 'Could not hear. Please type your question.')
+    } finally {
+      setAssistantListening(false)
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -155,6 +323,25 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
     }
   }
 
+  async function saveMember() {
+    const value = memberName.trim()
+    if (!value) return fail('Please enter the member name.')
+    if (memberModal?.existing) {
+      await update({ ...data, familyMembers: data.familyMembers.map((m) => (m.id === memberModal.existing!.id ? { ...m, name: value, color: memberColor } : m)) })
+      flash('Member updated.')
+    } else {
+      await update({ ...data, familyMembers: [...data.familyMembers, { id: uid(), name: value, color: memberColor, createdAt: Date.now() }] })
+      flash(`Family member "${value}" added.`)
+    }
+    setMemberModal(null)
+  }
+
+  async function removeMember(member: FamilyMember) {
+    if (data.familyMembers.length <= 1) return fail('At least one family member is needed.')
+    await update({ ...data, familyMembers: data.familyMembers.filter((m) => m.id !== member.id) })
+    flash(`${member.name} removed. Their old entries now show under the main member.`)
+  }
+
   async function addCategory() {
     const value = newCategory.trim()
     if (!value) return fail('Please enter a category name.')
@@ -184,7 +371,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   }
 
   async function downloadBackup(record: VaultRecord) {
-    const blob = new Blob([JSON.stringify({ app: 'asaan-hisab', version: 2, exportedAt: new Date().toISOString(), vault: record }, null, 2)], {
+    const blob = new Blob([JSON.stringify({ app: 'asaan-hisab', version: 3, exportedAt: new Date().toISOString(), vault: record }, null, 2)], {
       type: 'application/json',
     })
     const url = URL.createObjectURL(blob)
@@ -268,7 +455,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
 
   return (
     <div className="space-y-5">
-      <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">More</h1>
+      <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">Settings</h1>
       {message ? <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div> : null}
       {error ? <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
 
@@ -278,12 +465,12 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
           <Avatar name={data.profileName} size={56} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-xl font-extrabold tracking-tight">{data.profileName || 'Welcome'}</div>
-            <div className="text-sm text-white/70">Asaan Hisab member</div>
+            <div className="text-sm text-white/70">All data stays on this phone</div>
           </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <HeroPill label="Monthly income" value={formatPKR(data.salary)} icon="cash" />
-          <HeroPill label="Cycle starts" value={`Day ${data.cycleDay}`} icon="calendar" />
+          <HeroPill label="Salary day" value={`Day ${data.cycleDay}`} icon="calendar" />
         </div>
       </HeroCard>
 
@@ -303,8 +490,273 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
         </div>
       </Card>
 
+      {/* Ask by voice */}
+      <button type="button" onClick={() => setAssistantOpen(true)} className="block w-full text-left">
+        <Card className="!p-4">
+          <div className="flex items-center gap-3.5">
+            <IconTile icon="mic" color="#130B59" size={46} iconSize={21} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold text-[#222222]">Ask by Voice</span>
+              <span className="block truncate text-xs text-gray-400">"Mera balance kitna hai?" — ask and hear the answer</span>
+            </span>
+            {!unlocked ? <Pill tone="navy">Paid</Pill> : null}
+            <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+          </div>
+        </Card>
+      </button>
+
+      {/* Plan */}
       <Card>
-        <SectionHeader title="Profile & Budget" />
+        <SectionHeader title="Your Plan" />
+        <div className="mt-3 flex items-center gap-2.5">
+          {plan.status === 'paid' ? (
+            <Pill tone="green">Paid plan active till {plan.paidUntil ? formatDateLabel(plan.paidUntil) : ''}</Pill>
+          ) : plan.status === 'trial' ? (
+            <Pill tone="amber">Free trial — {plan.trialHoursLeft} hour{plan.trialHoursLeft === 1 ? '' : 's'} left</Pill>
+          ) : (
+            <Pill tone="neutral">Free plan</Pill>
+          )}
+        </div>
+        <p className="mt-2.5 text-sm leading-relaxed text-gray-600">
+          {plan.status === 'paid'
+            ? 'All features are unlocked. Thank you for supporting AsanAI.'
+            : plan.status === 'trial'
+              ? 'Everything is free during your 2-day trial. After that, basic hisaab stays free and full features are Rs 2,000/month.'
+              : 'Basic hisaab (entries, balance, wallets, history) is free forever. Full features — khata, committee, qist, reports, voice and more — are Rs 2,000/month.'}
+        </p>
+        <div className="mt-3.5 space-y-2.5">
+          <Field label="Activation code">
+            <input className={inputCls} value={codeInput} onChange={(e) => setCodeInput(e.target.value)} placeholder="AH-20270101-XXXXXX" autoCapitalize="characters" />
+          </Field>
+          <PrimaryButton onClick={() => void applyCode()} disabled={codeBusy || !codeInput.trim()}>
+            {codeBusy ? 'Checking…' : 'Activate'}
+          </PrimaryButton>
+          <GhostButton onClick={() => setShowPayHelp(true)}>How to Pay (Rs {PLAN_PRICE_RS.toLocaleString('en-PK')}/month)</GhostButton>
+        </div>
+
+        <div className="mt-5 border-t border-[#f0f4f1] pt-4">
+          <div className="font-extrabold text-[#222222]">Invite a Friend</div>
+          <p className="mt-1 text-sm leading-relaxed text-gray-600">
+            Share Asaan Hisab with a friend. When your friend enters your invite code, they get {REFERRAL_BONUS_DAYS} extra free trial days.
+          </p>
+          {data.referralCode ? (
+            <div className="mt-3 flex items-center gap-2">
+              <span className="flex-1 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5 text-center font-extrabold tracking-widest text-[#130B59]">{data.referralCode}</span>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`Try Asaan Hisab — simple hisaab app: ${APP_LINK} My invite code is ${data.referralCode} — enter it in Settings to get ${REFERRAL_BONUS_DAYS} extra free days.`)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2.5 text-sm font-extrabold text-white transition active:scale-95"
+              >
+                <Icon name="chat" size={15} strokeWidth={2.1} /> Share
+              </a>
+            </div>
+          ) : null}
+          {data.referralRedeemed ? (
+            <p className="mt-2.5 text-xs font-semibold text-[#007D51]">Invite code used — {REFERRAL_BONUS_DAYS} extra trial days added.</p>
+          ) : (
+            <div className="mt-3 flex gap-2">
+              <input className={inputCls} value={inviteInput} onChange={(e) => setInviteInput(e.target.value)} placeholder="Friend's code (AH-XXXXXX)" autoCapitalize="characters" />
+              <button
+                type="button"
+                onClick={() => {
+                  const check = checkReferralRedeem(data, inviteInput)
+                  if (!check.ok) return fail(check.error ?? 'This invite code is not valid.')
+                  void update({ ...data, referralRedeemed: true, trialBonusDays: (data.trialBonusDays ?? 0) + REFERRAL_BONUS_DAYS }).then(() => {
+                    setInviteInput('')
+                    flash(`${REFERRAL_BONUS_DAYS} extra trial days added. Enjoy!`)
+                  })
+                }}
+                className="shrink-0 rounded-full bg-[#007D51] px-5 font-extrabold text-white transition active:scale-95"
+              >
+                Use
+              </button>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {/* Monthly savings target */}
+      <Card>
+        <SectionHeader title="Save This Month" />
+        <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">
+          Set how much you want to save each salary month. Home shows your progress and the daily amount still needed.
+        </p>
+        {!unlocked ? (
+          <p className="mt-3 flex items-center gap-2 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-semibold text-gray-500">
+            <Icon name="lock" size={16} /> This is a Paid Plan feature.
+          </p>
+        ) : (
+          <div className="mt-3.5 flex gap-2">
+            <input className={inputCls} value={savingsTargetInput} onChange={(e) => setSavingsTargetInput(e.target.value)} inputMode="decimal" placeholder="e.g. 10000 (leave blank for none)" />
+            <button
+              type="button"
+              onClick={() => {
+                const value = savingsTargetInput.trim() ? parseRupees(savingsTargetInput) : 0
+                if (Number.isNaN(value) || value < 0) return fail('Please enter a valid savings target.')
+                void update({ ...data, savingsTarget: value > 0 ? value : undefined }).then(() => flash(value > 0 ? 'Savings target saved.' : 'Savings target removed.'))
+              }}
+              className="shrink-0 rounded-full bg-[#007D51] px-5 font-extrabold text-white transition active:scale-95"
+            >
+              Save
+            </button>
+          </div>
+        )}
+      </Card>
+
+      {/* Round-Up Bachat */}
+      <Card>
+        <SectionHeader title="Small Savings" />
+        <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">
+          On every expense, the small leftover goes to savings by itself. Example: Rs 430 expense, round to 100 → Rs 70 saved.
+        </p>
+        {!unlocked ? (
+          <p className="mt-3 flex items-center gap-2 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-semibold text-gray-500">
+            <Icon name="lock" size={16} /> This is a Paid Plan feature.
+          </p>
+        ) : (
+          <div className="mt-3.5 space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-bold text-[#222222]">Turn on</span>
+              <button
+                type="button"
+                onClick={() => void update({ ...data, roundUp: { ...roundUp, enabled: !roundUp.enabled } })}
+                className={`h-8 w-14 rounded-full p-1 transition ${roundUp.enabled ? 'bg-[#007D51]' : 'bg-gray-200'}`}
+                aria-label="Toggle Small Savings"
+              >
+                <span className={`block h-6 w-6 rounded-full bg-white shadow transition-transform ${roundUp.enabled ? 'translate-x-6' : ''}`} />
+              </button>
+            </div>
+            {roundUp.enabled ? (
+              <>
+                <Field label="Round up to nearest">
+                  <div className="grid grid-cols-3 gap-2">
+                    {([10, 50, 100] as const).map((step) => (
+                      <button
+                        key={step}
+                        type="button"
+                        onClick={() => void update({ ...data, roundUp: { ...roundUp, stepRs: step } })}
+                        className={`rounded-full py-2.5 text-sm font-extrabold transition ${roundUp.stepRs === step ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-gray-600'}`}
+                      >
+                        Rs {step}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+                <Field label="Savings go to">
+                  <select
+                    className={inputCls}
+                    value={roundUp.targetGoalId ? `goal:${roundUp.targetGoalId}` : roundUp.targetWalletId ? `wallet:${roundUp.targetWalletId}` : ''}
+                    onChange={(e) => {
+                      const v = e.target.value
+                      const next = v.startsWith('goal:')
+                        ? { ...roundUp, targetGoalId: v.slice(5), targetWalletId: undefined }
+                        : v.startsWith('wallet:')
+                          ? { ...roundUp, targetWalletId: v.slice(7), targetGoalId: undefined }
+                          : { ...roundUp, targetWalletId: undefined, targetGoalId: undefined }
+                      void update({ ...data, roundUp: next })
+                    }}
+                  >
+                    <option value="">Choose wallet or goal…</option>
+                    {data.wallets.map((w) => (
+                      <option key={w.id} value={`wallet:${w.id}`}>Wallet: {w.name}</option>
+                    ))}
+                    {data.goals.map((g) => (
+                      <option key={g.id} value={`goal:${g.id}`}>Goal: {g.name}</option>
+                    ))}
+                  </select>
+                </Field>
+                {!roundUp.targetWalletId && !roundUp.targetGoalId ? (
+                  <p className="text-xs font-semibold text-amber-700">Pick a wallet or goal — round-up saving starts after that.</p>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        )}
+      </Card>
+
+      {/* Evening reminder */}
+      <Card>
+        <SectionHeader title="Night Reminder" />
+        <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">
+          Every evening, if you wrote no expense today, the app reminds you: "Did you write today's expenses?" It appears when you open the app after the set time.
+        </p>
+        {!unlocked ? (
+          <p className="mt-3 flex items-center gap-2 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-semibold text-gray-500">
+            <Icon name="lock" size={16} /> This is a Paid Plan feature.
+          </p>
+        ) : (
+          <div className="mt-3.5 space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-bold text-[#222222]">Turn on</span>
+              <button
+                type="button"
+                onClick={() => void update({ ...data, eveningReminder: { ...evening, enabled: !evening.enabled } })}
+                className={`h-8 w-14 rounded-full p-1 transition ${evening.enabled ? 'bg-[#007D51]' : 'bg-gray-200'}`}
+                aria-label="Toggle evening reminder"
+              >
+                <span className={`block h-6 w-6 rounded-full bg-white shadow transition-transform ${evening.enabled ? 'translate-x-6' : ''}`} />
+              </button>
+            </div>
+            {evening.enabled ? (
+              <>
+                <Field label="Reminder time">
+                  <input className={inputCls} type="time" value={evening.time} onChange={(e) => void update({ ...data, eveningReminder: { ...evening, time: e.target.value || '21:00' } })} />
+                </Field>
+                {notifPermission === 'granted' ? (
+                  <p className="text-xs font-semibold text-[#007D51]">Notifications are allowed on this device.</p>
+                ) : notifPermission === 'denied' ? (
+                  <p className="text-xs font-semibold text-amber-700">Notifications are blocked for this app. Allow them in your browser/device settings to get the reminder.</p>
+                ) : notifPermission === 'unsupported' ? (
+                  <p className="text-xs font-semibold text-amber-700">Notifications are not supported on this browser.</p>
+                ) : (
+                  <GhostButton
+                    onClick={() => {
+                      void Notification.requestPermission().then((p) => setNotifPermission(p))
+                    }}
+                  >
+                    Allow Notifications
+                  </GhostButton>
+                )}
+              </>
+            ) : null}
+          </div>
+        )}
+      </Card>
+
+      {/* Family members (same-device profiles) */}
+      <Card>
+        <SectionHeader title="Family Money" />
+        <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">
+          Family members share this phone's hisaab — each person's spending shows separately. No separate accounts, everything stays on this device.
+        </p>
+        {!unlocked ? (
+          <p className="mt-3 flex items-center gap-2 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-semibold text-gray-500">
+            <Icon name="lock" size={16} /> Family Budget is a Paid Plan feature. Your members and their entries are safe.
+          </p>
+        ) : null}
+        <div className={`mt-3.5 space-y-2 ${unlocked ? '' : 'pointer-events-none opacity-50'}`}>
+          {data.familyMembers.map((m, i) => (
+            <div key={m.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3 py-2.5">
+              <Avatar name={m.name} size={38} />
+              <span className="flex-1 truncate font-semibold text-[#222222]">
+                {m.name}
+                {i === 0 ? <span className="ml-1.5 text-[11px] font-bold text-gray-400">(main)</span> : null}
+              </span>
+              <SmallButton onClick={() => { setMemberName(m.name); setMemberColor(m.color); setMemberModal({ existing: m }) }}>Edit</SmallButton>
+              {data.familyMembers.length > 1 ? (
+                <SmallButton tone="danger" onClick={() => void removeMember(m)}>Remove</SmallButton>
+              ) : null}
+            </div>
+          ))}
+        </div>
+        <div className="mt-3.5">
+          <GhostButton onClick={() => { setMemberName(''); setMemberColor(PALETTE[data.familyMembers.length % PALETTE.length]); setMemberModal({}) }}>Add Family Member</GhostButton>
+        </div>
+      </Card>
+
+      <Card>
+        <SectionHeader title="Your Details" />
         <div className="mt-4 space-y-3.5">
           <Field label="Your name">
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ahmed" autoComplete="name" />
@@ -313,7 +765,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
             <Field label="Monthly income (Rs)">
               <input className={inputCls} value={salary} onChange={(e) => setSalary(e.target.value)} inputMode="decimal" placeholder="e.g. 80000" />
             </Field>
-            <Field label="Salary cycle starts on day">
+            <Field label="Salary day of month">
               <select className={inputCls} value={cycleDay} onChange={(e) => setCycleDay(e.target.value)}>
                 {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
                   <option key={d} value={d}>{d}</option>
@@ -433,6 +885,32 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void onImportFile(e.target.files?.[0])} />
           <GhostButton onClick={() => fileRef.current?.click()}>Import Backup</GhostButton>
         </div>
+
+        <div className="mt-5 border-t border-[#f0f4f1] pt-4">
+          <div className="font-extrabold text-[#222222]">Google Drive Backup</div>
+          {!unlocked ? (
+            <p className="mt-2 flex items-center gap-2 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-semibold text-gray-500">
+              <Icon name="lock" size={16} /> Google Drive backup is a Paid Plan feature. File backup above stays free.
+            </p>
+          ) : !driveConfigured() ? (
+            <p className="mt-2 text-sm leading-relaxed text-gray-600">
+              Google Drive backup is not set up yet. File backup above works as normal.
+            </p>
+          ) : (
+            <div className="mt-2.5 space-y-2.5">
+              <p className="text-sm leading-relaxed text-gray-600">
+                Your encrypted backup file goes to a folder named "Asaan Hisab Backups" in your own Google Drive. Only your PIN can open it.
+              </p>
+              {lastDriveBackup ? (
+                <p className="text-sm text-gray-700">Last Drive backup: <span className="font-bold text-[#222222]">{new Date(lastDriveBackup).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></p>
+              ) : null}
+              <PrimaryButton onClick={() => void startDriveBackup()} disabled={driveBusy}>
+                {driveBusy ? 'Please wait…' : 'Back Up to Google Drive'}
+              </PrimaryButton>
+              <GhostButton onClick={() => void startDriveRestore()}>Restore from Google Drive</GhostButton>
+            </div>
+          )}
+        </div>
       </Card>
 
       <Card>
@@ -444,9 +922,112 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
           asanaipos.com <Icon name="chevronRight" size={14} strokeWidth={2.4} />
         </a>
         {vaultMode === 'pin' ? (
-          <div className="mt-3.5"><GhostButton onClick={lock}>Lock App Now</GhostButton></div>
+          <div className="mt-3.5"><GhostButton onClick={lock}>Lock App</GhostButton></div>
         ) : null}
       </Card>
+
+      {showPayHelp ? (
+        <Modal title="How to Pay" onClose={() => setShowPayHelp(false)}>
+          <div className="space-y-3 text-sm leading-relaxed text-gray-700">
+            <p>The Paid Plan is <span className="font-bold">Rs {PLAN_PRICE_RS.toLocaleString('en-PK')} per month</span>. To activate:</p>
+            <ol className="list-decimal space-y-1.5 pl-5">
+              <li>Pay Rs {PLAN_PRICE_RS.toLocaleString('en-PK')} by JazzCash, Easypaisa or bank transfer.</li>
+              <li>Send the payment screenshot to AsanAI on WhatsApp.</li>
+              <li>You will get an activation code. Enter it in Settings → Your Plan.</li>
+            </ol>
+            {ACTIVATION_WHATSAPP ? (
+              <a
+                href={`https://wa.me/${ACTIVATION_WHATSAPP}?text=${encodeURIComponent('Assalam-o-Alaikum, I want to activate the Asaan Hisab Paid Plan (Rs 2,000/month).')}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 font-extrabold text-white"
+              >
+                <Icon name="chat" size={18} strokeWidth={2.1} /> Message AsanAI on WhatsApp
+              </a>
+            ) : (
+              <p className="rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 font-semibold text-gray-600">Contact AsanAI on WhatsApp to activate.</p>
+            )}
+            <GhostButton onClick={() => setShowPayHelp(false)}>Close</GhostButton>
+          </div>
+        </Modal>
+      ) : null}
+
+      {assistantOpen ? (
+        <Modal title="Ask by Voice" onClose={() => setAssistantOpen(false)}>
+          {!unlocked ? (
+            <div className="space-y-3 text-center">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#130B59]/10 text-[#130B59]">
+                <Icon name="lock" size={26} />
+              </span>
+              <p className="text-sm font-semibold text-gray-600">Ask by Voice is a Paid Plan feature. Activate in Settings → Your Plan.</p>
+              <GhostButton onClick={() => setAssistantOpen(false)}>Close</GhostButton>
+            </div>
+          ) : (
+            <div className="space-y-3.5">
+              {speechRecognitionAvailable() ? (
+                <button
+                  type="button"
+                  onClick={() => void listenAssistant()}
+                  disabled={assistantListening}
+                  className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 font-extrabold text-white transition active:scale-[0.99] disabled:opacity-70 ${assistantListening ? 'bg-[#e11d48]' : 'bg-[#130B59]'}`}
+                >
+                  <Icon name="mic" size={19} strokeWidth={2.1} />
+                  {assistantListening ? 'Listening… speak now' : 'Tap and Ask'}
+                </button>
+              ) : (
+                <p className="rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-semibold text-gray-500">Voice is not supported on this browser — type your question below.</p>
+              )}
+              <div className="flex gap-2">
+                <input className={inputCls} value={assistantText} onChange={(e) => setAssistantText(e.target.value)} placeholder="e.g. mera balance kitna hai" />
+                <button type="button" onClick={() => void askAssistant(assistantText)} className="shrink-0 rounded-full bg-[#007D51] px-5 font-extrabold text-white transition active:scale-95">Ask</button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {ASSISTANT_EXAMPLES.map((ex) => (
+                  <button key={ex} type="button" onClick={() => { setAssistantText(ex); void askAssistant(ex) }} className="rounded-full bg-[#eef3f0] px-3 py-1.5 text-xs font-bold text-[#130B59] transition active:scale-95">
+                    {ex}
+                  </button>
+                ))}
+              </div>
+              {assistantError ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{assistantError}</div> : null}
+              {assistantAnswer ? (
+                <div className="rounded-2xl bg-[#e2f4ec] px-4 py-3.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-[#007D51]">Answer</div>
+                  <p className="mt-1 text-[15px] font-bold leading-relaxed text-[#14532d]">{assistantAnswer}</p>
+                  <button type="button" onClick={() => speakAnswer(assistantAnswer)} className="mt-2 text-sm font-extrabold text-[#007D51]">Hear again</button>
+                </div>
+              ) : null}
+              <GhostButton onClick={() => setAssistantOpen(false)}>Close</GhostButton>
+            </div>
+          )}
+        </Modal>
+      ) : null}
+
+      {memberModal ? (
+        <Modal title={memberModal.existing ? 'Edit Family Member' : 'Add Family Member'} onClose={() => setMemberModal(null)}>
+          <div className="space-y-3.5">
+            <Field label="Name">
+              <input className={inputCls} value={memberName} onChange={(e) => setMemberName(e.target.value)} placeholder="e.g. Amma" autoFocus />
+            </Field>
+            <div>
+              <div className="mb-2.5 text-sm font-bold text-[#222222]">Colour</div>
+              <div className="flex flex-wrap gap-2.5">
+                {PALETTE.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Colour ${c}`}
+                    onClick={() => setMemberColor(c)}
+                    className={`h-10 w-10 rounded-full transition ${memberColor === c ? 'scale-110 ring-2 ring-[#130B59] ring-offset-2' : ''}`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </div>
+            <PrimaryButton onClick={() => void saveMember()}>{memberModal.existing ? 'Save Changes' : 'Add Member'}</PrimaryButton>
+            <GhostButton onClick={() => setMemberModal(null)}>Cancel</GhostButton>
+          </div>
+        </Modal>
+      ) : null}
 
       {bioModal ? (
         <Modal title={bioModal === 'enable' ? 'Turn On Fingerprint Unlock' : 'Turn Off Fingerprint Unlock'} onClose={() => setBioModal(null)}>
@@ -494,6 +1075,50 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
             </div>
             <PrimaryButton onClick={() => void confirmExportWithPin()}>Encrypt & Download Backup</PrimaryButton>
             <GhostButton onClick={() => setExportPinModal(false)}>Cancel</GhostButton>
+          </div>
+        </Modal>
+      ) : null}
+
+      {drivePinModal ? (
+        <Modal title="Protect Backup With a PIN" onClose={() => setDrivePinModal(false)}>
+          <div className="space-y-3.5">
+            <p className="text-sm text-gray-700">Choose a backup PIN for this file. You will need it to restore the backup later — keep it safe, it cannot be recovered.</p>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Backup PIN (4-6 digits)">
+                <input className={inputCls} type="password" inputMode="numeric" value={drivePin} onChange={(e) => setDrivePin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••" />
+              </Field>
+              <Field label="Confirm backup PIN">
+                <input className={inputCls} type="password" inputMode="numeric" value={drivePin2} onChange={(e) => setDrivePin2(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••" />
+              </Field>
+            </div>
+            <PrimaryButton onClick={() => void confirmDriveBackupWithPin()} disabled={driveBusy}>
+              {driveBusy ? 'Backing up…' : 'Encrypt & Back Up to Drive'}
+            </PrimaryButton>
+            <GhostButton onClick={() => setDrivePinModal(false)}>Cancel</GhostButton>
+          </div>
+        </Modal>
+      ) : null}
+
+      {driveFiles ? (
+        <Modal title="Restore from Google Drive" onClose={() => setDriveFiles(null)}>
+          <div className="space-y-2.5">
+            <p className="text-sm text-gray-700">Pick a backup. Restoring replaces all current data on this device.</p>
+            {driveFiles.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => void pickDriveFile(f)}
+                disabled={driveBusy}
+                className="flex w-full items-center gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-3 text-left transition active:scale-[0.99] disabled:opacity-50"
+              >
+                <IconTile icon="download" color="#007D51" pastel size={38} iconSize={18} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-[#222222]">{f.name}</span>
+                  {f.createdTime ? <span className="block text-xs text-gray-400">{new Date(f.createdTime).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</span> : null}
+                </span>
+              </button>
+            ))}
+            <GhostButton onClick={() => setDriveFiles(null)}>Cancel</GhostButton>
           </div>
         </Modal>
       ) : null}

@@ -1,6 +1,6 @@
 import type { AppData } from './types'
 import { computePace, inCycle, spentByCategory } from './pace'
-import { billsNeedingAttention, currentMonth, khataTotals, monthCategoryTotals, personBalance, shiftMonth } from './features'
+import { billsNeedingAttention, committeeSummary, currentMonth, khataTotals, monthCategoryTotals, monthLabel, personBalance, shiftMonth } from './features'
 import { formatPKR } from './format'
 
 export type InsightTone = 'good' | 'warn' | 'info'
@@ -13,8 +13,8 @@ export interface Insight {
 }
 
 /**
- * Rule-based Smart Insights — computed locally from the user's own data.
- * No network calls, no AI service. Every insight shows the exact numbers
+ * Rule-based Tips — computed locally from the user's own data.
+ * No network calls, no AI service. Every tip shows the exact numbers
  * behind it.
  */
 export function generateInsights(data: AppData, today: Date = new Date()): Insight[] {
@@ -29,14 +29,17 @@ export function generateInsights(data: AppData, today: Date = new Date()): Insig
     const projectedSaving = pace.budget - projected
     insights.push({
       id: 'forecast',
-      title: projectedSaving >= 0 ? 'On pace to stay within budget' : 'On pace to go over budget',
+      title: projectedSaving >= 0 ? 'You should stay within budget' : 'You may go over budget',
       body:
         `You have spent ${formatPKR(pace.spent)} in ${cycle.elapsedDays} of ${cycle.totalDays} days ` +
         `(about ${formatPKR(Math.round(dailyAvg))} per day). At this pace you will spend about ${formatPKR(projected)} ` +
-        `by cycle end, against a budget of ${formatPKR(pace.budget)} — ` +
+        `by salary day, against a budget of ${formatPKR(pace.budget)} — ` +
         (projectedSaving >= 0
-          ? `leaving about ${formatPKR(projectedSaving)} saved.`
-          : `about ${formatPKR(-projectedSaving)} over budget.`),
+          ? `saving about ${formatPKR(projectedSaving)}.`
+          : `about ${formatPKR(-projectedSaving)} over budget.`) +
+        (pace.willRunOutEarly && pace.runOutDate
+          ? ` At this speed, money will finish on ${pace.runOutDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} — ${pace.runOutDaysEarly} day${pace.runOutDaysEarly === 1 ? '' : 's'} before salary day.`
+          : ''),
       tone: projectedSaving >= 0 ? 'good' : 'warn',
     })
   }
@@ -79,8 +82,8 @@ export function generateInsights(data: AppData, today: Date = new Date()): Insig
   if (risky.length > 0) {
     insights.push({
       id: 'budget-risk',
-      title: 'Some categories may exceed their limit',
-      body: `At the current pace these categories will cross their monthly limit: ${risky.join('; ')}.`,
+      title: 'Some categories may go over their limit',
+      body: `At the current pace these categories will go over their monthly limit: ${risky.join('; ')}.`,
       tone: 'warn',
     })
   }
@@ -107,7 +110,7 @@ export function generateInsights(data: AppData, today: Date = new Date()): Insig
   if (unusual) {
     insights.push({
       id: 'unusual',
-      title: 'One unusually large expense',
+      title: 'One very big expense',
       body:
         `"${unusual.note}" on ${unusual.date} was ${formatPKR(unusual.amount)} — ` +
         `about ${Math.round(unusual.amount / unusual.avg)}x your average ${unusual.catName} expense of ${formatPKR(unusual.avg)}.`,
@@ -157,21 +160,44 @@ export function generateInsights(data: AppData, today: Date = new Date()): Insig
     const top = pending[0]
     insights.push({
       id: 'khata',
-      title: 'Khata (udhaar) still pending',
+      title: 'Udhaar still pending',
       body:
-        `You have to receive ${formatPKR(totals.receivable)} and pay ${formatPKR(totals.payable)} across ${pending.length} ` +
+        `People owe you ${formatPKR(totals.receivable)} and you owe ${formatPKR(totals.payable)} across ${pending.length} ` +
         `${pending.length === 1 ? 'person' : 'people'}. Largest balance: ${top.name} ` +
         `(${top.balance > 0 ? `owes you ${formatPKR(top.balance)}` : `you owe ${formatPKR(-top.balance)}`}).`,
       tone: 'info',
     })
   }
 
+  // 8. Committee (BC) this month
+  for (const c of data.committees) {
+    const s = committeeSummary(c, today)
+    if (s.thisMonthStatus === 'your-turn') {
+      insights.push({
+        id: `committee-turn-${c.id}`,
+        title: `Your turn in "${c.name}" this month`,
+        body: `The pot of ${formatPKR(s.pot)} is yours in ${monthLabel(s.userTurnMonth)}. Open Committee (BC) to mark it received when you get it.`,
+        tone: 'good',
+      })
+      break
+    }
+    if (s.thisMonthStatus === 'pending') {
+      insights.push({
+        id: `committee-due-${c.id}`,
+        title: `Committee installment due: ${c.name}`,
+        body: `This month's installment of ${formatPKR(c.installment)} is not paid yet. Open Committee (BC) to mark it paid. Your turn comes in ${monthLabel(s.userTurnMonth)} (pot ${formatPKR(s.pot)}).`,
+        tone: 'warn',
+      })
+      break
+    }
+  }
+
   // Fallback when there is not enough data yet
   if (insights.length === 0) {
     insights.push({
       id: 'getting-started',
-      title: 'Insights will appear as you record expenses',
-      body: 'Add a few expenses, set category budgets, and check back — Smart Insights uses only your own data on this device to forecast your month, spot rising categories, and flag bills and khata balances.',
+      title: 'Tips will appear as you add expenses',
+      body: 'Add a few expenses, set category budgets, and check back — Tips use only your own data on this phone to show where your month is heading, spot rising categories, and flag bills and khata balances.',
       tone: 'info',
     })
   }

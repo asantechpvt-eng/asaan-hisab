@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store'
 import { computePace, spentByCategory } from '../lib/pace'
+import { currentMonth, monthLabel, shiftMonth, snapshotBudgets } from '../lib/features'
+import { paidUnlocked } from '../lib/plan'
 import { formatPKR, paisaToInput, parseRupees } from '../lib/format'
-import { Card, Field, HeroCard, HeroPill, IconTile, Pill, PrimaryButton, ProgressBar, SectionHeader, inputCls } from '../components/ui'
-import { categoryIcon } from '../components/icons'
+import { Card, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, ProgressBar, SectionHeader, inputCls } from '../components/ui'
+import { categoryIcon, Icon } from '../components/icons'
 
 export function BudgetsScreen() {
   const { data, update } = useStore()
@@ -15,12 +17,16 @@ export function BudgetsScreen() {
   )
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [confirmCopy, setConfirmCopy] = useState(false)
+  const unlocked = paidUnlocked(data)
+  const prevYm = shiftMonth(currentMonth(), -1)
+  const lastMonthBudget = data.budgetHistory?.[prevYm]
 
   async function save() {
     setError('')
     setMessage('')
     const overallPaisa = parseRupees(overall)
-    if (Number.isNaN(overallPaisa) || overallPaisa <= 0) return setError('Overall monthly budget must be greater than zero.')
+    if (Number.isNaN(overallPaisa) || overallPaisa <= 0) return setError('Monthly budget must be more than zero.')
     const budgets: Record<string, number> = {}
     for (const c of data.categories) {
       const raw = (limits[c.id] ?? '').trim()
@@ -29,13 +35,24 @@ export function BudgetsScreen() {
       if (Number.isNaN(parsed) || parsed < 0) return setError(`Invalid limit for ${c.name}.`)
       if (parsed > 0) budgets[c.id] = parsed
     }
-    await update({ ...data, monthlyBudget: overallPaisa, budgets })
-    setMessage('Budgets saved.')
+    const next = { ...data, monthlyBudget: overallPaisa, budgets }
+    await update({ ...next, budgetHistory: snapshotBudgets(next, currentMonth()) })
+    setMessage('Budget saved.')
+  }
+
+  async function copyLastMonth() {
+    if (!lastMonthBudget) return
+    const next = { ...data, monthlyBudget: lastMonthBudget.monthlyBudget, budgets: { ...lastMonthBudget.budgets } }
+    await update({ ...next, budgetHistory: snapshotBudgets(next, currentMonth()) })
+    setOverall(paisaToInput(lastMonthBudget.monthlyBudget))
+    setLimits(Object.fromEntries(data.categories.map((c) => [c.id, paisaToInput(lastMonthBudget.budgets[c.id] ?? 0)])))
+    setConfirmCopy(false)
+    setMessage(`Copied ${monthLabel(prevYm)} budget.`)
   }
 
   return (
     <div className="space-y-5">
-      <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">Budgets</h1>
+      <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">Budget</h1>
 
       <HeroCard>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Monthly Budget</div>
@@ -51,20 +68,34 @@ export function BudgetsScreen() {
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <HeroPill label="Spent" value={formatPKR(pace.spent)} icon="arrowUp" />
-          <HeroPill label="Safe per day" value={formatPKR(Math.max(0, pace.dailyAllowance))} icon="piggy" />
+          {unlocked ? (
+            <HeroPill label="Today's Limit" value={formatPKR(Math.max(0, pace.dailyAllowance))} icon="piggy" />
+          ) : (
+            <HeroPill label="Budget left" value={formatPKR(Math.max(0, pace.remaining))} icon="piggy" />
+          )}
         </div>
+        {pace.willRunOutEarly && unlocked ? (
+          <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-amber-400/25 px-3.5 py-3 text-sm font-semibold text-white">
+            <Icon name="alert" size={18} className="mt-0.5 shrink-0" strokeWidth={2.1} />
+            <span>
+              {pace.remaining <= 0
+                ? `Budget finished — you have spent ${formatPKR(-pace.remaining)} more than your budget.`
+                : `At this pace, money runs out ~${pace.runOutDaysEarly} day${pace.runOutDaysEarly === 1 ? '' : 's'} before salary day.`}
+            </span>
+          </div>
+        ) : null}
       </HeroCard>
 
       <Card>
-        <Field label="Overall monthly budget (Rs)">
+        <Field label="Monthly budget (Rs)">
           <input className={inputCls} value={overall} onChange={(e) => setOverall(e.target.value)} inputMode="decimal" />
         </Field>
-        <p className="mt-2 text-xs text-gray-400">Salary-based plan for the whole cycle.</p>
+        <p className="mt-2 text-xs text-gray-400">Your spending plan for the whole salary month.</p>
       </Card>
 
       <div>
-        <SectionHeader title="Category Limits" />
-        <p className="mt-1 px-0.5 text-xs text-gray-400">Per cycle. Leave blank for no limit. Amber at 80%, red at 100% or more.</p>
+        <SectionHeader title="Spend Limit" />
+        <p className="mt-1 px-0.5 text-xs text-gray-400">For each salary month. Leave blank for no limit. Yellow at 80%, red at 100%.</p>
         <Card className="mt-3">
           <div className="space-y-5">
             {data.categories.map((c) => {
@@ -103,7 +134,33 @@ export function BudgetsScreen() {
 
       {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
       {message ? <div className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-800">{message}</div> : null}
-      <PrimaryButton onClick={() => void save()}>Save Budgets</PrimaryButton>
+      <PrimaryButton onClick={() => void save()}>Save Budget</PrimaryButton>
+      {unlocked ? (
+        <GhostButton
+          onClick={() => {
+            if (!lastMonthBudget) {
+              setMessage(`No budget was saved in ${monthLabel(prevYm)} yet. Save a budget this month and you can copy it next month.`)
+              return
+            }
+            if (data.monthlyBudget > 0 || Object.keys(data.budgets).length > 0) setConfirmCopy(true)
+            else void copyLastMonth()
+          }}
+        >
+          Copy Last Month
+        </GhostButton>
+      ) : null}
+
+      {confirmCopy ? (
+        <Modal title="Copy Last Month?" onClose={() => setConfirmCopy(false)}>
+          <p className="text-sm leading-relaxed text-gray-600">
+            This replaces your current monthly budget and category limits with the ones from {monthLabel(prevYm)}.
+          </p>
+          <div className="mt-5 space-y-2.5">
+            <PrimaryButton onClick={() => void copyLastMonth()}>Yes, Copy It</PrimaryButton>
+            <GhostButton onClick={() => setConfirmCopy(false)}>Keep Mine</GhostButton>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   )
 }

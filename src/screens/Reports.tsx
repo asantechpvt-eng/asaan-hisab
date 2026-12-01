@@ -2,16 +2,21 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store'
 import {
   currentMonth,
+  memberMonthTotals,
   monthCategoryTotals,
   monthDailyTotals,
   monthHeatmap,
   monthLabel,
+  monthlySavings,
   monthSummary,
   shiftMonth,
   topExpenses,
 } from '../lib/features'
+import { generateMonthlyReport } from '../lib/report'
+import { buildMonthlyShareText, whatsappShareLink } from '../lib/share'
+import { monthlyScore, scoreLine } from '../lib/score'
 import { formatDateLabel, formatPKR } from '../lib/format'
-import { Card, EmptyState, MiniStat, SectionHeader, inputCls } from '../components/ui'
+import { Avatar, Card, EmptyState, IconTile, MiniStat, Pill, ProgressBar, SectionHeader, inputCls } from '../components/ui'
 import { Icon } from '../components/icons'
 import { DonutChart, Heatmap, TrendChart } from '../components/charts'
 import { TxRow } from '../components/TxRow'
@@ -21,6 +26,7 @@ export function ReportsScreen() {
   const [ym, setYm] = useState(currentMonth())
   const prevYm = shiftMonth(ym, -1)
 
+  const report = useMemo(() => generateMonthlyReport(data, ym), [data, ym])
   const summary = useMemo(() => monthSummary(data, ym), [data, ym])
   const prevSummary = useMemo(() => monthSummary(data, prevYm), [data, prevYm])
   const catTotals = useMemo(() => monthCategoryTotals(data, ym), [data, ym])
@@ -28,6 +34,15 @@ export function ReportsScreen() {
   const daily = useMemo(() => monthDailyTotals(data, ym), [data, ym])
   const heat = useMemo(() => monthHeatmap(data, ym), [data, ym])
   const top = useMemo(() => topExpenses(data, ym), [data, ym])
+  const score = useMemo(() => monthlyScore(data, ym), [data, ym])
+  const pastScores = useMemo(
+    () => [1, 2].map((i) => ({ ym: shiftMonth(ym, -i), score: monthlyScore(data, shiftMonth(ym, -i)) })).filter((s) => s.score != null),
+    [data, ym],
+  )
+  const savings = useMemo(() => monthlySavings(data, 6), [data])
+  const familyTotals = useMemo(() => (data.familyMembers.length > 1 ? memberMonthTotals(data, ym) : []), [data, ym])
+  const compareDiff = summary.expense - prevSummary.expense
+  const comparePct = prevSummary.expense > 0 ? Math.round((Math.abs(compareDiff) / prevSummary.expense) * 100) : null
 
   const segments = data.categories
     .map((c) => ({ label: c.name, value: catTotals[c.id] ?? 0, color: c.color }))
@@ -64,6 +79,108 @@ export function ReportsScreen() {
       </div>
       <p className="-mt-2 text-center text-xs text-gray-400">Compared with {monthLabel(prevYm)}</p>
 
+      {/* Auto-written monthly report */}
+      <Card>
+        <div className="flex items-center gap-3">
+          <IconTile icon="spark" color="#007D51" pastel size={42} iconSize={20} />
+          <div>
+            <div className="font-extrabold text-[#222222]">This Month's Money</div>
+            <div className="text-xs text-gray-400">{report.monthLabel} · written from your own data</div>
+          </div>
+        </div>
+        {report.hasData ? (
+          <div className="mt-3.5 space-y-2">
+            {report.lines.map((line, i) => (
+              <p key={i} className="flex items-start gap-2 text-sm leading-relaxed text-gray-700">
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#007D51]" />
+                <span>{line}</span>
+              </p>
+            ))}
+            <p className="rounded-2xl bg-[#e2f4ec] px-3.5 py-2.5 text-sm font-semibold text-[#14532d]">{report.tip}</p>
+            <a
+              href={whatsappShareLink(buildMonthlyShareText(data, ym))}
+              target="_blank"
+              rel="noreferrer"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 font-extrabold text-white transition active:scale-[0.99]"
+            >
+              <Icon name="chat" size={18} strokeWidth={2.1} />
+              Share on WhatsApp
+            </a>
+            <p className="text-center text-xs text-gray-400">WhatsApp opens with the summary ready — you tap Send yourself.</p>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm leading-relaxed text-gray-600">No income or expenses in {report.monthLabel} yet. Add entries and this report will write itself.</p>
+        )}
+      </Card>
+
+      {/* Monthly score */}
+      <Card>
+        <div className="flex items-center gap-3">
+          <IconTile icon="target" color="#7c3aed" pastel size={42} iconSize={20} />
+          <div>
+            <div className="font-extrabold text-[#222222]">Monthly Result</div>
+            <div className="text-xs text-gray-400">{monthLabel(ym)}</div>
+          </div>
+          {score ? <span className="ml-auto"><Pill tone="navy">Grade {score.grade}</Pill></span> : null}
+        </div>
+        {score ? (
+          <div className="mt-3.5">
+            <div className="flex items-baseline gap-2">
+              <span className="text-[34px] font-extrabold leading-none text-[#130B59]">{score.score}</span>
+              <span className="text-sm font-bold text-gray-400">/ 100 — {scoreLine(score.score)}</span>
+            </div>
+            <div className="mt-3"><ProgressBar pct={score.score} color="#7c3aed" /></div>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-semibold text-gray-600">
+              <span>Budget discipline: {score.budgetPts}/40</span>
+              <span>Saving: {score.savingPts}/30</span>
+              <span>Daily discipline: {score.dailyPts}/20</span>
+              <span>Regular entries: {score.entryPts}/10</span>
+            </div>
+            {pastScores.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {pastScores.map((s) => (
+                  <Pill key={s.ym} tone="neutral">{monthLabel(s.ym)}: {s.score!.score}/100 ({s.score!.grade})</Pill>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm leading-relaxed text-gray-600">Add your monthly income in Settings to see your score.</p>
+        )}
+      </Card>
+
+      {/* Bachat (savings) graph */}
+      <Card>
+        <SectionHeader title="Savings Growth" />
+        <p className="mt-1 text-xs text-gray-400">Saved each month (income − expenses), last 6 months</p>
+        {savings.every((s) => s.income === 0 && s.expense === 0) ? (
+          <EmptyState icon="piggy" title="No savings data yet" body="Add income and expenses and your bachat graph will appear here." />
+        ) : (
+          <div className="mt-3"><SavingsChart rows={savings} /></div>
+        )}
+      </Card>
+
+      {familyTotals.length > 0 ? (
+        <Card>
+          <SectionHeader title="Family Money" />
+          <p className="mt-1 text-xs text-gray-400">Each person's hisaab for {monthLabel(ym)} (same phone)</p>
+          <div className="mt-3 space-y-3">
+            {familyTotals.map(({ member, spent, income, topCategory }) => (
+              <div key={member.id} className="flex items-center gap-3">
+                <Avatar name={member.name} size={42} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-bold text-[#222222]">{member.name}</div>
+                  <div className="text-xs text-gray-400">
+                    Spent {formatPKR(spent)}{income > 0 ? ` · Income ${formatPKR(income)}` : ''}{topCategory ? ` · Most on ${topCategory.name}` : ''}
+                  </div>
+                </div>
+                <div className="shrink-0 font-extrabold text-[#130B59]">{formatPKR(spent)}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
+
       <Card>
         <SectionHeader title="Spending by Category" />
         {segments.length === 0 ? (
@@ -76,14 +193,14 @@ export function ReportsScreen() {
       </Card>
 
       <Card>
-        <SectionHeader title="Daily Spending Trend" />
+        <SectionHeader title="Daily Spending" />
         <div className="mt-3">
           <TrendChart daily={daily} />
         </div>
       </Card>
 
       <Card>
-        <SectionHeader title="Category Heatmap (by week)" />
+        <SectionHeader title="Spending by Week" />
         {heatRows.length === 0 ? (
           <EmptyState icon="grid" title="No expenses" body={`No expenses in ${monthLabel(ym)}.`} />
         ) : (
@@ -95,6 +212,13 @@ export function ReportsScreen() {
 
       <Card>
         <SectionHeader title="This Month vs Last Month" />
+        {(summary.expense > 0 || prevSummary.expense > 0) ? (
+          <p className="mt-2 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-bold text-[#222222]">
+            {compareDiff === 0
+              ? 'Same spending as last month.'
+              : `${formatPKR(Math.abs(compareDiff))} ${compareDiff > 0 ? 'more' : 'less'} spent than last month${comparePct != null ? ` (${comparePct}%)` : ''}.`}
+          </p>
+        ) : null}
         {deltas.length === 0 ? (
           <EmptyState icon="swap" title="Nothing to compare yet" />
         ) : (
@@ -117,7 +241,7 @@ export function ReportsScreen() {
       </Card>
 
       <div>
-        <SectionHeader title="Top 5 Expenses" />
+        <SectionHeader title="Big Expenses" />
         <Card className="mt-3 !p-2">
           {top.length === 0 ? (
             <EmptyState icon="receipt" title="No expenses" body={`No expenses in ${monthLabel(ym)}.`} />
@@ -131,6 +255,45 @@ export function ReportsScreen() {
         </Card>
         {top.length > 0 ? <p className="mt-2 px-1 text-xs text-gray-400">Largest single expense: {formatDateLabel(top[0].date)}</p> : null}
       </div>
+    </div>
+  )
+}
+
+/** Hand-rolled SVG: monthly saved bars + cumulative line. */
+function SavingsChart({ rows }: { rows: ReturnType<typeof monthlySavings> }) {
+  const W = 320
+  const H = 150
+  const PAD = 8
+  const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.saved)), ...rows.map((r) => Math.abs(r.cumulative)))
+  const zeroY = H / 2
+  const scale = (v: number) => (v / maxAbs) * (H / 2 - PAD)
+  const stepX = W / rows.length
+  const barW = Math.min(30, stepX * 0.55)
+  const points = rows.map((r, i) => `${stepX * i + stepX / 2},${zeroY - scale(r.cumulative)}`).join(' ')
+  return (
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Savings graph">
+        <line x1={0} y1={zeroY} x2={W} y2={zeroY} stroke="#e2e8e4" strokeWidth={1} />
+        {rows.map((r, i) => {
+          const x = stepX * i + stepX / 2 - barW / 2
+          const h = Math.abs(scale(r.saved))
+          const y = r.saved >= 0 ? zeroY - h : zeroY
+          return <rect key={r.ym} x={x} y={y} width={barW} height={Math.max(h, 2)} rx={4} fill={r.saved >= 0 ? '#007D51' : '#e11d48'} opacity={0.85} />
+        })}
+        <polyline points={points} fill="none" stroke="#130B59" strokeWidth={2.2} strokeLinejoin="round" />
+        {rows.map((r, i) => (
+          <circle key={`c-${r.ym}`} cx={stepX * i + stepX / 2} cy={zeroY - scale(r.cumulative)} r={3.2} fill="#130B59" />
+        ))}
+      </svg>
+      <div className="mt-1 flex">
+        {rows.map((r) => (
+          <div key={r.ym} className="flex-1 text-center">
+            <div className="text-[10px] font-bold text-gray-400">{r.label.split(' ')[0]}</div>
+            <div className={`text-[10px] font-extrabold ${r.saved >= 0 ? 'text-[#007D51]' : 'text-red-600'}`}>{formatPKR(r.saved)}</div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-center text-[11px] text-gray-400">Green bars = saved that month · dark line = total saved so far ({formatPKR(rows[rows.length - 1]?.cumulative ?? 0)})</p>
     </div>
   )
 }

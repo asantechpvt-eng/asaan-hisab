@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AppData, VaultRecord } from './types'
 import { decryptData, encryptData, encryptDataWithDeviceKey } from './crypto'
 import { ensureDeviceKeyRaw, loadVault, saveVault } from './db'
+import { generateReferralCode } from './plan'
 
 export type VaultMode = 'device' | 'pin'
 
@@ -62,10 +63,29 @@ export function StoreProvider({ initialData, initialMode, pin, salt, deviceKeyRa
   }, [])
 
   const update = useCallback(async (next: AppData) => {
-    setData(next)
-    const record = await encryptCurrent(next)
+    // Plan clock guard: trial starts on first save; lastSeenAt only moves
+    // forward, so turning the device clock back cannot extend the trial.
+    const now = Date.now()
+    const stamped: AppData = {
+      ...next,
+      trialStartedAt: next.trialStartedAt ?? now,
+      lastSeenAt: Math.max(next.lastSeenAt ?? 0, now),
+      referralCode: next.referralCode ?? generateReferralCode(),
+    }
+    setData(stamped)
+    const record = await encryptCurrent(stamped)
     await saveVault(record)
   }, [encryptCurrent])
+
+  // Persist the trial start on first launch so it survives reloads.
+  useEffect(() => {
+    if (initialData.trialStartedAt == null) {
+      void update(initialData)
+    } else if ((initialData.lastSeenAt ?? 0) < Date.now()) {
+      void update(initialData)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const setPin = useCallback(async (newPin: string) => {
     const record = await encryptData(data, newPin)

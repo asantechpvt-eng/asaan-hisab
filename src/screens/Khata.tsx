@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { KhataDirection, Person, Transaction } from '../lib/types'
 import { useStore } from '../lib/store'
-import { khataEntries, khataTotals, personBalance } from '../lib/features'
+import { dueCountdown, khataEntries, khataTotals, normalizePhonePK, personBalance, personDueCountdown, whatsappLink } from '../lib/features'
 import { formatDateLabel, formatPKR, parseRupees, paisaToInput, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
 import { Avatar, Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, SmallButton, inputCls } from '../components/ui'
@@ -42,9 +42,9 @@ export function KhataScreen() {
         <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">
           {net >= 0 ? '+' : '−'}{formatPKR(Math.abs(net))}
         </div>
-        <div className="mt-1.5 text-xs font-medium text-white/75">{net >= 0 ? 'Net receivable — people owe you overall' : 'Net payable — you owe people overall'}</div>
+        <div className="mt-1.5 text-xs font-medium text-white/75">{net >= 0 ? 'People owe you more than you owe them' : 'You owe people more than they owe you'}</div>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <HeroPill label="To Receive" value={formatPKR(totals.receivable)} icon="arrowDown" />
+          <HeroPill label="To Get" value={formatPKR(totals.receivable)} icon="arrowDown" />
           <HeroPill label="To Pay" value={formatPKR(totals.payable)} icon="arrowUp" />
         </div>
       </HeroCard>
@@ -55,8 +55,16 @@ export function KhataScreen() {
         </Card>
       ) : (
         <div className="space-y-3">
-          {data.people.map((p) => {
+          {[...data.people]
+            .sort((a, b) => {
+              const da = personDueCountdown(data, a.id)
+              const db = personDueCountdown(data, b.id)
+              const rank = (c: typeof da) => (c?.overdue ? 0 : c?.dueToday ? 1 : c ? 2 : 3)
+              return rank(da) - rank(db)
+            })
+            .map((p) => {
             const balance = personBalance(data, p.id)
+            const countdown = personDueCountdown(data, p.id)
             return (
               <button key={p.id} type="button" onClick={() => setSelectedId(p.id)} className="block w-full text-left">
                 <Card className="flex items-center gap-3.5 !p-4">
@@ -64,6 +72,11 @@ export function KhataScreen() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-extrabold text-[#222222]">{p.name}</div>
                     <div className="text-xs font-medium text-gray-400">{p.phone ?? 'No phone saved'}</div>
+                    {countdown ? (
+                      <span className="mt-1.5 inline-flex">
+                        <Pill tone={countdown.overdue ? 'red' : countdown.dueToday ? 'amber' : 'neutral'}>Money back: {countdown.label}</Pill>
+                      </span>
+                    ) : null}
                   </div>
                   {balance > 0 ? (
                     <div className="text-right">
@@ -142,18 +155,21 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
     setConfirmDeleteEntry(null)
   }
 
+  const reminderMessage =
+    `Assalam-o-Alaikum ${person.name}, this is a gentle reminder about the ${formatPKR(balance)} ` +
+    `pending in our khata. Please let me know when you can settle it. JazakAllah.`
+
   async function copyReminder() {
-    const text =
-      `Assalam-o-Alaikum ${person.name}, this is a gentle reminder about the ${formatPKR(balance)} ` +
-      `pending in our khata. Please let me know when you can settle it. JazakAllah.`
     try {
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(reminderMessage)
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
     } catch {
-      setReminderText(text)
+      setReminderText(reminderMessage)
     }
   }
+
+  const hasPhone = Boolean(person.phone && normalizePhonePK(person.phone))
 
   return (
     <div className="space-y-5">
@@ -190,14 +206,37 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
           <button type="button" onClick={() => setShowSettle(true)} disabled={balance === 0} className="rounded-full bg-white/15 px-3 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition active:scale-[0.98] disabled:opacity-40">Settle Up</button>
         </div>
         {balance > 0 ? (
-          <button type="button" onClick={() => void copyReminder()} className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-white/15 px-3 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition active:scale-[0.98]">
-            <Icon name="copy" size={16} strokeWidth={2.1} />
-            {copied ? 'Copied — paste it in WhatsApp' : 'Copy Reminder for WhatsApp'}
-          </button>
+          <div className="mt-2.5 space-y-2.5">
+            {hasPhone ? (
+              <a
+                href={whatsappLink(person.phone ?? '', reminderMessage)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-3 py-3 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(37,211,102,0.35)] transition active:scale-[0.98]"
+              >
+                <Icon name="chat" size={16} strokeWidth={2.1} />
+                WhatsApp Reminder
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => { setName(person.name); setPhone(person.phone ?? ''); setError(''); setShowEditPerson(true) }}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-white/15 px-3 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition active:scale-[0.98]"
+              >
+                <Icon name="chat" size={16} strokeWidth={2.1} />
+                Add Phone for WhatsApp Reminder
+              </button>
+            )}
+            <button type="button" onClick={() => void copyReminder()} className="flex w-full items-center justify-center gap-2 rounded-full bg-white/15 px-3 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition active:scale-[0.98]">
+              <Icon name="copy" size={16} strokeWidth={2.1} />
+              {copied ? 'Copied — paste it in WhatsApp' : 'Copy Reminder Text'}
+            </button>
+            <p className="text-center text-[11px] font-medium text-white/60">WhatsApp opens with the message ready — you tap Send yourself. Nothing is sent automatically.</p>
+          </div>
         ) : null}
       </HeroCard>
 
-      <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">Ledger</h2>
+      <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">History</h2>
       {entries.length === 0 ? (
         <Card><EmptyState icon="book" title="No entries yet" body="Tap Add Entry when money is given or received." /></Card>
       ) : (
@@ -212,6 +251,28 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-bold text-[#222222]">{gave ? 'I gave' : 'I received'}{tx.note ? ` — ${tx.note}` : ''}</div>
                     <div className="truncate text-xs text-gray-400">{wallet?.name ?? ''} · {formatDateLabel(tx.date)}</div>
+                    {tx.dueDate ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {(() => {
+                          const cd = dueCountdown(tx.dueDate)
+                          return (
+                            <Pill tone={cd.overdue ? 'red' : cd.dueToday ? 'amber' : 'neutral'}>
+                              Money back {formatDateLabel(tx.dueDate)} · {cd.label}
+                            </Pill>
+                          )
+                        })()}
+                        {gave && person.phone && balance > 0 ? (
+                          <a
+                            href={whatsappLink(person.phone, `Assalam-o-Alaikum ${person.name}, gentle reminder: ${formatPKR(tx.amount)} udhaar wapsi date is ${formatDateLabel(tx.dueDate)}. Please return it on time. Thank you.`)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-2.5 py-1 text-[11px] font-bold text-white"
+                          >
+                            <Icon name="chat" size={12} strokeWidth={2.2} /> Remind
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                   <div className={`shrink-0 font-extrabold ${gave ? 'text-[#130B59]' : 'text-[#007D51]'}`}>{gave ? '−' : '+'}{formatPKR(tx.amount)}</div>
                   <div className="flex shrink-0 flex-col gap-1.5">
@@ -287,6 +348,7 @@ function KhataEntryForm({ person, existing, onDone }: { person: Person; existing
   const [amount, setAmount] = useState(existing ? paisaToInput(existing.amount) : '')
   const [walletId, setWalletId] = useState(existing?.walletId ?? data.wallets[0]?.id ?? '')
   const [date, setDate] = useState(existing?.date ?? todayISO())
+  const [dueDate, setDueDate] = useState(existing?.dueDate ?? '')
   const [note, setNote] = useState(existing?.note ?? '')
   const [error, setError] = useState('')
 
@@ -306,6 +368,7 @@ function KhataEntryForm({ person, existing, onDone }: { person: Person; existing
       createdAt: existing?.createdAt ?? Date.now(),
       khataPersonId: person.id,
       khataDirection: direction,
+      dueDate: dueDate || undefined,
     }
     const transactions = existing ? data.transactions.map((t) => (t.id === existing.id ? tx : t)) : [...data.transactions, tx]
     await update({ ...data, transactions })
@@ -347,6 +410,9 @@ function KhataEntryForm({ person, existing, onDone }: { person: Person; existing
             <input className={inputCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
         </div>
+        <Field label="Days Left to Get Money Back — money-back date (optional)">
+          <input className={inputCls} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+        </Field>
         <Field label="Note (optional)">
           <input className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. For shop stock" />
         </Field>
@@ -411,7 +477,7 @@ function SettleForm({ person, balance, onDone }: { person: Person; balance: numb
           </Field>
         </div>
         {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
-        <PrimaryButton onClick={() => void save()}>Record Settlement</PrimaryButton>
+        <PrimaryButton onClick={() => void save()}>Save Settlement</PrimaryButton>
         <GhostButton onClick={onDone}>Cancel</GhostButton>
       </div>
     </Modal>

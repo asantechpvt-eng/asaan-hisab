@@ -12,6 +12,7 @@ export type IconName =
   | 'copy' | 'bank' | 'cash' | 'mobile' | 'card' | 'alert' | 'info' | 'clock' | 'shield'
   | 'food' | 'cart' | 'car' | 'fuel' | 'bolt' | 'house' | 'wifi' | 'heart' | 'bookOpen'
   | 'bag' | 'users' | 'dots' | 'filter' | 'download' | 'upload' | 'key' | 'trend'
+  | 'mic' | 'chat' | 'flame' | 'scan'
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: (<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M9.5 21v-6h5v6" /></>),
@@ -73,6 +74,10 @@ const PATHS: Record<IconName, React.ReactNode> = {
   upload: (<><path d="M12 15V4M7 8l5-5 5 5" /><path d="M4 20h16" /></>),
   key: (<><circle cx="8" cy="15" r="4.5" /><path d="m11.2 11.8 8.3-8.3M16 7l3 3M13.5 9.5l2 2" /></>),
   trend: (<><path d="M3 17.5 8.5 12l3.5 3L20 7" /><path d="M14.5 7H20v5.5" /></>),
+  mic: (<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" /></>),
+  chat: (<><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z" /><path d="M8.5 10.5h7M8.5 13.5h4" /></>),
+  flame: (<><path d="M12 3c.8 2.8-.6 4.4-1.9 6C8.9 10.5 8 11.8 8 13.6A4 4 0 0 0 16 13.6c0-1-.4-1.9-1-2.7-.2 1-.8 1.8-1.7 2.3.3-3.4-.2-6.6-1.3-9.2Z" /><path d="M12 21a7 7 0 0 1-7-7c0-2.2 1-4 2.2-5.6" /><path d="M19 14a7 7 0 0 1-2 4.9" /></>),
+  scan: (<><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" /><path d="M4 12h16" /></>),
 }
 
 export function Icon({ name, size = 22, strokeWidth = 1.9, className = '' }: { name: IconName; size?: number; strokeWidth?: number; className?: string }) {
@@ -108,6 +113,8 @@ export function categoryIcon(categoryId?: string, categoryName?: string): IconNa
   if (key.includes('educat') || key.includes('school') || key.includes('book')) return 'bookOpen'
   if (key.includes('shop')) return 'bag'
   if (key.includes('family')) return 'users'
+  if (key.includes('committee') || key.includes('bc')) return 'users'
+  if (key.includes('zakat') || key.includes('sadqa') || key.includes('charity')) return 'heart'
   if (key.includes('salary') || key.includes('income')) return 'cash'
   return 'tag'
 }

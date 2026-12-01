@@ -297,6 +297,27 @@ export function ProgressBar({ pct, color }: { pct: number; color?: string }) {
   )
 }
 
+/** Clean locked state for Paid Plan features after the free trial. */
+export function LockedFeature({ featureName, onOpenPlan }: { featureName: string; onOpenPlan: () => void }) {
+  return (
+    <Card>
+      <div className="flex flex-col items-center px-2 py-6 text-center">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#130B59]/10 text-[#130B59]">
+          <Icon name="lock" size={30} />
+        </span>
+        <div className="mt-4 text-lg font-extrabold text-[#222222]">{featureName} is a Paid Plan feature</div>
+        <p className="mt-1.5 max-w-[300px] text-sm text-gray-500">
+          Your free trial has ended. Unlock everything for Rs 2,000/month. Your data is safe and stays exactly as it is.
+        </p>
+        <div className="mt-5 w-full max-w-[300px] space-y-2.5">
+          <PrimaryButton onClick={onOpenPlan}>Enter Activation Code</PrimaryButton>
+          <GhostButton onClick={onOpenPlan}>How to Pay</GhostButton>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 export function Logo({ light = false }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">

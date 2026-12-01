@@ -21,14 +21,14 @@ export function TxRow({ tx, onClick }: { tx: Transaction; onClick?: () => void }
   let icon: IconName = categoryIcon(category?.id, category?.name)
 
   if (tx.type === 'transfer') {
-    title = `Transfer: ${wallet?.name ?? 'Wallet'} → ${toWallet?.name ?? 'Wallet'}`
+    title = `Moved: ${wallet?.name ?? 'Wallet'} → ${toWallet?.name ?? 'Wallet'}`
     subtitle = `${wallet?.name ?? ''} · ${formatDateLabel(tx.date)}`
     icon = 'swap'
     tileColor = '#2563eb'
   } else if (tx.type === 'khata') {
     const gave = tx.khataDirection !== 'received'
     title = `Khata: ${person?.name ?? 'Person'} — ${gave ? 'I gave' : 'I received'}`
-    subtitle = `Khata / Udhaar · ${wallet?.name ?? ''} · ${formatDateLabel(tx.date)}`
+    subtitle = `Udhaar · ${wallet?.name ?? ''} · ${formatDateLabel(tx.date)}`
     sign = gave ? '−' : '+'
     amountColor = gave ? 'text-[#130B59]' : 'text-[#007D51]'
     tileColor = '#130B59'
@@ -43,7 +43,7 @@ export function TxRow({ tx, onClick }: { tx: Transaction; onClick?: () => void }
     icon = 'target'
   } else {
     title = tx.note.trim() || category?.name || (tx.type === 'income' ? 'Income' : 'Expense')
-    subtitle = `${category ? `${category.name} · ` : ''}${wallet?.name ?? ''} · ${formatDateLabel(tx.date)}${tx.receiptId ? ' · Receipt attached' : ''}`
+    subtitle = `${category ? `${category.name} · ` : ''}${wallet?.name ?? ''} · ${formatDateLabel(tx.date)}${tx.receiptId ? ' · Receipt photo' : ''}`
     sign = tx.type === 'income' ? '+' : '−'
     amountColor = tx.type === 'income' ? 'text-[#007D51]' : 'text-[#c2410c]'
   }

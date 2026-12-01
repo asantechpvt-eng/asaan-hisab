@@ -50,7 +50,7 @@ export function BillsScreen() {
         <div className="flex items-center gap-3.5">
           <IconTile icon="bell" color="#7c3aed" pastel size={46} iconSize={21} />
           <div className="min-w-0 flex-1">
-            <div className="font-extrabold text-[#222222]">Bill Reminders</div>
+            <div className="font-extrabold text-[#222222]">Reminders</div>
             <div className="mt-0.5 text-xs leading-relaxed text-gray-500">
               {notifState === 'granted'
                 ? 'Notifications are on — you will be reminded when a bill is due.'
@@ -120,7 +120,7 @@ export function BillsScreen() {
       {paying ? <PayBillForm bill={paying} onDone={() => setPaying(null)} /> : null}
 
       {historyOf ? (
-        <Modal title={`${historyOf.name} — Payment History`} onClose={() => setHistoryOf(null)}>
+        <Modal title={`${historyOf.name} — Payments`} onClose={() => setHistoryOf(null)}>
           {historyOf.payments.length === 0 ? (
             <p className="py-4 text-center text-sm text-gray-500">No payments recorded yet.</p>
           ) : (
@@ -136,7 +136,7 @@ export function BillsScreen() {
               ))}
             </div>
           )}
-          <p className="mt-2 text-xs text-gray-400">Deleting a payment also removes its expense from Activity and wallet balances.</p>
+          <p className="mt-2 text-xs text-gray-400">Deleting a payment also removes its expense from History and wallet balances.</p>
           <div className="mt-3"><GhostButton onClick={() => setHistoryOf(null)}>Close</GhostButton></div>
         </Modal>
       ) : null}
@@ -145,7 +145,7 @@ export function BillsScreen() {
         <Modal title="Delete Bill" onClose={() => setConfirmDelete(null)}>
           <div className="space-y-3">
             <p className="text-sm text-gray-700">
-              Delete the bill "{confirmDelete.name}"? Past payments stay in your Activity as normal expenses. This cannot be undone.
+              Delete the bill "{confirmDelete.name}"? Past payments stay in your History as normal expenses. This cannot be undone.
             </p>
             <GhostButton danger onClick={() => void deleteBill(confirmDelete)}>Yes, Delete Bill</GhostButton>
             <GhostButton onClick={() => setConfirmDelete(null)}>Cancel</GhostButton>
@@ -203,7 +203,7 @@ function BillForm({ existing, onDone }: { existing?: Bill; onDone: () => void })
           <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Due day of month">
+          <Field label="Pay by day">
             <select className={inputCls} value={dueDay} onChange={(e) => setDueDay(e.target.value)}>
               {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
                 <option key={d} value={d}>{d}</option>
@@ -235,7 +235,7 @@ function BillForm({ existing, onDone }: { existing?: Bill; onDone: () => void })
           </Field>
         </div>
         <label className="flex items-center justify-between rounded-2xl bg-[#f5f8f6] px-4 py-3">
-          <span className="flex items-center gap-2 text-sm font-bold text-[#222222]"><Icon name="bell" size={16} /> Bill is active</span>
+          <span className="flex items-center gap-2 text-sm font-bold text-[#222222]"><Icon name="bell" size={16} /> Bill is on</span>
           <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-5 w-5 accent-[#007D51]" />
         </label>
         {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
@@ -284,7 +284,7 @@ function PayBillForm({ bill, onDone }: { bill: Bill; onDone: () => void }) {
     <Modal title={`Pay Bill — ${bill.name}`} onClose={onDone}>
       <div className="space-y-4">
         <p className="text-sm text-gray-700">
-          This pays the bill due on <span className="font-bold">{formatDateLabel(due.dueDate)}</span> and adds it as an expense in your Activity.
+          This pays the bill due on <span className="font-bold">{formatDateLabel(due.dueDate)}</span> and adds it as an expense in your History.
         </p>
         <Field label="Amount paid (Rs)">
           <input className={`${inputCls} py-3.5 text-center text-[26px] font-extrabold`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
@@ -302,7 +302,7 @@ function PayBillForm({ bill, onDone }: { bill: Bill; onDone: () => void }) {
           </Field>
         </div>
         {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
-        <PrimaryButton onClick={() => void save()}>Mark as Paid</PrimaryButton>
+        <PrimaryButton onClick={() => void save()}>Mark Paid</PrimaryButton>
         <GhostButton onClick={onDone}>Cancel</GhostButton>
       </div>
     </Modal>

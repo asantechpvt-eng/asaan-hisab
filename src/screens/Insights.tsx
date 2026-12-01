@@ -19,7 +19,7 @@ export function InsightsScreen() {
       <div className="flex items-start gap-3 rounded-[18px] bg-[#eef0ff] px-4 py-3.5">
         <IconTile icon="shield" color="#130B59" pastel size={38} iconSize={19} />
         <p className="text-sm leading-relaxed text-gray-700">
-          Smart Insights are calculated on this device from your own data — no internet, no data leaves your phone.
+          Tips are worked out on this phone from your own data — no internet, nothing leaves your phone.
         </p>
       </div>
       {insights.map((insight) => {

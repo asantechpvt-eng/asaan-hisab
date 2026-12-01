@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import type { Goal, Transaction } from '../lib/types'
+import type { Goal, GoalPreset, Transaction } from '../lib/types'
 import { useStore } from '../lib/store'
-import { goalBalance, goalEntries, goalMonthlyNeeded } from '../lib/features'
+import { goalBalance, goalEntries, goalMonthlyNeeded, goalProjectedCompletion } from '../lib/features'
 import { formatDateLabel, formatPKR, parseRupees, paisaToInput, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
 import { Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, PrimaryButton, inputCls } from '../components/ui'
@@ -10,9 +10,33 @@ import { MiniRing } from '../components/charts'
 
 const PALETTE = ['#007D51', '#130B59', '#e11d48', '#d97706', '#2563eb', '#7c3aed', '#0891b2', '#db2777']
 
+const PRESETS: { id: GoalPreset; label: string; name: string; color: string }[] = [
+  { id: 'eid', label: 'Save for Eid', name: 'Eid', color: '#007D51' },
+  { id: 'wedding', label: 'Wedding', name: 'Wedding', color: '#db2777' },
+  { id: 'school', label: 'School Fees', name: 'School Fees', color: '#2563eb' },
+  { id: 'custom', label: 'Custom Goal', name: '', color: '#130B59' },
+]
+
+function localISO(d: Date): string {
+  return `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}-${`${d.getDate()}`.padStart(2, '0')}`
+}
+
+function daysLeftLabel(targetDate: string): string {
+  const [y, m, d] = targetDate.split('-').map(Number)
+  const target = new Date(y, m - 1, d)
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const days = Math.round((target.getTime() - today.getTime()) / 86_400_000)
+  if (days > 1) return `${days} days left`
+  if (days === 1) return '1 day left'
+  if (days === 0) return 'Today is the day'
+  return 'Date has passed'
+}
+
 export function GoalsScreen() {
   const { data } = useStore()
   const [showForm, setShowForm] = useState(false)
+  const [preset, setPreset] = useState<GoalPreset | undefined>(undefined)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = data.goals.find((g) => g.id === selectedId) ?? null
 
@@ -32,7 +56,7 @@ export function GoalsScreen() {
           <div className="mt-1.5 text-xs font-medium text-white/75">across {data.goals.length} goal{data.goals.length === 1 ? '' : 's'}</div>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <HeroPill label="Target" value={formatPKR(totalTarget)} icon="target" />
-            <HeroPill label="Remaining" value={formatPKR(Math.max(0, totalTarget - totalSaved))} icon="piggy" />
+            <HeroPill label="Left to save" value={formatPKR(Math.max(0, totalTarget - totalSaved))} icon="piggy" />
           </div>
         </HeroCard>
       ) : null}
@@ -47,6 +71,7 @@ export function GoalsScreen() {
             const saved = goalBalance(data, g.id)
             const pct = g.targetAmount > 0 ? (saved / g.targetAmount) * 100 : 0
             const monthly = goalMonthlyNeeded(g, saved)
+            const projected = goalProjectedCompletion(data, g)
             return (
               <button key={g.id} type="button" onClick={() => setSelectedId(g.id)} className="block w-full text-left">
                 <Card className="flex items-center gap-4 !p-4">
@@ -59,7 +84,7 @@ export function GoalsScreen() {
                     <div className="mt-0.5 text-xs text-gray-400">
                       {saved >= g.targetAmount
                         ? 'Goal reached — MashaAllah!'
-                        : `${formatPKR(g.targetAmount - saved)} remaining${g.targetDate ? ` · by ${formatDateLabel(g.targetDate)}` : ''}${monthly ? ` · save ${formatPKR(monthly)}/month` : ''}`}
+                        : `${formatPKR(g.targetAmount - saved)} left${g.targetDate ? ` · by ${formatDateLabel(g.targetDate)}` : ''}${monthly ? ` · save ${formatPKR(monthly)}/month` : ''}${projected ? ` · done by ${formatDateLabel(localISO(projected))} at this speed` : ''}`}
                     </div>
                   </div>
                   <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
@@ -69,8 +94,25 @@ export function GoalsScreen() {
           })}
         </div>
       )}
-      <PrimaryButton onClick={() => setShowForm(true)}>Create Goal</PrimaryButton>
-      {showForm ? <GoalForm onDone={() => setShowForm(false)} /> : null}
+      <Card>
+        <div className="text-[15px] font-extrabold text-[#222222]">Save for a Big Day</div>
+        <p className="mt-1 text-sm text-gray-500">Pick a plan, set the amount and date — the app tells you how much to save each month.</p>
+        <div className="mt-3.5 flex flex-wrap gap-2">
+          {PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => { setPreset(p.id); setShowForm(true) }}
+              className="rounded-full px-4 py-2.5 text-sm font-bold text-white transition active:scale-[0.97]"
+              style={{ backgroundColor: p.color }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </Card>
+      <PrimaryButton onClick={() => { setPreset(undefined); setShowForm(true) }}>Create Goal</PrimaryButton>
+      {showForm ? <GoalForm preset={preset} onDone={() => setShowForm(false)} /> : null}
     </div>
   )
 }
@@ -81,6 +123,7 @@ function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
   const entries = goalEntries(data, goal.id)
   const pct = goal.targetAmount > 0 ? (saved / goal.targetAmount) * 100 : 0
   const monthly = goalMonthlyNeeded(goal, saved)
+  const projected = goalProjectedCompletion(data, goal)
   const [moveMode, setMoveMode] = useState<'in' | 'out' | null>(null)
   const [showEdit, setShowEdit] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -125,12 +168,12 @@ function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
           <div className="min-w-0 flex-1">
             <div className="truncate text-lg font-extrabold tracking-tight">{goal.name}</div>
             <div className="mt-0.5 text-sm text-white/80">Target {formatPKR(goal.targetAmount)}</div>
-            {goal.targetDate ? <div className="text-xs text-white/65">Target date: {formatDateLabel(goal.targetDate)}</div> : null}
+            {goal.targetDate ? <div className="text-xs text-white/65">Target date: {formatDateLabel(goal.targetDate)} · {daysLeftLabel(goal.targetDate)}</div> : null}
           </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <HeroPill label="Saved" value={formatPKR(saved)} icon="piggy" />
-          <HeroPill label="Remaining" value={formatPKR(Math.max(0, goal.targetAmount - saved))} icon="target" />
+          <HeroPill label="Left to save" value={formatPKR(Math.max(0, goal.targetAmount - saved))} icon="target" />
         </div>
         <div className="mt-4">
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/25">
@@ -140,6 +183,11 @@ function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
         {monthly ? (
           <div className="mt-3 rounded-2xl bg-white/15 px-3.5 py-2.5 text-center text-sm font-bold backdrop-blur-sm">
             Save {formatPKR(monthly)} per month to reach this goal on time.
+          </div>
+        ) : null}
+        {projected && saved < goal.targetAmount ? (
+          <div className="mt-2.5 rounded-2xl bg-white/15 px-3.5 py-2.5 text-center text-sm font-bold backdrop-blur-sm">
+            At this speed, this goal completes by {formatDateLabel(localISO(projected))}.
           </div>
         ) : null}
         <div className="mt-4 grid grid-cols-2 gap-2.5">
@@ -264,13 +312,24 @@ function GoalMoveForm({ goal, mode, saved, onDone }: { goal: Goal; mode: 'in' | 
   )
 }
 
-function GoalForm({ existing, onDone }: { existing?: Goal; onDone: () => void }) {
+function GoalForm({ existing, preset, onDone }: { existing?: Goal; preset?: GoalPreset; onDone: () => void }) {
   const { data, update } = useStore()
-  const [name, setName] = useState(existing?.name ?? '')
+  const presetDef = PRESETS.find((p) => p.id === preset)
+  const [name, setName] = useState(existing?.name ?? presetDef?.name ?? '')
   const [target, setTarget] = useState(existing ? paisaToInput(existing.targetAmount) : '')
   const [targetDate, setTargetDate] = useState(existing?.targetDate ?? '')
-  const [color, setColor] = useState(existing?.color ?? PALETTE[0])
+  const [color, setColor] = useState(existing?.color ?? presetDef?.color ?? PALETTE[0])
   const [error, setError] = useState('')
+
+  // Live preview: how much per month to reach the target by the date.
+  const previewTarget = parseRupees(target)
+  const previewMonthly =
+    !Number.isNaN(previewTarget) && previewTarget > 0 && targetDate
+      ? goalMonthlyNeeded(
+          { id: 'preview', name, targetAmount: previewTarget, targetDate, color, createdAt: Date.now() },
+          existing ? goalBalance(data, existing.id) : 0,
+        )
+      : null
 
   async function save() {
     if (!name.trim()) return setError('Please enter a goal name.')
@@ -283,6 +342,7 @@ function GoalForm({ existing, onDone }: { existing?: Goal; onDone: () => void })
       targetDate: targetDate || undefined,
       color,
       createdAt: existing?.createdAt ?? Date.now(),
+      preset: existing?.preset ?? preset,
     }
     const goals = existing ? data.goals.map((g) => (g.id === existing.id ? goal : g)) : [...data.goals, goal]
     await update({ ...data, goals })
@@ -290,7 +350,7 @@ function GoalForm({ existing, onDone }: { existing?: Goal; onDone: () => void })
   }
 
   return (
-    <Modal title={existing ? 'Edit Goal' : 'Create Savings Goal'} onClose={onDone}>
+    <Modal title={existing ? 'Edit Goal' : 'New Savings Goal'} onClose={onDone}>
       <div className="space-y-4">
         <Field label="Goal name">
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. New Bike" autoFocus={!existing} />
@@ -301,6 +361,11 @@ function GoalForm({ existing, onDone }: { existing?: Goal; onDone: () => void })
         <Field label="Target date (optional)">
           <input className={inputCls} type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
         </Field>
+        {previewMonthly ? (
+          <div className="rounded-2xl bg-[#007D51]/10 px-3.5 py-2.5 text-center text-sm font-bold text-[#007D51]">
+            Save {formatPKR(previewMonthly)} per month to reach this by {formatDateLabel(targetDate)}.
+          </div>
+        ) : null}
         <div>
           <div className="mb-2.5 text-sm font-bold text-[#222222]">Colour</div>
           <div className="flex flex-wrap gap-2.5">
