@@ -516,7 +516,12 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
 
   return (
     <div className="space-y-5">
-      <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">More</h1>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#007D51]/10 text-[#007D51]">
+          <Icon name="settings" size={22} strokeWidth={2} />
+        </span>
+        <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">More</h1>
+      </div>
       {message ? <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div> : null}
       {error ? <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
 
