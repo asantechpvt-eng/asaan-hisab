@@ -176,8 +176,8 @@ export function ZakatScreen() {
       </Card>
 
       <Card>
-        <SectionHeader title="Udhaar (Khata)" />
-        <p className="mt-1 px-0.5 text-xs text-gray-400">Filled from your Khata — change any amount if needed.</p>
+        <SectionHeader title="Money Lent / Borrowed" />
+        <p className="mt-1 px-0.5 text-xs text-gray-400">Filled from your money list — change any amount if needed.</p>
         <div className="mt-3.5 space-y-3.5">
           <Field label="Money people owe you (Rs)">
             <input className={inputCls} value={receivable} onChange={(e) => setReceivable(e.target.value)} inputMode="decimal" placeholder="0" />

@@ -4,7 +4,9 @@ import { useStore } from '../lib/store'
 import { uid } from '../lib/defaults'
 import { formatPKR, monthOf, parseRupees, paisaToInput, todayISO } from '../lib/format'
 import { deleteReceipt, loadReceipt, saveReceipt } from '../lib/db'
-import { bigExpenseInfo, buildRoundUpTx, categoryLimitNotice, mainMemberId } from '../lib/features'
+import { allLabels, bigExpenseInfo, buildRoundUpTx, categoryLimitNotice, dailyLimitCrossed, frequentExpenses, mainMemberId } from '../lib/features'
+import { addPriceEntry, compareText, findPriceItem, latestPriceEntry } from '../lib/prices'
+import { stampPhoto } from '../lib/photoStamp'
 import { computePace } from '../lib/pace'
 import { parseReceiptAmount } from '../lib/ocr'
 import { paidUnlocked } from '../lib/plan'
@@ -16,18 +18,20 @@ import { categoryIcon, walletIcon, Icon } from '../components/icons'
 interface Props {
   existing?: Transaction
   initialType?: 'expense' | 'income'
+  /** Repeat Expense: open prefilled with an old expense (user can change before saving) */
+  prefill?: { amount: number; categoryId?: string; walletId: string; note: string }
   onDone: () => void
   onCancel: () => void
 }
 
-export function AddTransaction({ existing, initialType, onDone, onCancel }: Props) {
+export function AddTransaction({ existing, initialType, prefill, onDone, onCancel }: Props) {
   const { data, update } = useStore()
   const [type, setType] = useState<TxType>(existing?.type === 'income' ? 'income' : initialType ?? 'expense')
-  const [amount, setAmount] = useState(existing ? paisaToInput(existing.amount) : '')
-  const [categoryId, setCategoryId] = useState(existing?.categoryId ?? data.categories[0]?.id ?? '')
-  const [walletId, setWalletId] = useState(existing?.walletId ?? data.wallets[0]?.id ?? '')
+  const [amount, setAmount] = useState(existing ? paisaToInput(existing.amount) : prefill ? paisaToInput(prefill.amount) : '')
+  const [categoryId, setCategoryId] = useState(existing?.categoryId ?? prefill?.categoryId ?? data.categories[0]?.id ?? '')
+  const [walletId, setWalletId] = useState(existing?.walletId ?? prefill?.walletId ?? data.wallets[0]?.id ?? '')
   const [date, setDate] = useState(existing?.date ?? todayISO())
-  const [note, setNote] = useState(existing?.note ?? '')
+  const [note, setNote] = useState(existing?.note ?? prefill?.note ?? '')
   const [tags, setTags] = useState(existing ? existing.tags.join(', ') : '')
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
   const [receiptUrl, setReceiptUrl] = useState<string>('')
@@ -47,6 +51,9 @@ export function AddTransaction({ existing, initialType, onDone, onCancel }: Prop
   const [scanning, setScanning] = useState(false)
   const [scanMsg, setScanMsg] = useState('')
   const [notices, setNotices] = useState<string[]>([])
+  const [savePrice, setSavePrice] = useState(false)
+  const [priceName, setPriceName] = useState('')
+  const [stampOnPhoto, setStampOnPhoto] = useState(false)
 
   async function onScanBill(file: File | undefined) {
     if (!file || scanning) return
@@ -156,7 +163,18 @@ export function AddTransaction({ existing, initialType, onDone, onCancel }: Prop
       let receiptId = existing?.receiptId
       if (receiptFile) {
         receiptId = uid()
-        await saveReceipt(receiptId, receiptFile)
+        // Write Amount on Photo: the stamped copy becomes the expense
+        // photo (the original file on the phone is not changed).
+        let toSave: Blob = receiptFile
+        if (stampOnPhoto && unlocked && type === 'expense') {
+          try {
+            const catName = data.categories.find((c) => c.id === categoryId)?.name ?? 'Expense'
+            toSave = await stampPhoto(receiptFile, amountPaisa, catName, date)
+          } catch {
+            toSave = receiptFile
+          }
+        }
+        await saveReceipt(receiptId, toSave)
         if (existing?.receiptId) await deleteReceipt(existing.receiptId)
       } else if (removeReceipt && existing?.receiptId) {
         await deleteReceipt(existing.receiptId)
@@ -185,7 +203,36 @@ export function AddTransaction({ existing, initialType, onDone, onCancel }: Prop
       // Round-Up Bachat: leftover change moves to savings with the expense.
       const roundUpTx = !existing && unlocked ? buildRoundUpTx(data, tx) : null
       const finalTransactions = roundUpTx ? [...transactions, roundUpTx] : transactions
-      const nextData = { ...data, transactions: finalTransactions }
+      let nextData = { ...data, transactions: finalTransactions }
+      // Daily Limit Alert: fires once per day, exactly at the crossing.
+      let dailyAlertLine = ''
+      if (!existing && type === 'expense' && unlocked && date === todayISO()) {
+        const alarm = data.dailyAlarm ?? { enabled: true }
+        if (alarm.enabled && alarm.firedFor !== date) {
+          const paceBefore = computePace(data)
+          const spentBefore = data.transactions.filter((t) => t.type === 'expense' && t.date === date).reduce((s, t) => s + t.amount, 0)
+          if (dailyLimitCrossed(spentBefore, amountPaisa, paceBefore.dailyAllowance)) {
+            nextData = { ...nextData, dailyAlarm: { enabled: true, firedFor: date } }
+            dailyAlertLine = `Daily Limit Alert: you have reached today's limit (${formatPKR(paceBefore.dailyAllowance)}).`
+            try {
+              if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                new Notification('Daily Limit Alert', { body: `You have reached today's limit (${formatPKR(paceBefore.dailyAllowance)}).` })
+              }
+            } catch {
+              // notifications are best-effort only
+            }
+          }
+        }
+      }
+      // Last Price: also write this amount in the price book (new expenses only).
+      let priceLine = ''
+      if (!existing && type === 'expense' && unlocked && savePrice && priceName.trim()) {
+        const result = addPriceEntry(nextData, priceName, amountPaisa, date)
+        nextData = result.data
+        priceLine = result.lastPriceBefore != null
+          ? `Price saved. ${compareText(amountPaisa, result.lastPriceBefore)}`
+          : `Price saved in Last Price.`
+      }
       await update(nextData)
 
       // Calm after-save notices (new expenses only, Paid Plan features).
@@ -209,7 +256,9 @@ export function AddTransaction({ existing, initialType, onDone, onCancel }: Prop
           )
         }
       }
+      if (dailyAlertLine) lines.push(dailyAlertLine)
       if (roundUpTx) lines.push(`${formatPKR(roundUpTx.amount)} saved by Small Savings.`)
+      if (priceLine) lines.push(priceLine)
       if (lines.length > 0) {
         setNotices(lines)
         return
@@ -257,6 +306,31 @@ export function AddTransaction({ existing, initialType, onDone, onCancel }: Prop
           </button>
         ))}
       </div>
+
+      {/* Quick repeat: your most repeated expenses (one tap fills the form) */}
+      {!existing && isExpense && unlocked && frequentExpenses(data).length > 0 ? (
+        <div>
+          <div className="mb-2 text-xs font-bold text-gray-500">Repeat a daily expense</div>
+          <div className="flex flex-wrap gap-2">
+            {frequentExpenses(data).map((f, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  setAmount(paisaToInput(f.amount))
+                  if (f.categoryId) setCategoryId(f.categoryId)
+                  setWalletId(f.walletId)
+                  setNote(f.note)
+                  setManualCategory(true)
+                }}
+                className="rounded-full bg-[#eef3f0] px-3.5 py-2 text-sm font-bold text-[#130B59] transition active:scale-95"
+              >
+                {f.note || data.categories.find((c) => c.id === f.categoryId)?.name || 'Expense'} · {formatPKR(f.amount)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {/* Big amount hero */}
       <div className={`rounded-[22px] px-5 py-5 text-center text-white ${isExpense ? 'bg-gradient-to-br from-[#e11d48] to-[#9f1239] shadow-[0_12px_32px_rgba(225,29,72,0.35)]' : 'hero-gradient hero-shadow'}`}>
@@ -322,7 +396,10 @@ export function AddTransaction({ existing, initialType, onDone, onCancel }: Prop
                   iconSize={23}
                   className={`rounded-[16px] ${selected ? 'shadow-md ring-2 ring-offset-2' : ''}`}
                 />
-                <span className={`text-center text-[10.5px] font-bold leading-tight ${selected ? 'text-[#222222]' : 'text-gray-500'}`}>{c.name}</span>
+                <span className={`text-center text-[10.5px] font-bold leading-tight ${selected ? 'text-[#222222]' : 'text-gray-500'}`}>
+                  {c.name}
+                  {c.urduName ? <span dir="rtl" className="block text-[9px] font-semibold text-gray-400">{c.urduName}</span> : null}
+                </span>
               </button>
             )
           })}
@@ -377,12 +454,67 @@ export function AddTransaction({ existing, initialType, onDone, onCancel }: Prop
         <input className={inputCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
 
-      <Field label="Note (optional)">
+      <Field label="Note — what was it for? (optional)">
         <input className={inputCls} value={note} onChange={(e) => onNoteChange(e.target.value)} placeholder="e.g. Weekly grocery" />
       </Field>
 
+      {/* Last Price: write this amount in the price book (Paid Plan) */}
+      {!existing && type === 'expense' && unlocked ? (
+        <div className="rounded-[18px] border border-[#e6ece9] bg-[#f8faf9] p-3.5">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-bold text-[#222222]">
+            <input
+              type="checkbox"
+              checked={savePrice}
+              onChange={(e) => {
+                setSavePrice(e.target.checked)
+                if (e.target.checked && !priceName) setPriceName(note)
+              }}
+              className="h-5 w-5 accent-[#007D51]"
+            />
+            Also save in Last Price
+          </label>
+          {savePrice ? (
+            <div className="mt-3 space-y-2">
+              <input className={inputCls} value={priceName} onChange={(e) => setPriceName(e.target.value)} placeholder="Item name, e.g. Sugar 1kg" list="add-price-names" aria-label="Item name for Last Price" />
+              <datalist id="add-price-names">
+                {data.priceItems.map((p) => (
+                  <option key={p.id} value={p.name} />
+                ))}
+              </datalist>
+              {(() => {
+                const item = findPriceItem(data, priceName)
+                const last = item ? latestPriceEntry(item) : undefined
+                return last ? (
+                  <p className="text-xs font-semibold text-[#14532d]">Last time you paid {formatPKR(last.price)} for this.</p>
+                ) : (
+                  <p className="text-xs text-gray-400">The amount above will be saved as the price of this item.</p>
+                )
+              })()}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <Field label="Labels (optional, separated by commas)">
         <input className={inputCls} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="e.g. home, monthly" />
+        <div className="mt-2 flex flex-wrap gap-2">
+          {allLabels(data).map((label) => {
+            const active = tags.split(',').map((t) => t.trim()).includes(label)
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => {
+                  const current = tags.split(',').map((t) => t.trim()).filter(Boolean)
+                  setTags((active ? current.filter((t) => t !== label) : [...current, label]).join(', '))
+                }}
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-95 ${active ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-[#130B59]'}`}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
       </Field>
 
       <div>
@@ -412,6 +544,12 @@ export function AddTransaction({ existing, initialType, onDone, onCancel }: Prop
             <div className="space-y-2">
               <button type="button" onClick={() => fileRef.current?.click()} className="block rounded-full bg-[#eef3f0] px-3.5 py-1.5 text-sm font-bold text-[#130B59]">Change photo</button>
               <button type="button" onClick={() => setRemoveReceipt(true)} className="block rounded-full bg-red-50 px-3.5 py-1.5 text-sm font-bold text-red-700">Remove photo</button>
+              {unlocked && isExpense ? (
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-[#222222]">
+                  <input type="checkbox" checked={stampOnPhoto} onChange={(e) => setStampOnPhoto(e.target.checked)} className="h-4.5 w-4.5 accent-[#007D51]" />
+                  Write amount on photo
+                </label>
+              ) : null}
             </div>
           </div>
         ) : (

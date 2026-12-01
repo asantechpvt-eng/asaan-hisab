@@ -350,7 +350,7 @@ function ReceivePotForm({ committee, month, onDone }: { committee: Committee; mo
     <Modal title={`Your Turn — ${committee.name}`} onClose={onDone}>
       <div className="space-y-4">
         <p className="text-sm text-gray-700">
-          MashaAllah, {monthLabel(month.month)} is your turn. This records the full pot of <span className="font-bold">{formatPKR(month.pot)}</span> as income in your History.
+          Good news — {monthLabel(month.month)} is your turn. This records the full pot of <span className="font-bold">{formatPKR(month.pot)}</span> as income in your History.
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Received in wallet">

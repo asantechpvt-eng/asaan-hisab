@@ -184,6 +184,31 @@ public/icons/  PWA icons (192 / 512)
 
 ## Data versioning
 
-App data is versioned (`version: 3`). Older backups/vaults (versions 1–2) load safely: new
-collections (`committees`, `familyMembers`, `salarySplit`, `qists`, plan/referral fields, …)
-default sensibly and every existing record is kept as-is (lossless migration in `migrateData`).
+App data is versioned (`version: 4`). Older backups/vaults (versions 1–3) load safely: new
+collections (`priceItems`, `promises`, `groups`, `comingExpenses`, `medals`, `recurringRules`, …)
+default sensibly, category colours and Urdu names are backfilled, and every existing record is
+kept as-is (lossless migration in `migrateData`).
+
+## AsanAI News (owner-controlled)
+
+News comes from `public/news.json`, served with the app's GitHub Pages site. To publish news:
+the owner tells the agent the news → the agent edits `public/news.json` (add an item with a new
+`id`, `date`, simple-English `text`, and `approved: true`) → push. **News must never go out
+without the owner's permission** — items with `approved: false` never show in the app. The app
+fetches the file on open (plain GET, no user data sent), caches it for offline use, and shows a
+"New" badge + local alert for newly approved items.
+
+## Chat server
+
+Friends & Chat runs on `server/chat-server/` (Node, no dependencies — see its README for deploy
+steps: Docker or systemd + Caddy). Set `CHAT_SERVER_URL` in `src/lib/chat.ts` to the deployed
+URL. Honest limits: phone numbers are claimed, not SMS-verified (no free SMS); messages pass
+through the server over TLS (not end-to-end encrypted); messages are kept up to 30 days (7 days
+after read). Everything else in the app stays fully offline and encrypted on-device.
+
+## Ask Helper
+
+"Ask Helper" (Settings → Help & More) understands typed/spoken commands on-device (English,
+Roman Urdu, Urdu script) — no AI service, works offline. Every action that changes money first
+shows a confirm card; nothing happens without the user tapping Confirm. Voice answers are always
+spoken in Urdu (best Urdu voice on the device, `ur-PK`); on-screen text stays simple English.

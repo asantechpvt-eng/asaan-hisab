@@ -160,7 +160,7 @@ export function generateInsights(data: AppData, today: Date = new Date()): Insig
     const top = pending[0]
     insights.push({
       id: 'khata',
-      title: 'Udhaar still pending',
+      title: 'Money still to settle',
       body:
         `People owe you ${formatPKR(totals.receivable)} and you owe ${formatPKR(totals.payable)} across ${pending.length} ` +
         `${pending.length === 1 ? 'person' : 'people'}. Largest balance: ${top.name} ` +

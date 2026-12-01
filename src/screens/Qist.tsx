@@ -46,8 +46,8 @@ export function QistScreen() {
         <Card>
           <EmptyState
             icon="receipt"
-            title="No qist yet"
-            body="Paying monthly installments for a bike, mobile or anything else? Add the plan here and track every qist."
+            title="No installment plan yet"
+            body="Paying monthly installments for a bike, mobile or anything else? Add the plan here and track every payment."
           />
         </Card>
       ) : (
@@ -70,7 +70,7 @@ export function QistScreen() {
                         {done ? (
                           <Pill tone="green">All paid</Pill>
                         ) : overdue ? (
-                          <Pill tone="red">Qist overdue</Pill>
+                          <Pill tone="red">Payment overdue</Pill>
                         ) : (
                           <Pill tone="amber">Next: {formatDateLabel(s.nextDueDate!)}</Pill>
                         )}
@@ -92,7 +92,7 @@ export function QistScreen() {
         </div>
       )}
 
-      <PrimaryButton onClick={() => setCreating(true)}>Add Qist Plan</PrimaryButton>
+      <PrimaryButton onClick={() => setCreating(true)}>Add Installment Plan</PrimaryButton>
     </div>
   )
 }
@@ -137,18 +137,18 @@ function QistDetail({ plan, onBack }: { plan: QistPlan; onBack: () => void }) {
   return (
     <div className="space-y-5">
       <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm font-bold text-[#007D51]">
-        <Icon name="back" size={16} strokeWidth={2.2} /> All qists
+        <Icon name="back" size={16} strokeWidth={2.2} /> All plans
       </button>
 
       <HeroCard navy>
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">{plan.name}</div>
         <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">{formatPKR(s.remainingAmount)} left</div>
         <div className="mt-1.5 text-xs font-medium text-white/75">
-          {done ? 'All qists paid — finished' : `Next qist ${s.nextQistNumber} of ${plan.totalQists} · due ${formatDateLabel(s.nextDueDate!)}`}
+          {done ? 'All payments done — finished' : `Next payment ${s.nextQistNumber} of ${plan.totalQists} · due ${formatDateLabel(s.nextDueDate!)}`}
         </div>
         <div className="mt-4 grid grid-cols-3 gap-3">
           <HeroPill label="Paid" value={formatPKR(s.paidAmount)} icon="check" />
-          <HeroPill label="Qists left" value={`${s.remainingCount}`} icon="receipt" />
+          <HeroPill label="Payments left" value={`${s.remainingCount}`} icon="receipt" />
           <HeroPill label="Per month" value={formatPKR(plan.monthlyAmount)} icon="calendar" />
         </div>
       </HeroCard>
@@ -167,7 +167,7 @@ function QistDetail({ plan, onBack }: { plan: QistPlan; onBack: () => void }) {
         {!done ? (
           <div className="mt-4">
             <PrimaryButton onClick={() => void markPaid()}>
-              Mark Qist {s.nextQistNumber} Paid ({formatPKR(Math.min(plan.monthlyAmount, s.remainingAmount))})
+              Mark Payment {s.nextQistNumber} Paid ({formatPKR(Math.min(plan.monthlyAmount, s.remainingAmount))})
             </PrimaryButton>
           </div>
         ) : null}
@@ -175,12 +175,12 @@ function QistDetail({ plan, onBack }: { plan: QistPlan; onBack: () => void }) {
 
       {plan.payments.length > 0 ? (
         <Card>
-          <div className="text-[15px] font-extrabold text-[#222222]">Paid qists</div>
+          <div className="text-[15px] font-extrabold text-[#222222]">Paid payments</div>
           <div className="mt-3 space-y-2">
             {[...plan.payments].sort((a, b) => a.qistNumber - b.qistNumber).map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#222222]">Qist {p.qistNumber}</div>
+                  <div className="text-sm font-bold text-[#222222]">Payment {p.qistNumber}</div>
                   <div className="text-xs text-gray-400">{formatDateLabel(p.paidDate)}</div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
@@ -199,9 +199,9 @@ function QistDetail({ plan, onBack }: { plan: QistPlan; onBack: () => void }) {
       </div>
 
       {confirmDelete ? (
-        <Modal title="Delete this qist plan?" onClose={() => setConfirmDelete(false)}>
+        <Modal title="Delete this plan?" onClose={() => setConfirmDelete(false)}>
           <p className="text-sm leading-relaxed text-gray-600">
-            The plan will be removed. Qists you already paid stay in your History as normal expenses — nothing is lost.
+            The plan will be removed. Payments you already made stay in your History as normal expenses — nothing is lost.
           </p>
           <div className="mt-5 space-y-2.5">
             <GhostButton danger onClick={() => void deletePlan()}>Yes, Delete Plan</GhostButton>
@@ -235,8 +235,8 @@ function QistForm({ existing, onDone }: { existing?: QistPlan; onDone: () => voi
     const totalQists = Number.isFinite(n) && n > 0 ? Math.round(n) : autoCount
     if (!name.trim()) return setError('Give the plan a name, like "Bike" or "Mobile".')
     if (price <= 0) return setError('Enter the total price.')
-    if (perMonth <= 0) return setError('Enter the monthly qist amount.')
-    if (totalQists <= 0) return setError('Enter how many qists in total.')
+    if (perMonth <= 0) return setError('Enter the monthly payment amount.')
+    if (totalQists <= 0) return setError('Enter how many payments in total.')
     if (down >= price) return setError('Down payment cannot be more than the total price.')
     if (!walletId) return setError('Pick a wallet.')
     const day = Math.min(31, Math.max(1, Math.round(Number(dueDay) || 1)))
@@ -263,7 +263,7 @@ function QistForm({ existing, onDone }: { existing?: QistPlan; onDone: () => voi
   return (
     <div className="space-y-5">
       <Card>
-        <div className="text-lg font-extrabold text-[#222222]">{existing ? 'Edit Qist Plan' : 'New Qist Plan'}</div>
+        <div className="text-lg font-extrabold text-[#222222]">{existing ? 'Edit Installment Plan' : 'New Installment Plan'}</div>
         <div className="mt-4 space-y-4">
           <Field label="What is it for?">
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Bike, Mobile, Fridge…" />
@@ -277,16 +277,16 @@ function QistForm({ existing, onDone }: { existing?: QistPlan; onDone: () => voi
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Monthly qist (Rs)">
+            <Field label="Monthly payment (Rs)">
               <input className={inputCls} inputMode="decimal" value={monthly} onChange={(e) => setMonthly(e.target.value)} placeholder="8,000" />
             </Field>
-            <Field label="How many qists?">
+            <Field label="How many payments?">
               <input className={inputCls} inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} placeholder={autoCount > 0 ? `${autoCount}` : '12'} />
             </Field>
           </div>
-          {autoCount > 0 && !count ? <p className="text-xs text-gray-400">That makes about {autoCount} qists. You can change the number if needed.</p> : null}
+          {autoCount > 0 && !count ? <p className="text-xs text-gray-400">That makes about {autoCount} payments. You can change the number if needed.</p> : null}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="First qist month">
+            <Field label="First payment month">
               <input className={inputCls} type="month" value={startMonth} onChange={(e) => setStartMonth(e.target.value)} />
             </Field>
             <Field label="Due day of month">
@@ -301,7 +301,7 @@ function QistForm({ existing, onDone }: { existing?: QistPlan; onDone: () => voi
             </select>
           </Field>
           {error ? <p className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</p> : null}
-          <PrimaryButton onClick={() => void save()}>{existing ? 'Save Changes' : 'Add Qist Plan'}</PrimaryButton>
+          <PrimaryButton onClick={() => void save()}>{existing ? 'Save Changes' : 'Add Installment Plan'}</PrimaryButton>
           <GhostButton onClick={onDone}>Cancel</GhostButton>
         </div>
       </Card>

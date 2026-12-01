@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store'
 import {
+  biggestPurchase,
+  busiestDay,
   currentMonth,
+  householdSummary,
+  labelTotals,
   memberMonthTotals,
   monthCategoryTotals,
   monthDailyTotals,
@@ -9,10 +13,15 @@ import {
   monthLabel,
   monthlySavings,
   monthSummary,
+  salaryCard,
   shiftMonth,
+  spendingTime,
   topExpenses,
+  weekdayPlural,
+  weekdayTotals,
 } from '../lib/features'
 import { generateMonthlyReport } from '../lib/report'
+import { monthSmsLink, monthSmsText } from '../lib/sms'
 import { buildMonthlyShareText, whatsappShareLink } from '../lib/share'
 import { monthlyScore, scoreLine } from '../lib/score'
 import { formatDateLabel, formatPKR } from '../lib/format'
@@ -39,8 +48,13 @@ export function ReportsScreen() {
     () => [1, 2].map((i) => ({ ym: shiftMonth(ym, -i), score: monthlyScore(data, shiftMonth(ym, -i)) })).filter((s) => s.score != null),
     [data, ym],
   )
-  const savings = useMemo(() => monthlySavings(data, 6), [data])
+  const [savingsMonths, setSavingsMonths] = useState<6 | 12>(6)
+  const savings = useMemo(() => monthlySavings(data, savingsMonths), [data, savingsMonths])
   const familyTotals = useMemo(() => (data.familyMembers.length > 1 ? memberMonthTotals(data, ym) : []), [data, ym])
+  const household = useMemo(() => (data.familyMembers.length > 1 ? householdSummary(data, ym) : null), [data, ym])
+  const weekDays = useMemo(() => weekdayTotals(data, 3), [data])
+  const busiest = useMemo(() => busiestDay(data, 3), [data])
+  const maxWeekday = Math.max(1, ...weekDays.map((d) => d.total))
   const compareDiff = summary.expense - prevSummary.expense
   const comparePct = prevSummary.expense > 0 ? Math.round((Math.abs(compareDiff) / prevSummary.expense) * 100) : null
 
@@ -78,6 +92,16 @@ export function ReportsScreen() {
         <MiniStat icon="piggy" label="Saved" value={formatPKR(summary.savings)} sub={deltaText(summary.savings, prevSummary.savings)} bg="#e3ebfd" fg="#2563eb" />
       </div>
       <p className="-mt-2 text-center text-xs text-gray-400">Compared with {monthLabel(prevYm)}</p>
+
+      {data.ownPhone ? (
+        <a
+          href={monthSmsLink(data.ownPhone, monthSmsText(data, ym))}
+          className="flex items-center justify-center gap-2 rounded-full bg-[#007D51] px-4 py-3 text-sm font-extrabold text-white transition active:scale-[0.98]"
+        >
+          <Icon name="chat" size={16} strokeWidth={2.1} />
+          Get Month SMS
+        </a>
+      ) : null}
 
       {/* Auto-written monthly report */}
       <Card>
@@ -149,34 +173,153 @@ export function ReportsScreen() {
         )}
       </Card>
 
-      {/* Bachat (savings) graph */}
+      {/* Savings graph: 6 months or a full year */}
       <Card>
-        <SectionHeader title="Savings Growth" />
-        <p className="mt-1 text-xs text-gray-400">Saved each month (income − expenses), last 6 months</p>
+        <div className="flex items-center justify-between gap-3">
+          <SectionHeader title="Savings Growth" />
+          <div className="flex shrink-0 rounded-full bg-[#eef3f0] p-1">
+            {([6, 12] as const).map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setSavingsMonths(n)}
+                className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition ${savingsMonths === n ? 'bg-[#007D51] text-white shadow' : 'text-gray-500'}`}
+              >
+                {n === 6 ? '6 months' : '1 year'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="mt-1 text-xs text-gray-400">Saved each month (income − expenses), last {savingsMonths} months</p>
         {savings.every((s) => s.income === 0 && s.expense === 0) ? (
-          <EmptyState icon="piggy" title="No savings data yet" body="Add income and expenses and your bachat graph will appear here." />
+          <EmptyState icon="piggy" title="No savings data yet" body="Add income and expenses and your savings graph will appear here." />
         ) : (
           <div className="mt-3"><SavingsChart rows={savings} /></div>
         )}
       </Card>
 
-      {familyTotals.length > 0 ? (
+      {/* Which day costs most */}
+      <Card>
+        <SectionHeader title="Which Day Costs Most" />
+        <p className="mt-1 text-xs text-gray-400">Spending by day of the week, last 3 months</p>
+        {busiest ? (
+          <>
+            <p className="mt-3 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-bold text-[#222222]">
+              You spend most on {weekdayPlural(busiest.day)} — {formatPKR(busiest.total)} in the last 3 months.
+            </p>
+            <div className="mt-4 space-y-2">
+              {weekDays.map((d) => (
+                <div key={d.day} className="flex items-center gap-2.5 text-[13px]">
+                  <span className="w-9 shrink-0 font-bold text-gray-500">{d.day}</span>
+                  <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#edf2ef]">
+                    <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(d.total / maxWeekday) * 100}%`, backgroundColor: d.day === busiest.day ? '#e11d48' : '#007D51' }} />
+                  </div>
+                  <span className="w-[86px] shrink-0 text-right font-semibold text-gray-600">{formatPKR(d.total)}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <EmptyState icon="calendar" title="No spending yet" body="Add some expenses and this will show your costliest day." />
+        )}
+      </Card>
+
+      {/* When you spend most (time of day) */}
+      <Card>
+        <SectionHeader title="When You Spend Most" />
+        <p className="mt-1 text-xs text-gray-400">Spending by time of day in {monthLabel(ym)}</p>
+        {(() => {
+          const st = spendingTime(data, ym)
+          const maxPart = Math.max(1, ...st.parts.map((p) => p.total))
+          if (!st.top) return <EmptyState icon="clock" title="No spending yet" body="Add some expenses and this will show your costliest time of day." />
+          return (
+            <>
+              <p className="mt-3 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-bold text-[#222222]">
+                You spend most in the {st.top.toLowerCase()}.
+              </p>
+              <div className="mt-4 space-y-2">
+                {st.parts.map((p) => (
+                  <div key={p.part} className="flex items-center gap-2.5 text-[13px]">
+                    <span className="w-[86px] shrink-0 font-bold text-gray-500">{p.part}</span>
+                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#edf2ef]">
+                      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(p.total / maxPart) * 100}%`, backgroundColor: p.part === st.top ? '#e11d48' : '#007D51' }} />
+                    </div>
+                    <span className="w-[86px] shrink-0 text-right font-semibold text-gray-600">{formatPKR(p.total)}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-[11px] text-gray-400">
+                Morning 5–12 · Afternoon 12–5 · Evening 5–9 · Night 9–5
+                {st.noTimeCount > 0 ? ` · ${st.noTimeCount} ${st.noTimeCount === 1 ? 'entry has' : 'entries have'} no time and ${st.noTimeCount === 1 ? 'is' : 'are'} not counted` : ''}
+              </p>
+            </>
+          )
+        })()}
+      </Card>
+
+      {/* Salary Card + biggest purchase (this cycle / last 7 days) */}
+      {(() => {
+        const salary = data.salary > 0 ? salaryCard(data) : null
+        const biggest = biggestPurchase(data)
+        const biggestCat = biggest ? data.categories.find((c) => c.id === biggest.categoryId)?.name : null
+        if (!salary && !biggest) return null
+        return (
+          <Card>
+            <SectionHeader title="Salary Card" />
+            {salary ? (
+              <>
+                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                  <div className="flex justify-between"><span className="text-gray-500">Salary came</span><span className="font-bold text-[#222222]">{formatPKR(salary.income)}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Spent</span><span className="font-bold text-[#222222]">{formatPKR(salary.spent)}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Saved</span><span className="font-bold text-[#222222]">{formatPKR(Math.max(0, salary.saved))}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Given to people</span><span className="font-bold text-[#222222]">{formatPKR(salary.udhaarGiven)}</span></div>
+                  <div className="col-span-2 flex justify-between border-t border-gray-100 pt-2"><span className="font-bold text-[#222222]">Left</span><span className="font-extrabold text-[#130B59]">{formatPKR(salary.left)}</span></div>
+                </div>
+                {salary.topCategories.length > 0 ? (
+                  <p className="mt-3 text-sm text-gray-600">Most money went on {salary.topCategories.map((c) => `${c.name} (${formatPKR(c.amount)})`).join(', ')}.</p>
+                ) : null}
+              </>
+            ) : null}
+            {biggest ? (
+              <p className="mt-3 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-bold text-[#222222]">
+                Biggest purchase this week: {biggest.note || biggestCat || 'Expense'} — {formatPKR(biggest.amount)} ({formatDateLabel(biggest.date)}).
+              </p>
+            ) : null}
+          </Card>
+        )
+      })()}
+
+      {familyTotals.length > 0 && household ? (
         <Card>
-          <SectionHeader title="Family Money" />
-          <p className="mt-1 text-xs text-gray-400">Each person's hisaab for {monthLabel(ym)} (same phone)</p>
-          <div className="mt-3 space-y-3">
-            {familyTotals.map(({ member, spent, income, topCategory }) => (
-              <div key={member.id} className="flex items-center gap-3">
-                <Avatar name={member.name} size={42} />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-bold text-[#222222]">{member.name}</div>
-                  <div className="text-xs text-gray-400">
-                    Spent {formatPKR(spent)}{income > 0 ? ` · Income ${formatPKR(income)}` : ''}{topCategory ? ` · Most on ${topCategory.name}` : ''}
+          <SectionHeader title="Family Spending" />
+          <p className="mt-1 text-xs text-gray-400">
+            Home spending in {monthLabel(ym)}: {formatPKR(household.total)} total (same phone)
+          </p>
+          <div className="mt-3 space-y-3.5">
+            {household.shares.map((share) => {
+              const totals = familyTotals.find((t) => t.member.id === share.memberId)
+              return (
+                <div key={share.memberId}>
+                  <div className="flex items-center gap-3">
+                    <Avatar name={share.name} size={42} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-bold text-[#222222]">{share.name}</div>
+                      <div className="text-xs text-gray-400">
+                        {share.topCategoryName ? `Most on ${share.topCategoryName}` : 'No spending yet'}
+                        {totals && totals.income > 0 ? ` · Income ${formatPKR(totals.income)}` : ''}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="font-extrabold text-[#130B59]">{formatPKR(share.spent)}</div>
+                      <div className="text-[11px] font-bold text-gray-400">{share.pct}% of home</div>
+                    </div>
+                  </div>
+                  <div className="ml-[54px] mt-1.5 h-2 overflow-hidden rounded-full bg-[#edf2ef]">
+                    <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${share.pct}%`, backgroundColor: share.color }} />
                   </div>
                 </div>
-                <div className="shrink-0 font-extrabold text-[#130B59]">{formatPKR(spent)}</div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </Card>
       ) : null}
@@ -191,6 +334,30 @@ export function ReportsScreen() {
           </div>
         )}
       </Card>
+
+      {/* Spending by label */}
+      {(() => {
+        const labels = labelTotals(data, ym)
+        if (labels.length === 0) return null
+        const maxLabel = Math.max(1, ...labels.map((l) => l.total))
+        return (
+          <Card>
+            <SectionHeader title="Spending by Label" />
+            <p className="mt-1 text-xs text-gray-400">Labels on your expenses in {monthLabel(ym)}</p>
+            <div className="mt-4 space-y-2">
+              {labels.map((l) => (
+                <div key={l.label} className="flex items-center gap-2.5 text-[13px]">
+                  <span className="w-[86px] shrink-0 truncate font-bold text-gray-500">{l.label}</span>
+                  <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#edf2ef]">
+                    <div className="h-full rounded-full bg-[#007D51] transition-[width] duration-500" style={{ width: `${(l.total / maxLabel) * 100}%` }} />
+                  </div>
+                  <span className="w-[86px] shrink-0 text-right font-semibold text-gray-600">{formatPKR(l.total)}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )
+      })()}
 
       <Card>
         <SectionHeader title="Daily Spending" />

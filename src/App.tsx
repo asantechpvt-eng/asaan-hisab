@@ -4,8 +4,9 @@ import { decryptData, decryptDataWithDeviceKey, encryptDataWithDeviceKey } from 
 import { deleteVault, ensureDeviceKeyRaw, loadDeviceKeyRaw, loadVault, saveVault } from './lib/db'
 import { disableBiometric, getBiometricConfig, unlockWithBiometric } from './lib/biometric'
 import { defaultWallets, migrateData, newAppData } from './lib/defaults'
-import { billsNeedingAttention, personBalance, shouldRemindToday } from './lib/features'
+import { billsNeedingAttention, oldUdhaarWarnings, personBalance, shouldRemindToday } from './lib/features'
 import { computePace } from './lib/pace'
+import { comingSoon } from './lib/coming'
 import { paidUnlocked } from './lib/plan'
 import { formatPKR } from './lib/format'
 import { StoreProvider, useStore, type VaultMode } from './lib/store'
@@ -26,6 +27,31 @@ import { QistScreen } from './screens/Qist'
 import { CalendarScreen } from './screens/Calendar'
 import { ReportsScreen } from './screens/Reports'
 import { InsightsScreen } from './screens/Insights'
+import { LastPriceScreen } from './screens/LastPrice'
+import { PromiseScreen } from './screens/Promise'
+import { MonthCardScreen } from './screens/MonthCard'
+import { ShopScreen } from './screens/Shop'
+import { AsanAIScreen } from './screens/AsanAI'
+import { SavingsCalculatorScreen } from './screens/SavingsCalculator'
+import { GalleryScreen } from './screens/Gallery'
+import { ChatScreen } from './screens/Chat'
+import { GroupScreen } from './screens/Group'
+import { ComingScreen } from './screens/Coming'
+import { GullakScreen } from './screens/Gullak'
+import { LadderScreen } from './screens/Ladder'
+import { DayCardScreen } from './screens/DayCard'
+import { YearCardScreen } from './screens/YearCard'
+import { MonthVideoScreen } from './screens/MonthVideo'
+import { MonthPdfScreen } from './screens/MonthPdf'
+import { HelperScreen } from './screens/Helper'
+import { RecurringScreen } from './screens/Recurring'
+import { CardBillScreen } from './screens/CardBill'
+import { WeekCardScreen } from './screens/WeekCard'
+import { ExcelFileScreen } from './screens/ExcelFile'
+import { runRecurringRules } from './lib/recurring'
+import { GoalCelebration } from './components/GoalCelebration'
+import { goalsToCelebrate } from './lib/cards'
+import { fetchNews, unseenNews } from './lib/news'
 import { LockedFeature, Logo, Modal } from './components/ui'
 import { Icon, type IconName } from './components/icons'
 
@@ -49,8 +75,8 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 ]
 
 const VIEW_TITLES: Record<FeatureView, string> = {
-  khata: 'Udhaar (Money Lent/Borrowed)',
-  committee: 'Committee (BC)',
+  khata: 'Money Lent / Borrowed',
+  committee: 'Committee',
   bills: 'Bills',
   goals: 'Savings Goals',
   zakat: 'How Much Zakat',
@@ -59,6 +85,27 @@ const VIEW_TITLES: Record<FeatureView, string> = {
   calendar: 'Spending Calendar',
   reports: 'Reports',
   insights: 'Tips',
+  prices: 'Last Price',
+  promise: 'My Promise',
+  monthcard: 'Month Card',
+  shop: 'My Shop',
+  asanai: 'About AsanAI',
+  calculator: 'Savings Calculator',
+  gallery: 'Expense Photos',
+  chat: 'Chat',
+  group: 'Group Money',
+  coming: 'Coming Big Expenses',
+  gullak: 'My Gullak',
+  ladder: 'Savings Ladder',
+  daycard: "Today's Expenses",
+  monthvideo: 'Month Video',
+  yearcard: 'Year Card',
+  monthpdf: 'Month PDF',
+  helper: 'Ask Helper',
+  recurring: 'Monthly Fixed Expenses',
+  cardbill: 'Card Bill Money',
+  weekcard: 'Week Card',
+  excelfile: 'Excel File',
 }
 
 /** Paid Plan gate: shows a clean locked state after the free trial. Data is never touched. */
@@ -132,8 +179,8 @@ function notifyEveningReminder(data: AppData) {
 }
 
 /**
- * Wapsi (khata repayment) reminder: on the due date, remind the user once
- * per entry when the app opens. Paid Plan feature.
+ * Money-back (khata repayment) reminder: on the due date, remind the
+ * user once per entry when the app opens. Paid Plan feature.
  */
 function notifyWapsiDue(data: AppData) {
   try {
@@ -142,19 +189,133 @@ function notifyWapsiDue(data: AppData) {
     const today = new Date()
     const todayKey = `${today.getFullYear()}-${`${today.getMonth() + 1}`.padStart(2, '0')}-${`${today.getDate()}`.padStart(2, '0')}`
     for (const tx of data.transactions) {
-      if (tx.type !== 'khata' || !tx.dueDate || tx.dueDate !== todayKey || !tx.khataPersonId) continue
+      if (tx.type !== 'khata' || tx.shop || !tx.dueDate || tx.dueDate !== todayKey || !tx.khataPersonId) continue
       if (personBalance(data, tx.khataPersonId) === 0) continue
       const key = `asaan-hisab-wapsi-${tx.id}-${todayKey}`
       if (localStorage.getItem(key)) continue
       localStorage.setItem(key, '1')
       const person = data.people.find((p) => p.id === tx.khataPersonId)
-      new Notification('Udhaar due today', {
-        body: `${person?.name ?? 'Someone'} — ${formatPKR(tx.amount)} wapsi is due today. Open Asaan Hisab to remind them.`,
+      new Notification('Money back due today', {
+        body: `${person?.name ?? 'Someone'} — ${formatPKR(tx.amount)} is due back today. Open Asaan Hisab to remind them.`,
       })
     }
   } catch {
     // Notifications are best-effort only
   }
+}
+
+/**
+ * On-open alerts (local only, no background push — they appear when
+ * the app opens): Daily Limit Alert once per day at the crossing,
+ * old money warning per person (snooze respected), coming expense
+ * reminder within 7 days, Savings Day reminder on the chosen day.
+ * Paid Plan features.
+ */
+function notifyOnOpenAlerts(data: AppData): AppData | null {
+  try {
+    if (!paidUnlocked(data)) return null
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return null
+    const today = new Date()
+    const todayKey = `${today.getFullYear()}-${`${today.getMonth() + 1}`.padStart(2, '0')}-${`${today.getDate()}`.padStart(2, '0')}`
+    let next: AppData | null = null
+
+    // Daily Limit Alert: fire once per day when today's spending has
+    // reached Today's Limit (the expense-save banner covers the exact
+    // crossing moment; this covers opening the app after crossing).
+    const alarm = data.dailyAlarm ?? { enabled: true }
+    if (alarm.enabled && alarm.firedFor !== todayKey) {
+      const pace = computePace(data)
+      const spentToday = data.transactions.filter((t) => t.type === 'expense' && t.date === todayKey).reduce((s, t) => s + t.amount, 0)
+      if (pace.dailyAllowance > 0 && spentToday >= pace.dailyAllowance) {
+        new Notification('Daily Limit Alert', { body: `You have reached today's limit (${formatPKR(pace.dailyAllowance)}).` })
+        next = { ...(next ?? data), dailyAlarm: { enabled: true, firedFor: todayKey } }
+      }
+    }
+
+    // Old money warning: once per person until snoozed or settled.
+    for (const w of oldUdhaarWarnings(data)) {
+      const key = `asaan-hisab-oldudhaar-${w.personId}`
+      if (localStorage.getItem(key) === todayKey) continue
+      localStorage.setItem(key, todayKey)
+      new Notification('Ask for it back now', { body: `${w.name} owes you ${formatPKR(w.balance)} — ${w.ageDays} days old. Open Asaan Hisab to remind them.` })
+    }
+
+    // Coming big expenses: once per item per day inside the window.
+    for (const c of comingSoon(data)) {
+      const key = `asaan-hisab-coming-${c.id}-${todayKey}`
+      if (localStorage.getItem(key)) continue
+      localStorage.setItem(key, '1')
+      new Notification('Coming expense', { body: `${c.name} (${formatPKR(c.amount)}) is coming on ${c.date}.` })
+    }
+
+    // Savings Day: on the chosen weekday, once per day.
+    if (data.savingsDay != null && today.getDay() === data.savingsDay) {
+      const key = `asaan-hisab-savingsday-${todayKey}`
+      if (!localStorage.getItem(key)) {
+        localStorage.setItem(key, '1')
+        new Notification('Savings Day', { body: 'Today is your Savings Day. Put a little money in your Gullak or a goal.' })
+      }
+    }
+    return next
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Runs inside the store: (1) shows the one-time "Goal Done!"
+ * celebration when a goal reaches 100% (Paid Plan), and (2) fetches
+ * AsanAI News on open, keeps an offline copy, and alerts once per new
+ * approved item (alerts appear when the app opens — no background push).
+ */
+function AppWatchers() {
+  const { data, update } = useStore()
+  const [celebratingId, setCelebratingId] = useState<string | null>(null)
+  const unlocked = paidUnlocked(data)
+  const toCelebrate = unlocked ? goalsToCelebrate(data) : []
+  const celebrating = toCelebrate.find((g) => g.id === celebratingId) ?? toCelebrate[0] ?? null
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      // Monthly Fixed Expenses: auto-write this month's fixed costs.
+      if (unlocked) {
+        const recurring = runRecurringRules(data)
+        if (recurring.created.length > 0 && !cancelled) await update(recurring.data)
+      }
+      const alertNext = notifyOnOpenAlerts(data)
+      if (alertNext && !cancelled) await update(alertNext)
+      const fetched = await fetchNews()
+      if (cancelled || !fetched) return
+      const same = JSON.stringify(fetched) === JSON.stringify(data.newsCache ?? [])
+      const next = same ? data : { ...data, newsCache: fetched }
+      if (!same) await update(next)
+      // One alert per new approved item, when the app opens.
+      try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          for (const item of unseenNews(fetched, data.newsSeenIds)) {
+            const key = `asaan-hisab-news-${item.id}`
+            if (localStorage.getItem(key)) continue
+            localStorage.setItem(key, '1')
+            new Notification('AsanAI News', { body: item.text })
+          }
+        }
+      } catch {
+        // Notifications are best-effort only
+      }
+    })()
+    return () => { cancelled = true }
+    // Run once when the app opens (data is the freshly loaded vault).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (!celebrating) return null
+  return (
+    <GoalCelebration
+      goal={celebrating}
+      onClose={() => setCelebratingId(toCelebrate.find((g) => g.id !== celebrating.id)?.id ?? null)}
+    />
+  )
 }
 
 export default function App() {
@@ -329,6 +490,7 @@ export default function App() {
 
   return (
     <StoreProvider initialData={session.data} initialMode={session.mode} pin={session.pin} salt={session.salt} deviceKeyRaw={session.deviceKeyRaw} onLock={lock}>
+      <AppWatchers />
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-[#f5f8f6]">
         <main className="flex-1 px-5 pb-32 pt-6">
           {view ? (
@@ -344,8 +506,8 @@ export default function App() {
                 </button>
                 <h1 className="text-[22px] font-extrabold tracking-tight text-[#222222]">{VIEW_TITLES[view]}</h1>
               </div>
-              {view === 'khata' ? <PaidGate featureName="Udhaar (Money Lent/Borrowed)" onOpenPlan={() => goTab('more')}><KhataScreen /></PaidGate> : null}
-              {view === 'committee' ? <PaidGate featureName="Committee (BC)" onOpenPlan={() => goTab('more')}><CommitteeScreen /></PaidGate> : null}
+              {view === 'khata' ? <PaidGate featureName="Money Lent / Borrowed" onOpenPlan={() => goTab('more')}><KhataScreen /></PaidGate> : null}
+              {view === 'committee' ? <PaidGate featureName="Committee" onOpenPlan={() => goTab('more')}><CommitteeScreen /></PaidGate> : null}
               {view === 'bills' ? <PaidGate featureName="Bills" onOpenPlan={() => goTab('more')}><BillsScreen /></PaidGate> : null}
               {view === 'goals' ? <PaidGate featureName="Savings Goals" onOpenPlan={() => goTab('more')}><GoalsScreen /></PaidGate> : null}
               {view === 'zakat' ? <PaidGate featureName="How Much Zakat" onOpenPlan={() => goTab('more')}><ZakatScreen /></PaidGate> : null}
@@ -354,6 +516,27 @@ export default function App() {
               {view === 'calendar' ? <PaidGate featureName="Spending Calendar" onOpenPlan={() => goTab('more')}><CalendarScreen /></PaidGate> : null}
               {view === 'reports' ? <PaidGate featureName="Reports" onOpenPlan={() => goTab('more')}><ReportsScreen /></PaidGate> : null}
               {view === 'insights' ? <PaidGate featureName="Tips" onOpenPlan={() => goTab('more')}><InsightsScreen /></PaidGate> : null}
+              {view === 'prices' ? <PaidGate featureName="Last Price" onOpenPlan={() => goTab('more')}><LastPriceScreen /></PaidGate> : null}
+              {view === 'promise' ? <PaidGate featureName="My Promise" onOpenPlan={() => goTab('more')}><PromiseScreen /></PaidGate> : null}
+              {view === 'monthcard' ? <PaidGate featureName="Month Card" onOpenPlan={() => goTab('more')}><MonthCardScreen /></PaidGate> : null}
+              {view === 'shop' ? <PaidGate featureName="My Shop" onOpenPlan={() => goTab('more')}><ShopScreen /></PaidGate> : null}
+              {view === 'calculator' ? <PaidGate featureName="Savings Calculator" onOpenPlan={() => goTab('more')}><SavingsCalculatorScreen onOpenGoals={() => setView('goals')} /></PaidGate> : null}
+              {view === 'gallery' ? <PaidGate featureName="Expense Photos" onOpenPlan={() => goTab('more')}><GalleryScreen /></PaidGate> : null}
+              {view === 'chat' ? <PaidGate featureName="Chat" onOpenPlan={() => goTab('more')}><ChatScreen /></PaidGate> : null}
+              {view === 'group' ? <PaidGate featureName="Group Money" onOpenPlan={() => goTab('more')}><GroupScreen /></PaidGate> : null}
+              {view === 'coming' ? <PaidGate featureName="Coming Big Expenses" onOpenPlan={() => goTab('more')}><ComingScreen /></PaidGate> : null}
+              {view === 'gullak' ? <PaidGate featureName="My Gullak" onOpenPlan={() => goTab('more')}><GullakScreen /></PaidGate> : null}
+              {view === 'ladder' ? <PaidGate featureName="Savings Ladder" onOpenPlan={() => goTab('more')}><LadderScreen /></PaidGate> : null}
+              {view === 'daycard' ? <PaidGate featureName="Today's Expenses" onOpenPlan={() => goTab('more')}><DayCardScreen /></PaidGate> : null}
+              {view === 'monthvideo' ? <PaidGate featureName="Month Video" onOpenPlan={() => goTab('more')}><MonthVideoScreen onOpenMonthCard={() => setView('monthcard')} /></PaidGate> : null}
+              {view === 'yearcard' ? <PaidGate featureName="Year Card" onOpenPlan={() => goTab('more')}><YearCardScreen /></PaidGate> : null}
+              {view === 'monthpdf' ? <PaidGate featureName="Month PDF" onOpenPlan={() => goTab('more')}><MonthPdfScreen /></PaidGate> : null}
+              {view === 'helper' ? <PaidGate featureName="Ask Helper" onOpenPlan={() => goTab('more')}><HelperScreen onNavigate={setView} /></PaidGate> : null}
+              {view === 'recurring' ? <PaidGate featureName="Monthly Fixed Expenses" onOpenPlan={() => goTab('more')}><RecurringScreen /></PaidGate> : null}
+              {view === 'cardbill' ? <PaidGate featureName="Card Bill Money" onOpenPlan={() => goTab('more')}><CardBillScreen /></PaidGate> : null}
+              {view === 'weekcard' ? <PaidGate featureName="Week Card" onOpenPlan={() => goTab('more')}><WeekCardScreen /></PaidGate> : null}
+              {view === 'excelfile' ? <PaidGate featureName="Excel File" onOpenPlan={() => goTab('more')}><ExcelFileScreen /></PaidGate> : null}
+              {view === 'asanai' ? <AsanAIScreen /> : null}
             </div>
           ) : (
             <>
@@ -376,21 +559,31 @@ export default function App() {
         </main>
 
         <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#e6ece9] bg-white/95 shadow-[0_-8px_24px_rgba(19,11,89,0.06)] backdrop-blur" aria-label="Main navigation">
-          <div className="relative grid grid-cols-6 px-1 pb-[env(safe-area-inset-bottom)]">
-            {TABS.slice(0, 2).map((t) => (
-              <NavButton key={t.id} tab={t} active={!view && tab === t.id} onClick={() => goTab(t.id)} />
-            ))}
-            <div aria-hidden="true" />
-            {TABS.slice(2).map((t) => (
-              <NavButton key={t.id} tab={t} active={!view && tab === t.id} onClick={() => goTab(t.id)} />
-            ))}
+          {/* Exact center: left tab group and right tab group are both
+              flex-1 (equal width), with a fixed 76px spacer between
+              them — so the spacer (and the + button in it) sits at the
+              mathematical center of the nav. The spacer is wider than
+              the button (56px + 5px ring each side = 66px), so the
+              button never covers Budget or History at 360–390px. */}
+          <div className="relative flex px-1 pb-[env(safe-area-inset-bottom)]">
+            <div className="flex flex-1">
+              {TABS.slice(0, 2).map((t) => (
+                <NavButton key={t.id} tab={t} active={!view && tab === t.id} onClick={() => goTab(t.id)} />
+              ))}
+            </div>
+            <div aria-hidden="true" className="w-[76px] shrink-0" />
+            <div className="flex flex-1">
+              {TABS.slice(2).map((t) => (
+                <NavButton key={t.id} tab={t} active={!view && tab === t.id} onClick={() => goTab(t.id)} />
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => openAdd('expense')}
               aria-label="Add transaction"
-              className="fab-shadow absolute -top-6 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-[#007D51] text-white ring-[5px] ring-[#f5f8f6] transition active:scale-95"
+              className="fab-shadow absolute -top-5 left-1/2 z-10 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-[#007D51] text-white ring-[5px] ring-[#f5f8f6] transition active:scale-95"
             >
-              <Icon name="plus" size={30} strokeWidth={2.4} />
+              <Icon name="plus" size={28} strokeWidth={2.4} />
             </button>
           </div>
         </nav>
@@ -411,7 +604,7 @@ function NavButton({ tab, active, onClick }: { tab: { id: Tab; label: string; ic
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex min-w-0 flex-col items-center gap-1 px-0 py-3 text-[10px] font-bold transition ${active ? 'text-[#007D51]' : 'text-gray-400'}`}
+      className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-0 py-3 text-[10px] font-bold transition ${active ? 'text-[#007D51]' : 'text-gray-400'}`}
     >
       <Icon name={tab.icon} size={22} strokeWidth={active ? 2.2 : 1.9} />
       <span className="whitespace-nowrap leading-none">{tab.label}</span>

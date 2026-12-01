@@ -5,10 +5,15 @@
  *   npx tsc --ignoreConfig src/lib/types.ts src/lib/defaults.ts src/lib/format.ts src/lib/pace.ts \
  *     src/lib/features.ts src/lib/insights.ts src/lib/zakat.ts src/lib/voice.ts src/lib/crypto.ts \
  *     src/lib/report.ts src/lib/share.ts src/lib/ocr.ts src/lib/streak.ts src/lib/score.ts \
- *     src/lib/plan.ts src/lib/assistant.ts src/lib/drive.ts \
+ *     src/lib/plan.ts src/lib/assistant.ts src/lib/drive.ts src/lib/prices.ts src/lib/promises.ts \
+ *     src/lib/cards.ts src/lib/sharedKhata.ts src/lib/shop.ts src/lib/news.ts src/lib/savingsCalc.ts \
+ *     src/lib/groups.ts src/lib/coming.ts src/lib/gullak.ts src/lib/tips.ts src/lib/helper.ts \
+ *     src/lib/sms.ts src/lib/photoStamp.ts src/lib/urduSpeech.ts src/lib/chat.ts src/lib/recurring.ts \
+ *     src/lib/cardBill.ts src/lib/excelExport.ts \
+ *     src/screens/Gallery.tsx \
  *     --outDir /tmp/ah-test --module commonjs --target es2022 \
  *     --moduleResolution bundler --skipLibCheck
- *   node tests/functional-harness.cjs /tmp/ah-test
+ *   node tests/functional-harness.cjs /tmp/ah-test/lib
  */
 const path = require('node:path')
 const root = process.argv[2] || '/tmp/ah-test'
@@ -75,7 +80,7 @@ async function main() {
     goals: [{ id: 'g1', name: 'Bike', targetAmount: 5000000, color: '#007D51', createdAt: 1 }],
   }
   const m = migrateData(v2)
-  eq('version bumped to 3', m.version, 3)
+  eq('version bumped to 4', m.version, 4)
   eq('committees default empty', m.committees.length, 0)
   eq('people preserved', m.people.length, 1)
   eq('bills preserved', m.bills.length, 1)
@@ -700,6 +705,617 @@ async function main() {
   let wrongPinThrew = false
   try { await decryptData(parsedFile.vault, '9999') } catch { wrongPinThrew = true }
   eq('drive backup wrong PIN rejected', wrongPinThrew, true)
+
+
+  // ================= v1.5.0 =================
+  const prices = lib('prices.js')
+  const promises = lib('promises.js')
+  const cards = lib('cards.js')
+  const sharedKhata = lib('sharedKhata.js')
+  const shop = lib('shop.js')
+  const news = lib('news.js')
+  const { savingsCalc } = lib('savingsCalc.js')
+  const groups = lib('groups.js')
+  const coming = lib('coming.js')
+  const gullak = lib('gullak.js')
+  const tips = lib('tips.js')
+  const helper = lib('helper.js')
+  const sms = lib('sms.js')
+  const { stampTextLines } = lib('photoStamp.js')
+  const urdu = lib('urduSpeech.js')
+  const chatLib = lib('chat.js')
+  const { salaryWarning } = lib('pace.js')
+
+  console.log('== Migration v3 -> v4 (lossless) ==')
+  const v3 = baseData()
+  v3.version = 3
+  v3.transactions.push(tx({ amount: 50000, categoryId: 'cat-food', note: 'keep me' }))
+  delete v3.priceItems; delete v3.promises; delete v3.groups; delete v3.comingExpenses; delete v3.medals
+  const v3cat = v3.categories.find((c) => c.id === 'cat-food')
+  delete v3cat.urduName; delete v3cat.color
+  const migrated = migrateData(JSON.parse(JSON.stringify(v3)))
+  eq('v4 version', migrated.version, 4)
+  eq('v4 keeps transactions', migrated.transactions.length, 1)
+  eq('v4 keeps note', migrated.transactions[0].note, 'keep me')
+  eq('v4 priceItems default', Array.isArray(migrated.priceItems) && migrated.priceItems.length === 0, true)
+  eq('v4 promises default', Array.isArray(migrated.promises) && migrated.promises.length === 0, true)
+  eq('v4 groups default', Array.isArray(migrated.groups) && migrated.groups.length === 0, true)
+  eq('v4 coming default', Array.isArray(migrated.comingExpenses) && migrated.comingExpenses.length === 0, true)
+  eq('v4 medals default', Array.isArray(migrated.medals) && migrated.medals.length === 0, true)
+  const migCat = migrated.categories.find((c) => c.id === 'cat-food')
+  eq('v4 colour backfilled', migCat.color, '#e11d48')
+  eq('v4 urduName backfilled', migCat.urduName, 'کھانا')
+  eq('v4 ownPhone default undefined', migrated.ownPhone, undefined)
+  eq('v4 onlyExpensesMode default undefined', migrated.onlyExpensesMode, undefined)
+
+  console.log('== Last Price ==')
+  let pd = baseData()
+  let r1 = prices.addPriceEntry(pd, 'Sugar 1kg', 16000, '2026-12-01', 1000)
+  pd = r1.data
+  eq('price first add no last', r1.lastPriceBefore, null)
+  let r2 = prices.addPriceEntry(pd, '  sugar 1kg ', 18000, '2026-12-10', 2000)
+  pd = r2.data
+  eq('price matched same item', r2.created, false)
+  eq('price last before exact', r2.lastPriceBefore, 16000)
+  const sugar = prices.findPriceItem(pd, 'Sugar 1kg')
+  const change = prices.priceChange(sugar)
+  eq('price diff exact', change.diff, 2000)
+  eq('price pct exact', change.pct, 12.5)
+  eq('compare text exact', prices.compareText(18000, 16000), 'Last time Rs 160 — now Rs 180. Rs 20 more.')
+  eq('compare text less', prices.compareText(15000, 16000), 'Last time Rs 160 — now Rs 150. Rs 10 less.')
+  eq('price search finds', prices.searchPriceItems(pd, 'sug').length, 1)
+  eq('price search empty', prices.searchPriceItems(pd, 'xyz').length, 0)
+
+  console.log('== My Promise ==')
+  const prd = baseData()
+  prd.transactions.push(
+    tx({ amount: 40000, categoryId: 'cat-food', date: '2026-12-03', note: 'lunch' }),
+    tx({ amount: 30000, categoryId: 'cat-food', date: '2026-12-10', note: 'dinner' }),
+    tx({ amount: 90000, categoryId: 'cat-fuel', date: '2026-12-10', note: 'petrol' }),
+    tx({ amount: 20000, categoryId: 'cat-other', date: '2026-12-12', note: 'chai at dhaba' }),
+  )
+  const foodPromise = { id: 'p1', name: 'Food limit', categoryId: 'cat-food', limit: 100000, period: 'month', startDate: '2026-12-01', createdAt: 1 }
+  const fs = promises.promiseStatus(prd, foodPromise, TODAY)
+  eq('promise spent exact', fs.spent, 70000)
+  eq('promise remaining exact', fs.remaining, 30000)
+  eq('promise kept', fs.broken, false)
+  const tightPromise = { ...foodPromise, id: 'p2', limit: 60000 }
+  const ts = promises.promiseStatus(prd, tightPromise, TODAY)
+  eq('promise broken over limit', ts.broken, true)
+  eq('promise over exact', ts.over, 10000)
+  const kwPromise = { id: 'p3', name: 'Chai limit', keyword: 'chai', limit: 10000, period: 'month', startDate: '2026-12-01', createdAt: 1 }
+  eq('promise keyword spent', promises.promiseStatus(prd, kwPromise, TODAY).spent, 20000)
+  const weekPromise = { id: 'p4', name: 'Week food', categoryId: 'cat-food', limit: 50000, period: 'week', startDate: '2026-12-14', createdAt: 1 }
+  const ws = promises.promiseStatus(prd, weekPromise, TODAY)
+  eq('promise week range start (Mon)', ws.periodStart, '2026-12-14')
+  eq('promise week range end (Sun)', ws.periodEnd, '2026-12-20')
+  eq('promise week spent zero (entries outside week)', ws.spent, 0)
+
+  console.log('== Month Card + Goal Done ==')
+  const mcd = baseData()
+  mcd.transactions.push(
+    tx({ type: 'income', amount: 8000000, date: '2026-12-01', categoryId: undefined, note: 'Salary' }),
+    tx({ amount: 100000, categoryId: 'cat-food', date: '2026-12-02' }),
+    tx({ amount: 50000, categoryId: 'cat-fuel', date: '2026-12-03' }),
+    tx({ amount: 25000, categoryId: 'cat-food', date: '2026-12-04' }),
+  )
+  const mc = cards.monthCardData(mcd, '2026-12', TODAY)
+  eq('month card spent exact', mc.spent, 175000)
+  eq('month card income exact', mc.income, 8000000)
+  eq('month card saved exact', mc.saved, 7825000)
+  eq('month card top category', mc.topCategoryName, 'Food')
+  eq('month card top amount', mc.topCategoryAmount, 125000)
+  const goalData = baseData()
+  const bikeGoal = { id: 'g1', name: 'Bike', targetAmount: 100000, createdAt: 1 }
+  goalData.goals.push(bikeGoal)
+  goalData.transactions.push(tx({ type: 'goal', amount: 100000, date: '2026-12-05', goalId: 'g1', goalDirection: 'in' }))
+  eq('goal ready to celebrate', cards.goalsToCelebrate(goalData).length, 1)
+  const celebrated = cards.markGoalCelebrated(goalData, 'g1', TODAY)
+  eq('goal celebrated once', cards.goalsToCelebrate(celebrated).length, 0)
+  eq('medal added once', celebrated.medals.length, 1)
+  const celebrated2 = cards.markGoalCelebrated(celebrated, 'g1', TODAY)
+  eq('medal not duplicated', celebrated2.medals.length, 1)
+  eq('goal card amount exact', cards.goalCardData(goalData, bikeGoal, TODAY).saved, 100000)
+
+  console.log('== Shared Khata round-trip ==')
+  const sender = baseData()
+  sender.profileName = 'Ahmed'
+  const bilal = { id: 'person-bilal', name: 'Bilal', createdAt: 1 }
+  sender.people.push(bilal)
+  sender.transactions.push(
+    tx({ id: 'k1', type: 'khata', amount: 200000, date: '2026-12-01', khataPersonId: 'person-bilal', khataDirection: 'gave', note: 'loan' }),
+    tx({ id: 'k2', type: 'khata', amount: 50000, date: '2026-12-05', khataPersonId: 'person-bilal', khataDirection: 'received', note: 'part back' }),
+  )
+  const file = sharedKhata.buildSharedKhata(sender, 'person-bilal')
+  eq('shared file entries', file.entries.length, 2)
+  const statement = sharedKhata.sharedKhataStatement(sender, 'person-bilal')
+  check('statement has balance Rs 1,500', statement.includes('1,500'))
+  const decoded = sharedKhata.decodeSharedKhata(sharedKhata.encodeSharedKhata(file))
+  eq('encode/decode round-trip', decoded.entries.length, 2)
+  const receiver = baseData()
+  receiver.profileName = 'Bilal'
+  const preview = sharedKhata.previewSharedKhataImport(receiver, decoded, 'wallet-cash')
+  eq('preview new entries', preview.newEntries, 2)
+  eq('preview balance after (mirror, to pay)', preview.balanceAfter, -150000)
+  const imported = sharedKhata.importSharedKhata(receiver, decoded, 'wallet-cash')
+  eq('import added', imported.added, 2)
+  const ahmedPerson = imported.data.people.find((p) => p.name === 'Ahmed')
+  eq('import mirrors balance', personBalance(imported.data, ahmedPerson.id), -150000)
+  const imported2 = sharedKhata.importSharedKhata(imported.data, decoded, 'wallet-cash')
+  eq('second import adds nothing', imported2.added, 0)
+  eq('second import balance same', personBalance(imported2.data, ahmedPerson.id), -150000)
+
+  console.log('== Voice: where did money go ==')
+  eq('parse roman urdu', parseQuestion('paisa kahan gaya'), 'whereMoneyWent')
+  eq('parse urdu script', parseQuestion('پیسہ کہاں گیا'), 'whereMoneyWent')
+  eq('parse english', parseQuestion('where did my money go'), 'whereMoneyWent')
+  const wmg = answerQuestion(mcd, 'whereMoneyWent', TODAY)
+  check('answer names Food Rs 1,250', wmg.includes('Food') && wmg.includes('1,250'))
+  check('answer total Rs 1,750', wmg.includes('1,750'))
+  eq('empty month honest', answerQuestion(baseData(), 'whereMoneyWent', TODAY), 'No spending this month yet.')
+
+  console.log('== Salary warning ==')
+  const swd = baseData() // Cash 30,000 + Bank 100,000 = Rs 130,000 in hand, cycleDay 1
+  const sw = salaryWarning(swd, new Date(2026, 11, 27)) // Dec 27 → Jan 1 salary in 5 days (27..31 + Jan 1 = 6 days incl today)
+  eq('salary days exact', sw.daysToSalary, 5)
+  eq('salary in hand exact', sw.inHand, 13000000)
+  eq('salary cap floor exact', sw.dailyCap, Math.floor(13000000 / 5))
+  eq('salary visible near payday', sw.visible, true)
+  const noSalary = baseData(); noSalary.salary = 0
+  eq('salary hidden when salary 0', salaryWarning(noSalary, TODAY), null)
+
+  console.log('== Shop Mode ==')
+  const shopd = baseData()
+  const cust = { id: 'person-cust', name: 'Customer', createdAt: 1 }
+  shopd.people.push(cust)
+  shopd.transactions.push(
+    ...shop.buildShopSale(shopd, { amount: 500000, date: '2026-12-15', note: 'day sale', saleType: 'cash' }),
+    ...shop.buildShopSale(shopd, { amount: 200000, date: '2026-12-10', note: 'goods', saleType: 'udhaar', personId: 'person-cust' }),
+    shop.buildShopExpense(shopd, { amount: 100000, date: '2026-12-10', note: 'stock', category: 'Stock' }),
+    shop.buildShopCredit(shopd, { personId: 'person-cust', direction: 'received', amount: 50000, date: '2026-12-12', note: 'paid back' }),
+  )
+  const ss = shop.shopSummary(shopd, '2026-12', TODAY)
+  eq('shop today sale exact', ss.todaySale, 500000)
+  eq('shop month sale exact', ss.monthSale, 700000)
+  eq('shop month expenses exact', ss.monthExpenses, 100000)
+  eq('shop profit exact', ss.profit, 600000)
+  eq('shop outstanding exact', ss.outstanding, 150000)
+  eq('shop cash exact (cash sale + paid back - expenses)', ss.shopCash, 450000)
+  eq('shop credit not in personal khata', personBalance(shopd, 'person-cust'), 0)
+  eq('shop does not move personal wallet', walletBalance(shopd, 'wallet-cash'), 3000000)
+  const paceShop = computePace(shopd, TODAY)
+  eq('shop does not count in pace spent', paceShop.spent, 0)
+  eq('video kind youtube', shop.videoKind('https://www.youtube.com/watch?v=abc123'), 'youtube')
+  eq('video kind empty', shop.videoKind(''), null)
+
+  console.log('== News feed (owner approval rule) ==')
+  const feed = news.parseNewsFeed([
+    { id: 'n2', date: '2026-12-02', text: 'Newer approved', approved: true },
+    { id: 'n1', date: '2026-12-01', text: 'Older approved', approved: true },
+    { id: 'n3', date: '2026-12-03', text: 'Not approved', approved: false },
+    { id: 'bad', text: 42 },
+  ])
+  eq('feed parse drops bad items', feed.length, 3)
+  const approved = news.approvedNews(feed)
+  eq('approved only', approved.length, 2)
+  eq('approved newest first', approved[0].id, 'n2')
+  eq('seed items all unapproved', news.DEFAULT_NEWS.every((n) => n.approved === false), true)
+  eq('unseen detection', news.unseenNews(feed, ['n1']).length, 1)
+  eq('unseen excludes unapproved', news.unseenNews(feed, []).length, 2)
+
+  console.log('== Savings calculator ==')
+  eq('100/day per year', savingsCalc(10000, 'day').perYear, 3650000)
+  eq('100/day per month', savingsCalc(10000, 'day').perMonth, Math.round(3650000 / 12))
+  eq('100/day 5 years', savingsCalc(10000, 'day').per5Years, 18250000)
+  eq('500/week per year', savingsCalc(50000, 'week').perYear, 2600000)
+  eq('1000/month per year', savingsCalc(100000, 'month').perYear, 1200000)
+  eq('1000/month per month exact', savingsCalc(100000, 'month').perMonth, 100000)
+
+  console.log('== Udhaar age + warnings ==')
+  eq('age exact days', F.udhaarAgeDays('2026-11-15', TODAY), 30)
+  eq('30 days not red', F.isOldUdhaar(30), false)
+  eq('31 days red', F.isOldUdhaar(31), true)
+  const aged = baseData()
+  const old = { id: 'person-old', name: 'Old Bhai', createdAt: 1 }
+  aged.people.push(old)
+  aged.transactions.push(tx({ type: 'khata', amount: 100000, date: '2026-11-10', khataPersonId: 'person-old', khataDirection: 'gave' }))
+  eq('person age oldest open', F.personUdhaarAge(aged, 'person-old', TODAY), 35)
+  eq('old warning fires', F.oldUdhaarWarnings(aged, TODAY).length, 1)
+  aged.udhaarWarnSnooze = { 'person-old': '2026-12-20' }
+  eq('snooze respected', F.oldUdhaarWarnings(aged, TODAY).length, 0)
+  aged.udhaarWarnSnooze = { 'person-old': '2026-12-10' }
+  eq('snooze expired fires again', F.oldUdhaarWarnings(aged, TODAY).length, 1)
+  aged.transactions.push(tx({ type: 'khata', amount: 100000, date: '2026-12-14', khataPersonId: 'person-old', khataDirection: 'received' }))
+  eq('settled no age', F.personUdhaarAge(aged, 'person-old', TODAY), null)
+  eq('settled no warning', F.oldUdhaarWarnings(aged, TODAY).length, 0)
+
+  console.log('== Busiest day + spending time ==')
+  const wd = baseData()
+  wd.transactions.push(
+    tx({ amount: 30000, categoryId: 'cat-food', date: '2026-12-11' }), // Friday
+    tx({ amount: 20000, categoryId: 'cat-food', date: '2026-12-04' }), // Friday
+    tx({ amount: 10000, categoryId: 'cat-food', date: '2026-12-14' }), // Monday
+  )
+  const busiest = F.busiestDay(wd, 3, TODAY)
+  eq('busiest is Friday', busiest.day, 'Fri')
+  eq('busiest total exact', busiest.total, 50000)
+  eq('day part 4am night', F.dayPartOf(new Date(2026, 11, 15, 4, 0).getTime()), 'Night')
+  eq('day part 5am morning', F.dayPartOf(new Date(2026, 11, 15, 5, 0).getTime()), 'Morning')
+  eq('day part 12pm afternoon', F.dayPartOf(new Date(2026, 11, 15, 12, 0).getTime()), 'Afternoon')
+  eq('day part 5pm evening', F.dayPartOf(new Date(2026, 11, 15, 17, 0).getTime()), 'Evening')
+  eq('day part 9pm night', F.dayPartOf(new Date(2026, 11, 15, 21, 0).getTime()), 'Night')
+  eq('no time excluded', F.dayPartOf(0), null)
+
+  console.log('== Year savings + household ==')
+  const yd = baseData()
+  for (let m = 1; m <= 12; m++) {
+    const ym = `2026-${String(m).padStart(2, '0')}`
+    yd.transactions.push(tx({ type: 'income', amount: 100000, date: `${ym}-01`, categoryId: undefined }))
+    yd.transactions.push(tx({ amount: 60000, categoryId: 'cat-food', date: `${ym}-05` }))
+  }
+  const yearSavings = F.monthlySavings(yd, 12, TODAY)
+  eq('year savings 12 months', yearSavings.length, 12)
+  eq('year savings each month exact', yearSavings.every((s) => s.saved === 40000), true)
+  eq('year cumulative exact', yearSavings[yearSavings.length - 1].cumulative, 480000)
+  const famH = baseData()
+  famH.familyMembers.push({ id: 'm2', name: 'Wife', color: '#db2777', createdAt: 1 })
+  famH.transactions.push(
+    tx({ amount: 70000, categoryId: 'cat-food', date: '2026-12-03' }),
+    tx({ amount: 30000, categoryId: 'cat-grocery', date: '2026-12-04', memberId: 'm2' }),
+  )
+  const household = F.householdSummary(famH, '2026-12')
+  eq('household total exact', household.total, 100000)
+  eq('household shares sum to total', household.shares.reduce((s, x) => s + x.spent, 0), 100000)
+  eq('household pct exact', household.shares.find((s) => s.memberId === 'm2').pct, 30)
+
+  console.log('== Group Money ==')
+  const shares = groups.equalShares(10000, ['a', 'b', 'c'])
+  eq('equal split remainder first members', `${shares.a},${shares.b},${shares.c}`, '3334,3333,3333')
+  eq('equal split sums exact', shares.a + shares.b + shares.c, 10000)
+  const group = {
+    id: 'grp1', name: 'Trip', createdAt: 1,
+    members: [{ id: 'a', name: 'Ali' }, { id: 'b', name: 'Bilal' }, { id: 'c', name: 'Chand' }],
+    expenses: [groups.buildGroupExpense({ id: 'ge1', paidBy: 'a', amount: 90000, note: 'food', date: '2026-12-10', memberIds: ['a', 'b', 'c'] })],
+    settles: [],
+  }
+  const balances = groups.groupBalances(group)
+  eq('group balances net zero', balances.reduce((s, b) => s + b.balance, 0), 0)
+  eq('payer balance exact', balances.find((b) => b.memberId === 'a').balance, 60000)
+  const suggestions = groups.settleSuggestions(group)
+  eq('settle suggestions count', suggestions.length, 2)
+  eq('settle suggestion amounts', suggestions.every((s) => s.amount === 30000 && s.to === 'a'), true)
+  eq('custom shares ok', groups.customSharesOk(10000, { a: 5000, b: 5000 }), true)
+  eq('custom shares bad sum', groups.customSharesOk(10000, { a: 5000, b: 4000 }), false)
+
+  console.log('== Coming expenses ==')
+  const cd = baseData()
+  cd.comingExpenses.push(
+    { id: 'c1', name: 'School fees', amount: 1500000, date: '2026-12-22', createdAt: 1 },
+    { id: 'c2', name: 'Eid shopping', amount: 2000000, date: '2027-03-20', createdAt: 1 },
+    { id: 'c3', name: 'Bike repair', amount: 300000, date: '2026-12-10', createdAt: 1 },
+  )
+  eq('coming total exact', coming.comingTotal(cd), 3800000)
+  eq('coming sorted soonest first', coming.comingSorted(cd)[0].id, 'c3')
+  eq('days until exact', coming.daysUntil('2026-12-22', TODAY), 7)
+  eq('coming soon within 7 days (incl past)', coming.comingSoon(cd, TODAY).length, 2)
+
+  console.log('== Gullak ==')
+  const gd = baseData()
+  gd.transactions.push(gullak.buildGullakDeposit({ amount: 20000, walletId: 'wallet-cash', date: '2026-12-05' }))
+  gd.transactions.push(gullak.buildGullakDeposit({ amount: 10000, walletId: 'wallet-cash', date: '2026-12-06' }))
+  eq('gullak balance exact', gullak.gullakBalance(gd), 30000)
+  eq('gullak wallet down', walletBalance(gd, 'wallet-cash'), 3000000 - 30000)
+  eq('gullak not in pace spent', computePace(gd, TODAY).spent, 0)
+  const gst = gullak.gullakStatus(gd, TODAY)
+  eq('gullak locked mid-cycle', gst.locked, true)
+  eq('gullak days left exact', gst.daysLeft, 16)
+  const openTxs = gullak.buildGullakOpen(gd, { walletId: 'wallet-cash', date: '2026-12-15' })
+  gd.transactions.push(...openTxs)
+  eq('gullak opened to zero', gullak.gullakBalance(gd), 0)
+  eq('gullak wallet restored', walletBalance(gd, 'wallet-cash'), 3000000)
+  eq('gullak empty open no txs', gullak.buildGullakOpen(gd, { walletId: 'wallet-cash', date: '2026-12-15' }).length, 0)
+
+  console.log('== Biggest purchase + repeat + salary card ==')
+  const bd = baseData()
+  bd.transactions.push(
+    tx({ amount: 99900, categoryId: 'cat-other', date: '2026-12-08', note: 'too old' }),
+    tx({ amount: 50000, categoryId: 'cat-food', date: '2026-12-09', note: 'boundary in' }),
+    tx({ amount: 40000, categoryId: 'cat-food', date: '2026-12-15', note: 'today' }),
+  )
+  eq('biggest in 7 days (day -7 out, day -6 in)', F.biggestPurchase(bd, TODAY).note, 'boundary in')
+  const rd = baseData()
+  rd.transactions.push(
+    tx({ amount: 10000, categoryId: 'cat-food', date: '2026-12-13', note: 'Chai' }),
+    tx({ amount: 10000, categoryId: 'cat-food', date: '2026-12-14', note: 'chai' }),
+    tx({ amount: 50000, categoryId: 'cat-fuel', date: '2026-12-14', note: 'petrol' }),
+  )
+  const freq = F.frequentExpenses(rd)
+  eq('frequent grouped case-insensitive', freq.length, 1)
+  eq('frequent count exact', freq[0].count, 2)
+  const repeat = F.buildRepeatExpense(rd.transactions[0], '2026-12-15')
+  eq('repeat amount exact', repeat.amount, 10000)
+  eq('repeat today date', repeat.date, '2026-12-15')
+  rd.transactions.push(repeat)
+  eq('repeat counts in pace', computePace(rd, TODAY).spent, 10000 + 10000 + 50000 + 10000)
+  const sc = baseData()
+  sc.transactions.push(
+    tx({ type: 'income', amount: 8000000, date: '2026-12-01', categoryId: undefined }),
+    tx({ amount: 100000, categoryId: 'cat-food', date: '2026-12-05' }),
+    tx({ type: 'goal', amount: 50000, date: '2026-12-06', goalId: 'g1', goalDirection: 'in' }),
+    tx({ type: 'khata', amount: 20000, date: '2026-12-07', khataPersonId: 'px', khataDirection: 'gave' }),
+  )
+  const salaryCardData = F.salaryCard(sc, TODAY)
+  eq('salary card income', salaryCardData.income, 8000000)
+  eq('salary card spent', salaryCardData.spent, 100000)
+  eq('salary card saved', salaryCardData.saved, 50000)
+  eq('salary card udhaar given', salaryCardData.udhaarGiven, 20000)
+  eq('salary card left exact', salaryCardData.left, 8000000 - 100000 - 50000 - 20000)
+
+  console.log('== Savings ladder + tips ==')
+  const ld = baseData()
+  ld.savingsLadder = { startAmount: 100000, stepAmount: 10000, startMonth: '2026-10' }
+  ld.transactions.push(
+    tx({ type: 'income', amount: 500000, date: '2026-10-01', categoryId: undefined }),
+    tx({ amount: 380000, categoryId: 'cat-food', date: '2026-10-05' }),
+    tx({ type: 'income', amount: 500000, date: '2026-11-01', categoryId: undefined }),
+    tx({ amount: 400000, categoryId: 'cat-food', date: '2026-11-05' }),
+  )
+  const ladder = F.savingsLadder(ld, TODAY)
+  eq('ladder month 1 target', ladder[0].target, 100000)
+  eq('ladder month 2 target rises', ladder[1].target, 110000)
+  eq('ladder actual month 1', ladder[0].actual, 120000)
+  eq('ladder met month 1', ladder[0].met, true)
+  eq('ladder missed month 2', ladder[1].met, false)
+  eq('tip same day same', tips.tipForDate(TODAY) === tips.tipForDate(TODAY), true)
+  check('tip next day different', tips.tipForDate(TODAY) !== tips.tipForDate(new Date(2026, 11, 16)))
+  const tipData = baseData()
+  tipData.transactions.push(tx({ amount: 90000, categoryId: 'cat-food', date: '2026-12-03' }), tx({ amount: 10000, categoryId: 'cat-fuel', date: '2026-12-04' }))
+  check('data tip picks top category', (tips.dataTip(tipData, TODAY) ?? '').includes('Food'))
+
+  console.log('== Star days + year card + day card + video frames ==')
+  const std = baseData()
+  std.monthlyBudget = 3100000 // Dec: 31 days → daily limit Rs 1,000 = 100000 paisa
+  std.transactions.push(
+    tx({ amount: 50000, categoryId: 'cat-food', date: '2026-12-02' }),
+    tx({ amount: 150000, categoryId: 'cat-food', date: '2026-12-03' }),
+    tx({ amount: 20000, categoryId: 'cat-food', date: '2026-12-04' }),
+  )
+  const starMap = new Map(F.starDaysInMonth(std, '2026-12', TODAY).map((s) => [s.date, s.star]))
+  eq('within limit star', starMap.get('2026-12-02'), true)
+  eq('over limit no star', starMap.get('2026-12-03'), false)
+  eq('zero spend day star', starMap.get('2026-12-01'), true)
+  const least = F.leastSpendingDay(std, '2026-12', TODAY)
+  eq('least spending day (tie -> earliest)', least.date, '2026-12-01')
+  const noBudget = baseData(); noBudget.monthlyBudget = 0
+  eq('no budget no stars', F.starCountInMonth(noBudget, '2026-12', TODAY), 0)
+  const yc = cards.yearCardData(yd, 2026, TODAY)
+  eq('year card income exact', yc.income, 1200000)
+  eq('year card spent exact', yc.spent, 720000)
+  eq('year card saved exact', yc.saved, 480000)
+  eq('year card top category', yc.topCategoryName, 'Food')
+  const dc = cards.dayCardData(bd, '2026-12-15')
+  eq('day card items', dc.items.length, 1)
+  eq('day card total exact', dc.total, 40000)
+  eq('day card empty day', cards.dayCardData(bd, '2026-12-01').items.length, 0)
+  const frames = cards.monthVideoFrames(mcd, '2026-12', TODAY)
+  check('video frames have spent figure', frames.some((f) => f.lines.some((l) => l.includes('1,750'))))
+  check('video frames empty month honest', cards.monthVideoFrames(baseData(), '2026-12', TODAY).some((f) => f.lines.some((l) => l.includes('No entries'))))
+
+  console.log('== Daily limit alarm + note search + gallery grouping ==')
+  eq('crossed at exact reach', F.dailyLimitCrossed(50000, 50000, 100000), true)
+  eq('not crossed below', F.dailyLimitCrossed(50000, 40000, 100000), false)
+  eq('already over no fire', F.dailyLimitCrossed(120000, 10000, 100000), false)
+  eq('limit zero no fire', F.dailyLimitCrossed(0, 10000, 0), false)
+  const nd = baseData()
+  nd.transactions.push(tx({ amount: 15000, categoryId: 'cat-food', date: '2026-12-05', note: 'biryani party' }))
+  eq('note searchable', F.searchExpenses(nd, 'biryani').matches.length, 1)
+  const galleryMod = lib('../screens/Gallery.js')
+  const gd2 = baseData()
+  gd2.transactions.push(
+    tx({ amount: 1000, categoryId: 'cat-food', date: '2026-12-03', receiptId: 'r1' }),
+    tx({ amount: 2000, categoryId: 'cat-food', date: '2026-11-03', receiptId: 'r2' }),
+    tx({ amount: 3000, categoryId: 'cat-food', date: '2026-12-04' }),
+  )
+  eq('gallery groups by month', galleryMod.expensePhotosInMonth(gd2.transactions, '2026-12').length, 1)
+
+  console.log('== Ask Helper ==')
+  const hd = baseData()
+  hd.transactions.push(
+    tx({ amount: 10000, categoryId: 'cat-food', date: '2026-12-15', note: 'chai' }),
+    tx({ amount: 50000, categoryId: 'cat-fuel', date: '2026-12-15', note: 'petrol' }),
+  )
+  const beforeCount = hd.transactions.length
+  const h1 = helper.parseHelperCommand('chai 100', hd)
+  eq('helper chai is confirm', h1.kind, 'confirm')
+  check('helper chai detail has Rs 100', h1.detail.includes('100'))
+  eq('helper parse does not write', hd.transactions.length, beforeCount)
+  const afterChai = h1.apply(hd)
+  eq('helper confirm writes one', afterChai.transactions.length, beforeCount + 1)
+  eq('helper chai amount exact', afterChai.transactions[afterChai.transactions.length - 1].amount, 10000)
+  const h2 = helper.parseHelperCommand('add 500 petrol', hd)
+  eq('helper petrol category', h2.apply(hd).transactions.at(-1).categoryId, 'cat-fuel')
+  const h3 = helper.parseHelperCommand('add 1,500 petrol', hd)
+  eq('helper comma amount', h3.apply(hd).transactions.at(-1).amount, 150000)
+  const h4 = helper.parseHelperCommand('2k petrol', hd)
+  eq('helper k amount', h4.apply(hd).transactions.at(-1).amount, 200000)
+  const h5 = helper.parseHelperCommand('add 50000 salary', hd)
+  eq('helper income type', h5.apply(hd).transactions.at(-1).type, 'income')
+  const h6 = helper.parseHelperCommand('Ali ko 2000 udhaar', hd)
+  const afterUdhaar = h6.apply(hd)
+  eq('helper udhaar person created', afterUdhaar.people.some((p) => p.name === 'Ali'), true)
+  eq('helper udhaar amount', afterUdhaar.transactions.at(-1).amount, 200000)
+  const h7 = helper.parseHelperCommand('balance kitna hai?', hd)
+  eq('helper balance is answer', h7.kind, 'answer')
+  check('helper balance figure', h7.text.includes('129,400'))
+  const h8 = helper.parseHelperCommand('food par kitna kharch hua?', hd)
+  check('helper category total exact', h8.text.includes('Rs 100'))
+  const h9 = helper.parseHelperCommand('delete last expense', hd)
+  eq('helper delete is confirm', h9.kind, 'confirm')
+  check('helper delete shows exact entry', /petrol|Fuel|chai|Food/.test(h9.detail) && h9.detail.includes('2026-12-15'))
+  eq('helper delete applies', h9.apply(hd).transactions.length, beforeCount - 1)
+  const h10 = helper.parseHelperCommand('delete chai', hd)
+  eq('helper delete by match', h10.apply(hd).transactions.some((t) => t.note === 'chai'), false)
+  const h11 = helper.parseHelperCommand('set food budget 15000', hd)
+  eq('helper budget set', h11.apply(hd).budgets['cat-food'], 1500000)
+  const h12 = helper.parseHelperCommand('open reports', hd)
+  eq('helper open screen', h12.kind === 'open' && h12.view === 'reports', true)
+  const h13 = helper.parseHelperCommand('how to add a bill?', hd)
+  check('helper how-to answer', h13.kind === 'answer' && h13.text.includes('Bills'))
+  const h14 = helper.parseHelperCommand('what can you do?', hd)
+  check('helper capabilities list', h14.kind === 'answer' && h14.text.includes('Add expense'))
+  const h15 = helper.parseHelperCommand('xyzzy plugh', hd)
+  eq('helper unknown honest', h15.kind, 'unknown')
+  eq('helper no writes happened on hd', hd.transactions.length, beforeCount)
+
+  console.log('== Month SMS + photo stamp + urdu names ==')
+  const smsText = sms.monthSmsText(mcd, '2026-12')
+  check('sms income figure', smsText.includes('80,000'))
+  check('sms spent figure', smsText.includes('1,750'))
+  check('sms top category', smsText.includes('Food'))
+  eq('sms link format', sms.monthSmsLink('0300 1234567', 'hello world'), 'sms:+923001234567?&body=hello%20world')
+  const stampLines = stampTextLines(150000, 'Food', '15 Dec 2026')
+  eq('stamp amount line', stampLines[0], 'Rs 1,500')
+  eq('stamp sub line', stampLines[1], 'Food · 15 Dec 2026')
+  const fresh = newAppData({ profileName: 'T', salary: 1, cycleDay: 1, wallets: defaultWallets() })
+  eq('urdu name default food', fresh.categories.find((c) => c.id === 'cat-food').urduName, 'کھانا')
+  eq('urdu name default fuel', fresh.categories.find((c) => c.id === 'cat-fuel').urduName, 'پٹرول')
+
+  console.log('== Urdu speech ==')
+  eq('urdu words 500', urdu.urduNumberWords(500), 'پانچ سو')
+  eq('urdu words 2500', urdu.urduNumberWords(2500), 'دو ہزار پانچ سو')
+  eq('urdu words 150000', urdu.urduNumberWords(150000), 'ایک لاکھ پچاس ہزار')
+  eq('urdu words 100', urdu.urduNumberWords(100), 'ایک سو')
+  eq('spoken amount', urdu.spokenAmountUrdu(50000), 'پانچ سو روپے')
+  const spokenToday = urdu.spokenAnswerUrdu(hd, 'todaySpent', TODAY)
+  check('spoken today has urdu figure', spokenToday.includes('چھ سو روپے'))
+  const spokenWmg = urdu.spokenAnswerUrdu(mcd, 'whereMoneyWent', TODAY)
+  check('spoken where-money-went has urdu', /[\u0600-\u06FF]/.test(spokenWmg) && spokenWmg.includes('ایک ہزار دو سو پچاس'))
+  eq('chunk sentences', urdu.chunkSentences('ایک۔ دو۔ تین۔').length, 3)
+  const fakeVoices = [
+    { name: 'English US', lang: 'en-US' },
+    { name: 'Urdu Basic', lang: 'ur-PK' },
+    { name: 'Google Urdu', lang: 'ur-PK' },
+  ]
+  eq('voice picker prefers natural urdu', urdu.pickUrduVoice(fakeVoices).name, 'Google Urdu')
+  eq('voice picker none', urdu.pickUrduVoice([{ name: 'English', lang: 'en-US' }]), null)
+
+  console.log('== Chat client helpers (pure) ==')
+  eq('normalize 03xx', chatLib.normalizeChatPhone('0300 1234567'), '+923001234567')
+  eq('normalize +92 spaced', chatLib.normalizeChatPhone('+92 300 1234567'), '+923001234567')
+  eq('normalize 92 no plus', chatLib.normalizeChatPhone('923001234567'), '+923001234567')
+  check('invite text has link', chatLib.inviteText().includes('https://asantechpvt-eng.github.io/asaan-hisab/'))
+  check('invite whatsapp format', chatLib.inviteWhatsAppLink('0300 1234567').startsWith('https://wa.me/923001234567?text='))
+  check('invite sms format', chatLib.inviteSmsLink('0300 1234567').startsWith('sms:+923001234567?&body='))
+  const hash = await chatLib.hashPhone('+923001234567')
+  eq('hash is sha256 of normalized', hash, createHash('sha256').update('+923001234567').digest('hex'))
+
+  console.log('== Only Expenses Mode (logic) ==')
+  const om = migrateData({ ...JSON.parse(JSON.stringify(baseData())), onlyExpensesMode: true })
+  eq('mode persists in migration', om.onlyExpensesMode, true)
+  om.transactions.push(tx({ amount: 25000, categoryId: 'cat-food', date: '2026-12-15' }))
+  eq('mode expense counts in pace when off', computePace({ ...om, onlyExpensesMode: false }, TODAY).spent, 25000)
+
+  console.log('== Freemium gates (v1.5.0 features use paidUnlocked) ==')
+  const freeData150 = baseData()
+  freeData150.trialStartedAt = Date.now() - 10 * 24 * 60 * 60 * 1000
+  freeData150.paidUntil = undefined
+  eq('free after trial locked', plan.paidUnlocked(freeData150), false)
+  const trialData150 = baseData()
+  trialData150.trialStartedAt = Date.now()
+  eq('trial unlocked', plan.paidUnlocked(trialData150), true)
+  const paidData150 = baseData()
+  paidData150.paidUntil = '2027-12-31'
+  eq('paid unlocked', plan.paidUnlocked(paidData150), true)
+
+  console.log('== Monthly Fixed Expenses (recurring) ==')
+  const recurring = lib('recurring.js')
+  const recd = baseData()
+  const rentRule = { id: 'rule-rent', name: 'House Rent', amount: 2500000, categoryId: 'cat-rent', walletId: 'wallet-bank', dayOfMonth: 5, startMonth: '2026-12', active: true, generatedMonths: [], createdAt: 1 }
+  recd.recurringRules.push(rentRule)
+  const beforeDay = recurring.runRecurringRules(recd, new Date(2026, 11, 4))
+  eq('recurring before day creates none', beforeDay.created.length, 0)
+  const onDay = recurring.runRecurringRules(recd, new Date(2026, 11, 5))
+  eq('recurring on day creates one', onDay.created.length, 1)
+  eq('recurring entry date exact', onDay.created[0].date, '2026-12-05')
+  eq('recurring entry tagged auto', onDay.created[0].tags.includes('auto'), true)
+  const reopen = recurring.runRecurringRules(onDay.data, new Date(2026, 11, 20))
+  eq('recurring reopen no dup', reopen.created.length, 0)
+  eq('recurring counts in pace', computePace(onDay.data, TODAY).spent, 2500000)
+  // Deleted auto entry is not recreated
+  const afterDelete = { ...onDay.data, transactions: onDay.data.transactions.filter((t) => !t.recurringId) }
+  eq('recurring deleted not recreated', recurring.runRecurringRules(afterDelete, new Date(2026, 11, 25)).created.length, 0)
+  // Backfill missed months
+  const backfillData = baseData()
+  backfillData.recurringRules.push({ ...rentRule, id: 'rule-bf', startMonth: '2026-09', generatedMonths: [] })
+  const backfill = recurring.runRecurringRules(backfillData, TODAY)
+  eq('recurring backfill Sep-Dec = 4', backfill.created.length, 4)
+  eq('recurring backfill dates', backfill.created.map((t) => t.date).join(','), '2026-09-05,2026-10-05,2026-11-05,2026-12-05')
+  // Paused rule creates nothing
+  const pausedData = baseData()
+  pausedData.recurringRules.push({ ...rentRule, id: 'rule-paused', active: false })
+  eq('recurring paused creates none', recurring.runRecurringRules(pausedData, TODAY).created.length, 0)
+  eq('recurring next date after generated', recurring.nextRecurringDate(onDay.data.recurringRules[0], new Date(2026, 11, 20)), '2027-01-05')
+  eq('recurring next date paused null', recurring.nextRecurringDate({ ...rentRule, active: false }, TODAY), null)
+
+
+  const cardBillLib = lib('cardBill.js')
+  const excelLib = lib('excelExport.js')
+
+  console.log('== Labels ==')
+  const labd = baseData()
+  labd.transactions.push(
+    tx({ amount: 30000, categoryId: 'cat-food', date: '2026-12-03', note: 'lunch', tags: ['Outside'] }),
+    tx({ amount: 20000, categoryId: 'cat-food', date: '2026-12-04', note: 'dinner', tags: ['Outside', 'Friend'] }),
+    tx({ amount: 10000, categoryId: 'cat-grocery', date: '2026-12-05', note: 'milk', tags: ['Home'] }),
+    tx({ amount: 5000, categoryId: 'cat-food', date: '2026-11-05', note: 'old', tags: ['Outside'] }),
+  )
+  const lt = F.labelTotals(labd, '2026-12')
+  eq('label Outside total exact', lt.find((l) => l.label === 'Outside').total, 50000)
+  eq('label Friend total exact', lt.find((l) => l.label === 'Friend').total, 20000)
+  eq('label Home total exact', lt.find((l) => l.label === 'Home').total, 10000)
+  eq('label filter by tag', labd.transactions.filter((t) => t.tags.includes('Outside')).length, 3)
+  check('label searchable in Find Spending', F.searchExpenses(labd, 'Outside').matches.length >= 2)
+  check('allLabels has defaults + custom', F.allLabels(labd).includes('Home') && F.allLabels(labd).includes('Outside'))
+
+  console.log('== Card Bill Money ==')
+  const cbd = baseData()
+  cbd.cardBill = { amount: 4500000, dueDate: '2026-12-18' }
+  cbd.transactions.push(cardBillLib.buildReserveAdd({ amount: 2000000, walletId: 'wallet-cash', date: '2026-12-10' }))
+  eq('card bill reserved exact', cardBillLib.cardBillReserved(cbd), 2000000)
+  eq('card bill wallet down', walletBalance(cbd, 'wallet-cash'), 3000000 - 2000000)
+  eq('card bill not in pace spent', computePace(cbd, TODAY).spent, 0)
+  const cbs = cardBillLib.cardBillStatus(cbd, TODAY)
+  eq('card bill days left exact', cbs.daysLeft, 3)
+  eq('card bill pct exact', cbs.pct, 44)
+  eq('card bill due soon', cbs.dueSoon, true)
+  const releases = cardBillLib.buildReserveRelease(cbd, { walletId: 'wallet-cash', date: '2026-12-15' })
+  cbd.transactions.push(...releases)
+  eq('card bill released to zero', cardBillLib.cardBillReserved(cbd), 0)
+  eq('card bill wallet restored', walletBalance(cbd, 'wallet-cash'), 3000000)
+  eq('card bill status null without bill', cardBillLib.cardBillStatus(baseData(), TODAY), null)
+
+  console.log('== Excel File (CSV) ==')
+  const csv = excelLib.monthCsv(mcd, '2026-12')
+  check('csv summary income', csv.includes('Income (Rs),80000.00'))
+  check('csv summary spent', csv.includes('Spent (Rs),1750.00'))
+  check('csv header row', csv.includes('Date,Type,Category,Note,Wallet,Amount (Rs)'))
+  check('csv expense row exact', csv.includes('2026-12-02,Expense,Food,,Cash,1000.00'))
+  eq('csv filename', excelLib.monthCsvFileName('2026-12'), 'asaan-hisab-2026-12.csv')
+
+  console.log('== Week Card ==')
+  const wcd = baseData()
+  wcd.transactions.push(
+    tx({ amount: 10000, categoryId: 'cat-food', date: '2026-12-09', note: 'day -6' }),
+    tx({ amount: 99900, categoryId: 'cat-other', date: '2026-12-08', note: 'day -7 out' }),
+    tx({ amount: 30000, categoryId: 'cat-food', date: '2026-12-15', note: 'today big' }),
+    tx({ amount: 5000, categoryId: 'cat-fuel', date: '2026-12-15', note: 'today small' }),
+  )
+  const wc = cards.weekCardData(wcd, TODAY)
+  eq('week card total exact (7 days)', wc.total, 45000)
+  eq('week card 7 days', wc.days.length, 7)
+  eq('week card today total', wc.days[6].total, 35000)
+  eq('week card top category', wc.topCategoryName, 'Food')
+  eq('week card biggest exact', wc.biggestAmount, 30000)
 
   console.log(`\nRESULT: ${passed} passed, ${failed} failed`)
   process.exit(failed > 0 ? 1 : 0)

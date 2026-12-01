@@ -1,0 +1,18 @@
+[Unit]
+Description=Asaan Hisab chat server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/asaan-hisab-chat
+ExecStart=/usr/bin/node server.mjs
+Environment=PORT=8787
+Environment=DATA_FILE=/opt/asaan-hisab-chat/data.json
+Restart=always
+RestartSec=3
+User=nobody
+NoNewPrivileges=true
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

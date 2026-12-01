@@ -7,7 +7,8 @@ import { disableBiometric, enableBiometric, getBiometricConfig, isBiometricSuppo
 import { formatDateLabel, formatPKR, paisaToInput, parseRupees } from '../lib/format'
 import { uid } from '../lib/defaults'
 import { ACTIVATION_WHATSAPP, APP_LINK, PLAN_PRICE_RS, REFERRAL_BONUS_DAYS, checkReferralRedeem, effectiveNow, getPlanInfo, paidUnlocked, verifyActivationCode } from '../lib/plan'
-import { ASSISTANT_EXAMPLES, answerQuestion, parseQuestion, speakAnswer } from '../lib/assistant'
+import { ASSISTANT_EXAMPLES, answerQuestion, parseQuestion } from '../lib/assistant'
+import { speakUrdu, spokenAnswerUrdu } from '../lib/urduSpeech'
 import { listenOnce, speechRecognitionAvailable } from '../lib/voice'
 import { backupFileName, downloadBackup as downloadDriveBackup, driveConfigured, listBackups, requestDriveToken, uploadBackup, type DriveFileMeta } from '../lib/drive'
 import { Avatar, Card, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, SectionHeader, SmallButton, inputCls } from '../components/ui'
@@ -15,17 +16,70 @@ import { categoryIcon, Icon, type IconName } from '../components/icons'
 
 const PALETTE = ['#007D51', '#130B59', '#e11d48', '#d97706', '#2563eb', '#7c3aed', '#0891b2', '#db2777', '#059669', '#6b7280']
 
-const FEATURE_MENU: { view: FeatureView; title: string; sub: string; icon: IconName; color: string }[] = [
-  { view: 'khata', title: 'Udhaar (Money Lent/Borrowed)', sub: 'Track money given and received per person', icon: 'book', color: '#130B59' },
-  { view: 'committee', title: 'Committee (BC)', sub: 'Monthly installments and whose turn it is', icon: 'users', color: '#0e7490' },
-  { view: 'bills', title: 'Bills', sub: 'Monthly bills and due dates', icon: 'receipt', color: '#7c3aed' },
-  { view: 'goals', title: 'Savings Goals', sub: 'Save towards a target, step by step', icon: 'target', color: '#d97706' },
-  { view: 'zakat', title: 'How Much Zakat', sub: 'Work out your zakat in seconds', icon: 'heart', color: '#65a30d' },
-  { view: 'salary', title: 'Salary Day', sub: 'Split your salary into budgets in one tap', icon: 'cash', color: '#007D51' },
-  { view: 'qist', title: 'Installments', sub: 'Track monthly installments for bike, mobile…', icon: 'receipt', color: '#b45309' },
-  { view: 'calendar', title: 'Spending Calendar', sub: 'See heavy and light spending days', icon: 'calendar', color: '#2563eb' },
-  { view: 'reports', title: 'Reports', sub: 'Charts and month comparison', icon: 'chart', color: '#0891b2' },
-  { view: 'insights', title: 'Tips', sub: 'Helpful tips from your own data', icon: 'spark', color: '#db2777' },
+type FeatureMenuItem = { view: FeatureView; title: string; sub: string; icon: IconName; color: string }
+
+/**
+ * Every feature lives in ONE clear section (organization pass):
+ * Money · People · Reports & Pictures · Shop · Help & More.
+ * Nothing is scattered twice; Home keeps only daily essentials.
+ */
+const FEATURE_SECTIONS: { title: string; items: FeatureMenuItem[] }[] = [
+  {
+    title: 'Money',
+    items: [
+      { view: 'salary', title: 'Salary Day', sub: 'Split your salary into budgets in one tap', icon: 'cash', color: '#007D51' },
+      { view: 'bills', title: 'Bills', sub: 'Monthly bills and due dates', icon: 'receipt', color: '#7c3aed' },
+      { view: 'recurring', title: 'Monthly Fixed Expenses', sub: 'Rent and internet, written automatically', icon: 'calendar', color: '#007D51' },
+      { view: 'cardbill', title: 'Card Bill Money', sub: 'Keep money aside for the card bill', icon: 'card', color: '#130B59' },
+      { view: 'goals', title: 'Savings Goals', sub: 'Save towards a target, step by step', icon: 'target', color: '#d97706' },
+      { view: 'gullak', title: 'My Gullak', sub: 'Small daily savings, opens at month end', icon: 'piggy', color: '#059669' },
+      { view: 'ladder', title: 'Savings Ladder', sub: 'Save a little more every month', icon: 'trend', color: '#4f46e5' },
+      { view: 'calculator', title: 'Savings Calculator', sub: 'See what small daily saving becomes', icon: 'piggy', color: '#059669' },
+      { view: 'coming', title: 'Coming Big Expenses', sub: 'Big costs coming — write them early', icon: 'calendar', color: '#b45309' },
+      { view: 'qist', title: 'Installments', sub: 'Track monthly installments for bike, mobile…', icon: 'receipt', color: '#b45309' },
+      { view: 'committee', title: 'Committee', sub: 'Monthly installments and whose turn it is', icon: 'users', color: '#0e7490' },
+      { view: 'zakat', title: 'How Much Zakat', sub: 'Work out your zakat in seconds', icon: 'heart', color: '#65a30d' },
+      { view: 'promise', title: 'My Promise', sub: 'Promise a limit and keep it', icon: 'shield', color: '#4f46e5' },
+      { view: 'prices', title: 'Last Price', sub: 'Remember what things cost last time', icon: 'tag', color: '#0891b2' },
+    ],
+  },
+  {
+    title: 'People',
+    items: [
+      { view: 'khata', title: 'Money Lent / Borrowed', sub: 'Track money given and received per person', icon: 'book', color: '#130B59' },
+      { view: 'group', title: 'Group Money', sub: 'Shared expenses for trips and parties', icon: 'users', color: '#0e7490' },
+      { view: 'chat', title: 'Chat', sub: 'Friends and messages in the app', icon: 'chat', color: '#007D51' },
+    ],
+  },
+  {
+    title: 'Reports & Pictures',
+    items: [
+      { view: 'reports', title: 'Reports', sub: 'Charts, salary card and month comparison', icon: 'chart', color: '#0891b2' },
+      { view: 'calendar', title: 'Spending Calendar', sub: 'Heavy and light days, star days', icon: 'calendar', color: '#2563eb' },
+      { view: 'insights', title: 'Tips', sub: 'Helpful tips from your own data', icon: 'spark', color: '#db2777' },
+      { view: 'gallery', title: 'Expense Photos', sub: 'Your expense photos, month by month', icon: 'image', color: '#db2777' },
+      { view: 'daycard', title: "Today's Expenses", sub: 'Today as a picture to share', icon: 'image', color: '#e11d48' },
+      { view: 'monthcard', title: 'Month Card', sub: 'A picture of your month to share', icon: 'image', color: '#7c3aed' },
+      { view: 'monthvideo', title: 'Month Video', sub: 'A short video of your month', icon: 'play', color: '#db2777' },
+      { view: 'yearcard', title: 'Year Card', sub: 'Your whole year in one picture', icon: 'trophy', color: '#d97706' },
+      { view: 'monthpdf', title: 'Month PDF', sub: 'Your month as a printable PDF', icon: 'download', color: '#2563eb' },
+      { view: 'weekcard', title: 'Week Card', sub: 'Your last 7 days in one picture', icon: 'image', color: '#007D51' },
+      { view: 'excelfile', title: 'Excel File', sub: 'Your month as a file for Excel', icon: 'download', color: '#059669' },
+    ],
+  },
+  {
+    title: 'Shop',
+    items: [
+      { view: 'shop', title: 'My Shop', sub: 'Shop sale, expenses and credit', icon: 'store', color: '#007D51' },
+    ],
+  },
+  {
+    title: 'Help & More',
+    items: [
+      { view: 'helper', title: 'Ask Helper', sub: 'Tell it what to do — it does it for you', icon: 'mic', color: '#130B59' },
+      { view: 'asanai', title: 'About AsanAI', sub: 'Websites, shop software, videos and more', icon: 'megaphone', color: '#130B59' },
+    ],
+  },
 ]
 
 const BACKUP_STALE_MS = 30 * 24 * 60 * 60 * 1000
@@ -40,6 +94,8 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   const [newCategory, setNewCategory] = useState('')
   const [renameId, setRenameId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
+  const [renameUrdu, setRenameUrdu] = useState('')
+  const [renameColor, setRenameColor] = useState(PALETTE[0])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [importRecord, setImportRecord] = useState<VaultRecord | null>(null)
@@ -68,6 +124,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [assistantText, setAssistantText] = useState('')
   const [assistantAnswer, setAssistantAnswer] = useState('')
+  const [assistantSpoken, setAssistantSpoken] = useState('')
   const [assistantListening, setAssistantListening] = useState(false)
   const [assistantError, setAssistantError] = useState('')
   const [notifPermission, setNotifPermission] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported')
@@ -87,7 +144,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   }
 
   async function uploadToDrive(record: VaultRecord) {
-    const content = JSON.stringify({ app: 'asaan-hisab', version: 3, exportedAt: new Date().toISOString(), vault: record }, null, 2)
+    const content = JSON.stringify({ app: 'asaan-hisab', version: 4, exportedAt: new Date().toISOString(), vault: record }, null, 2)
     const token = await getDriveToken()
     await uploadBackup(token, backupFileName(), content)
     const at = new Date().toISOString()
@@ -190,9 +247,13 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   async function askAssistant(question: string) {
     const q = question.trim()
     if (!q) return
-    const answer = answerQuestion(data, parseQuestion(q))
+    const intent = parseQuestion(q)
+    const answer = answerQuestion(data, intent)
     setAssistantAnswer(answer)
-    speakAnswer(answer)
+    // Voice answers are always in Urdu (screen text stays English).
+    const spoken = spokenAnswerUrdu(data, intent)
+    setAssistantSpoken(spoken)
+    speakUrdu(spoken)
   }
 
   async function listenAssistant() {
@@ -356,9 +417,9 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
     if (!renameId) return
     const value = renameValue.trim()
     if (!value) return fail('Category name cannot be empty.')
-    await update({ ...data, categories: data.categories.map((c) => (c.id === renameId ? { ...c, name: value } : c)) })
+    await update({ ...data, categories: data.categories.map((c) => (c.id === renameId ? { ...c, name: value, color: renameColor, urduName: renameUrdu.trim() || undefined } : c)) })
     setRenameId(null)
-    flash('Category renamed.')
+    flash('Category saved.')
   }
 
   async function deleteCategory(id: string) {
@@ -371,7 +432,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
   }
 
   async function downloadBackup(record: VaultRecord) {
-    const blob = new Blob([JSON.stringify({ app: 'asaan-hisab', version: 3, exportedAt: new Date().toISOString(), vault: record }, null, 2)], {
+    const blob = new Blob([JSON.stringify({ app: 'asaan-hisab', version: 4, exportedAt: new Date().toISOString(), vault: record }, null, 2)], {
       type: 'application/json',
     })
     const url = URL.createObjectURL(blob)
@@ -474,21 +535,26 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
         </div>
       </HeroCard>
 
-      {/* Features menu */}
-      <Card className="!p-2">
-        <div className="divide-y divide-[#f0f4f1]">
-          {FEATURE_MENU.map((item) => (
-            <button key={item.view} type="button" onClick={() => onNavigate(item.view)} className="flex w-full items-center gap-3.5 px-3 py-3.5 text-left transition active:opacity-70">
-              <IconTile icon={item.icon} color={item.color} pastel size={46} iconSize={21} />
-              <span className="min-w-0 flex-1">
-                <span className="block font-extrabold text-[#222222]">{item.title}</span>
-                <span className="block truncate text-xs text-gray-400">{item.sub}</span>
-              </span>
-              <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
-            </button>
-          ))}
+      {/* Features, grouped in clear sections — one place per feature */}
+      {FEATURE_SECTIONS.map((section) => (
+        <div key={section.title}>
+          <SectionHeader title={section.title} />
+          <Card className="mt-2.5 !p-2">
+            <div className="divide-y divide-[#f0f4f1]">
+              {section.items.map((item) => (
+                <button key={item.view} type="button" onClick={() => onNavigate(item.view)} className="flex w-full items-center gap-3.5 px-3 py-3.5 text-left transition active:opacity-70">
+                  <IconTile icon={item.icon} color={item.color} pastel size={46} iconSize={21} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-extrabold text-[#222222]">{item.title}</span>
+                    <span className="block truncate text-xs text-gray-400">{item.sub}</span>
+                  </span>
+                  <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+                </button>
+              ))}
+            </div>
+          </Card>
         </div>
-      </Card>
+      ))}
 
       {/* Ask by voice */}
       <button type="button" onClick={() => setAssistantOpen(true)} className="block w-full text-left">
@@ -521,8 +587,8 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
           {plan.status === 'paid'
             ? 'All features are unlocked. Thank you for supporting AsanAI.'
             : plan.status === 'trial'
-              ? 'Everything is free during your 2-day trial. After that, basic hisaab stays free and full features are Rs 2,000/month.'
-              : 'Basic hisaab (entries, balance, wallets, history) is free forever. Full features — khata, committee, qist, reports, voice and more — are Rs 2,000/month.'}
+              ? 'Everything is free during your 2-day trial. After that, basic money tracking stays free and full features are Rs 2,000/month.'
+              : 'Basic money tracking (entries, balance, wallets, history) is free forever. Full features — money list, committee, installments, reports, voice and more — are Rs 2,000/month.'}
         </p>
         <div className="mt-3.5 space-y-2.5">
           <Field label="Activation code">
@@ -535,6 +601,25 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
         </div>
 
         <div className="mt-5 border-t border-[#f0f4f1] pt-4">
+          <div className="font-extrabold text-[#222222]">Share App</div>
+          <p className="mt-1 text-sm leading-relaxed text-gray-600">Send Asaan Hisab to a friend — no code needed.</p>
+          <button
+            type="button"
+            onClick={() => {
+              const text = `Try Asaan Hisab — a free app to track your daily money on your phone. ${APP_LINK}`
+              if (typeof navigator.share === 'function') {
+                void navigator.share({ title: 'Asaan Hisab', text, url: APP_LINK }).catch(() => window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'))
+              } else {
+                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
+              }
+            }}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-[#007D51] px-5 py-3 font-extrabold text-white transition active:scale-[0.99]"
+          >
+            <Icon name="share" size={17} strokeWidth={2.1} /> Share App
+          </button>
+        </div>
+
+        <div className="mt-5 border-t border-[#f0f4f1] pt-4">
           <div className="font-extrabold text-[#222222]">Invite a Friend</div>
           <p className="mt-1 text-sm leading-relaxed text-gray-600">
             Share Asaan Hisab with a friend. When your friend enters your invite code, they get {REFERRAL_BONUS_DAYS} extra free trial days.
@@ -543,7 +628,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
             <div className="mt-3 flex items-center gap-2">
               <span className="flex-1 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5 text-center font-extrabold tracking-widest text-[#130B59]">{data.referralCode}</span>
               <a
-                href={`https://wa.me/?text=${encodeURIComponent(`Try Asaan Hisab — simple hisaab app: ${APP_LINK} My invite code is ${data.referralCode} — enter it in Settings to get ${REFERRAL_BONUS_DAYS} extra free days.`)}`}
+                href={`https://wa.me/?text=${encodeURIComponent(`Try Asaan Hisab — simple money app: ${APP_LINK} My invite code is ${data.referralCode} — enter it in Settings to get ${REFERRAL_BONUS_DAYS} extra free days.`)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2.5 text-sm font-extrabold text-white transition active:scale-95"
@@ -667,7 +752,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
                   </select>
                 </Field>
                 {!roundUp.targetWalletId && !roundUp.targetGoalId ? (
-                  <p className="text-xs font-semibold text-amber-700">Pick a wallet or goal — round-up saving starts after that.</p>
+                  <p className="text-xs font-semibold text-amber-700">Pick a wallet or goal — small saving starts after that.</p>
                 ) : null}
               </>
             ) : null}
@@ -724,11 +809,112 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
         )}
       </Card>
 
+      {/* Daily Limit Alert + Savings Day + Only Expenses Mode */}
+      <Card>
+        <SectionHeader title="Daily Limit Alert" />
+        <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">
+          When today’s spending reaches today’s limit, the app tells you at once — once a day. It appears when you add the expense, or when you open the app.
+        </p>
+        <div className="mt-3.5 flex items-center justify-between gap-3">
+          <span className="text-sm font-bold text-[#222222]">Turn on</span>
+          <button
+            type="button"
+            onClick={() => void update({ ...data, dailyAlarm: { ...(data.dailyAlarm ?? { enabled: true }), enabled: !(data.dailyAlarm?.enabled ?? true) } })}
+            className={`h-8 w-14 rounded-full p-1 transition ${(data.dailyAlarm?.enabled ?? true) ? 'bg-[#007D51]' : 'bg-gray-200'}`}
+            aria-label="Toggle daily limit alert"
+          >
+            <span className={`block h-6 w-6 rounded-full bg-white shadow transition-transform ${(data.dailyAlarm?.enabled ?? true) ? 'translate-x-6' : ''}`} />
+          </button>
+        </div>
+      </Card>
+
+      <Card>
+        <SectionHeader title="Savings Day" />
+        <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">
+          Pick one day of the week as your Savings Day. On that day the app reminds you to put money in your Gullak or a goal. Off until you pick a day.
+        </p>
+        <div className="mt-3.5 flex flex-wrap gap-2">
+          {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day, i) => (
+            <button
+              key={day}
+              type="button"
+              onClick={() => void update({ ...data, savingsDay: data.savingsDay === i ? undefined : i })}
+              className={`rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${data.savingsDay === i ? 'bg-[#007D51] text-white' : 'bg-[#eef3f0] text-gray-600'}`}
+            >
+              {day.slice(0, 3)}
+            </button>
+          ))}
+        </div>
+        {data.savingsDay != null ? (
+          <p className="mt-2.5 text-xs font-semibold text-[#007D51]">Your Savings Day is {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][data.savingsDay]}. Tap it again to turn off.</p>
+        ) : null}
+      </Card>
+
+      <Card>
+        <SectionHeader title="Only Expenses Mode" />
+        <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">
+          A clean, simple screen: one big Add Expense button, today’s total and your recent expenses. Everything else stays hidden on the main screen while this is on. Turn it off any time to get the full app back.
+        </p>
+        <div className="mt-3.5 flex items-center justify-between gap-3">
+          <span className="text-sm font-bold text-[#222222]">Turn on</span>
+          <button
+            type="button"
+            onClick={() => void update({ ...data, onlyExpensesMode: !data.onlyExpensesMode })}
+            className={`h-8 w-14 rounded-full p-1 transition ${data.onlyExpensesMode ? 'bg-[#007D51]' : 'bg-gray-200'}`}
+            aria-label="Toggle only expenses mode"
+          >
+            <span className={`block h-6 w-6 rounded-full bg-white shadow transition-transform ${data.onlyExpensesMode ? 'translate-x-6' : ''}`} />
+          </button>
+        </div>
+      </Card>
+
+      {/* Your number for the Month Summary SMS */}
+      <Card>
+        <SectionHeader title="Month Summary SMS" />
+        <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">
+          At month end the app can open your SMS app with the month summary ready, addressed to your own number. You tap Send — it is free, from your own SIM.
+        </p>
+        <div className="mt-3.5">
+          <Field label="Your phone number">
+            <input
+              className={inputCls}
+              inputMode="tel"
+              value={data.ownPhone ?? ''}
+              onChange={(e) => void update({ ...data, ownPhone: e.target.value || undefined })}
+              placeholder="03XX-XXXXXXX"
+            />
+          </Field>
+        </div>
+      </Card>
+
+      {/* My Medals */}
+      <Card>
+        <SectionHeader title={`My Medals (${data.medals.length})`} />
+        {data.medals.length === 0 ? (
+          <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">Finish a savings goal and you will earn a medal here.</p>
+        ) : (
+          <div className="mt-3.5 space-y-2">
+            {[...data.medals].sort((a, b) => (a.date < b.date ? 1 : -1)).map((m) => (
+              <div key={m.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3.5 py-2.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#d97706]/15 text-[#d97706]">
+                  <Icon name="trophy" size={20} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-bold text-[#222222]">{m.goalName}</div>
+                  <div className="text-xs text-gray-400">{m.date}</div>
+                </div>
+                <span className="shrink-0 text-sm font-extrabold text-[#222222]">{formatPKR(m.amount)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
       {/* Family members (same-device profiles) */}
       <Card>
         <SectionHeader title="Family Money" />
         <p className="mt-1 px-0.5 text-xs leading-relaxed text-gray-400">
-          Family members share this phone's hisaab — each person's spending shows separately. No separate accounts, everything stays on this device.
+          Family members share this phone's money record — each person's spending shows separately. No separate accounts, everything stays on this device.
         </p>
         {!unlocked ? (
           <p className="mt-3 flex items-center gap-2 rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm font-semibold text-gray-500">
@@ -849,8 +1035,11 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
           {data.categories.map((c) => (
             <div key={c.id} className="flex items-center gap-3 rounded-2xl bg-[#f8faf9] px-3 py-2.5">
               <IconTile icon={categoryIcon(c.id, c.name)} color={c.color} pastel size={36} iconSize={17} />
-              <span className="flex-1 truncate font-semibold text-[#222222]">{c.name}</span>
-              <SmallButton onClick={() => { setRenameId(c.id); setRenameValue(c.name) }}>Rename</SmallButton>
+              <span className="min-w-0 flex-1 truncate font-semibold text-[#222222]">
+                {c.name}
+                {c.urduName ? <span dir="rtl" className="ml-2 text-xs font-semibold text-gray-400">{c.urduName}</span> : null}
+              </span>
+              <SmallButton onClick={() => { setRenameId(c.id); setRenameValue(c.name); setRenameColor(c.color); setRenameUrdu(c.urduName ?? '') }}>Edit</SmallButton>
               {c.custom ? (
                 <SmallButton tone="danger" onClick={() => void deleteCategory(c.id)}>Delete</SmallButton>
               ) : null}
@@ -993,7 +1182,8 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
                 <div className="rounded-2xl bg-[#e2f4ec] px-4 py-3.5">
                   <div className="text-[11px] font-bold uppercase tracking-wide text-[#007D51]">Answer</div>
                   <p className="mt-1 text-[15px] font-bold leading-relaxed text-[#14532d]">{assistantAnswer}</p>
-                  <button type="button" onClick={() => speakAnswer(assistantAnswer)} className="mt-2 text-sm font-extrabold text-[#007D51]">Hear again</button>
+                  <button type="button" onClick={() => speakUrdu(assistantSpoken || assistantAnswer)} className="mt-2 text-sm font-extrabold text-[#007D51]">Hear again (Urdu voice)</button>
+                  <p className="mt-1 text-[11px] text-gray-400">Voice answers are in Urdu. Voice quality depends on your phone's Urdu voice.</p>
                 </div>
               ) : null}
               <GhostButton onClick={() => setAssistantOpen(false)}>Close</GhostButton>
@@ -1124,12 +1314,29 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
       ) : null}
 
       {renameId ? (
-        <Modal title="Rename Category" onClose={() => setRenameId(null)}>
+        <Modal title="Edit Category" onClose={() => setRenameId(null)}>
           <div className="space-y-3.5">
             <Field label="Category name">
               <input className={inputCls} value={renameValue} onChange={(e) => setRenameValue(e.target.value)} />
             </Field>
-            <PrimaryButton onClick={() => void renameCategory()}>Save Name</PrimaryButton>
+            <Field label="Urdu name (small label)">
+              <input className={inputCls} dir="rtl" value={renameUrdu} onChange={(e) => setRenameUrdu(e.target.value)} placeholder="اردو نام" />
+            </Field>
+            <Field label="Colour">
+              <div className="flex flex-wrap gap-2">
+                {PALETTE.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setRenameColor(c)}
+                    aria-label={`Colour ${c}`}
+                    className={`h-9 w-9 rounded-full transition active:scale-95 ${renameColor === c ? 'ring-2 ring-[#130B59] ring-offset-2' : ''}`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </Field>
+            <PrimaryButton onClick={() => void renameCategory()}>Save</PrimaryButton>
           </div>
         </Modal>
       ) : null}

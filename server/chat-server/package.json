@@ -1,0 +1,1 @@
+{"description":"Asaan Hisab chat server — Node builtins only, JSON file store. Free, runs on the owner's VPS.","engines":{"node":">=18"},"name":"asaan-hisab-chat-server","private":true,"scripts":{"start":"node server.mjs"},"type":"module","version":"1.0.0"}

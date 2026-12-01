@@ -1,15 +1,19 @@
 import type { AppData, Bill, Committee, CommitteePayment, CommitteeReceipt, FamilyMember, Goal, Person, QistPlan, SalarySplitPart, Transaction } from './types'
 import { COMMITTEE_CATEGORY_ID, INSTALLMENT_CATEGORY_ID, MAIN_MEMBER_ID, uid } from './defaults'
 import { monthOf, todayISO } from './format'
-import { getCycle, incomeInCycle, spentInCycle } from './pace'
+import { getCycle, incomeInCycle, spentByCategory, spentInCycle } from './pace'
 
 /* ---------------- Khata / Udhaar ---------------- */
 
-/** Balance for one person in paisa. Positive = they owe me, negative = I owe them. */
+/**
+ * Balance for one person in paisa (personal khata only — Shop Mode
+ * credit is counted separately in shop.ts). Positive = they owe me,
+ * negative = I owe them.
+ */
 export function personBalance(data: AppData, personId: string): number {
   let balance = 0
   for (const t of data.transactions) {
-    if (t.type !== 'khata' || t.khataPersonId !== personId) continue
+    if (t.type !== 'khata' || t.khataPersonId !== personId || t.shop) continue
     balance += t.khataDirection === 'received' ? -t.amount : t.amount
   }
   return balance
@@ -17,7 +21,7 @@ export function personBalance(data: AppData, personId: string): number {
 
 export function khataEntries(data: AppData, personId: string): Transaction[] {
   return data.transactions
-    .filter((t) => t.type === 'khata' && t.khataPersonId === personId)
+    .filter((t) => t.type === 'khata' && t.khataPersonId === personId && !t.shop)
     .sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1))
 }
 
@@ -730,6 +734,37 @@ export function extractSearchKeywords(text: string): string[] {
 }
 
 /** Expenses matching every keyword in note / category name / tags. */
+/** Simple default labels for expenses (users can add their own). */
+export const DEFAULT_LABELS = ['Home', 'Outside', 'Friend', 'Work', 'Family']
+
+/** All labels in use (defaults + custom tags), sorted. */
+export function allLabels(data: AppData): string[] {
+  const set = new Set<string>(DEFAULT_LABELS)
+  for (const t of data.transactions) for (const tag of t.tags) set.add(tag)
+  return [...set].sort((a, b) => a.localeCompare(b))
+}
+
+export interface LabelTotal {
+  label: string
+  total: number
+  count: number
+}
+
+/** Spending per label in a month (an expense with 2 labels counts in both). */
+export function labelTotals(data: AppData, ym: string): LabelTotal[] {
+  const map = new Map<string, LabelTotal>()
+  for (const t of data.transactions) {
+    if (t.type !== 'expense' || monthOf(t.date) !== ym) continue
+    for (const tag of t.tags) {
+      const row = map.get(tag) ?? { label: tag, total: 0, count: 0 }
+      row.total += t.amount
+      row.count += 1
+      map.set(tag, row)
+    }
+  }
+  return [...map.values()].sort((a, b) => b.total - a.total)
+}
+
 export function searchExpenses(data: AppData, text: string): { matches: Transaction[]; total: number } {
   const keywords = extractSearchKeywords(text)
   if (keywords.length === 0) return { matches: [], total: 0 }
@@ -786,7 +821,7 @@ export function personDueCountdown(data: AppData, personId: string, today: Date 
   const balance = personBalance(data, personId)
   if (balance === 0) return null
   const dues = data.transactions
-    .filter((t) => t.type === 'khata' && t.khataPersonId === personId && t.dueDate)
+    .filter((t) => t.type === 'khata' && t.khataPersonId === personId && t.dueDate && !t.shop)
     .map((t) => t.dueDate!)
     .sort()
   if (dues.length === 0) return null
@@ -887,4 +922,432 @@ export function bigExpenseInfo(amount: number, remainingBefore: number, dailyAll
     return { pctOfRemaining: Math.round(pct) }
   }
   return null
+}
+
+/* ---------------- Udhaar age ---------------- */
+
+/** Udhaar older than this many days is shown in red. */
+export const UDHAAR_OLD_DAYS = 30
+
+/** How many days old an entry date is (0 = today). */
+export function udhaarAgeDays(entryDate: string, today: Date = new Date()): number {
+  const start = new Date(`${entryDate}T00:00:00`)
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  return Math.max(0, Math.round((t.getTime() - start.getTime()) / 86_400_000))
+}
+
+/**
+ * Age of a person's open udhaar: days since their oldest entry.
+ * Null when the person is settled (balance 0) — settled shows no age.
+ * Shop credit is not counted here (personal khata only).
+ */
+export function personUdhaarAge(data: AppData, personId: string, today: Date = new Date()): number | null {
+  if (personBalance(data, personId) === 0) return null
+  const entries = khataEntries(data, personId)
+  if (entries.length === 0) return null
+  const oldest = entries[entries.length - 1]
+  return udhaarAgeDays(oldest.date, today)
+}
+
+/** True when an age should show in red (older than 30 days). */
+export function isOldUdhaar(ageDays: number): boolean {
+  return ageDays > UDHAAR_OLD_DAYS
+}
+
+/* ---------------- Busiest day ---------------- */
+
+export interface WeekdayTotal {
+  /** 'Mon' … 'Sun' */
+  day: string
+  total: number
+}
+
+const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+/**
+ * Expense totals per day of the week (Mon–Sun) over the last
+ * `monthsBack` calendar months, counting the current month.
+ */
+export function weekdayTotals(data: AppData, monthsBack = 3, today: Date = new Date()): WeekdayTotal[] {
+  const totals = new Array<number>(7).fill(0)
+  const firstMonth = new Date(today.getFullYear(), today.getMonth() - (monthsBack - 1), 1)
+  const firstKey = `${firstMonth.getFullYear()}-${`${firstMonth.getMonth() + 1}`.padStart(2, '0')}`
+  for (const t of data.transactions) {
+    if (t.type !== 'expense') continue
+    if (monthOf(t.date) < firstKey) continue
+    const dow = new Date(`${t.date}T00:00:00`).getDay() // 0 Sun … 6 Sat
+    totals[dow === 0 ? 6 : dow - 1] += t.amount
+  }
+  return WEEKDAY_NAMES.map((day, i) => ({ day, total: totals[i] }))
+}
+
+/** The weekday with the most spending, or null when nothing was spent. */
+export function busiestDay(data: AppData, monthsBack = 3, today: Date = new Date()): WeekdayTotal | null {
+  const totals = weekdayTotals(data, monthsBack, today)
+  let best: WeekdayTotal | null = null
+  for (const t of totals) {
+    if (t.total > 0 && (!best || t.total > best.total)) best = t
+  }
+  return best
+}
+
+/** Full weekday name for simple sentences, e.g. 'Fri' -> 'Fridays'. */
+export function weekdayPlural(day: string): string {
+  const full: Record<string, string> = { Mon: 'Mondays', Tue: 'Tuesdays', Wed: 'Wednesdays', Thu: 'Thursdays', Fri: 'Fridays', Sat: 'Saturdays', Sun: 'Sundays' }
+  return full[day] ?? day
+}
+
+/* ---------------- Family Spending (household view) ---------------- */
+
+export interface HouseholdShare {
+  memberId: string
+  name: string
+  color: string
+  spent: number
+  /** share of the month's household spending, whole percent */
+  pct: number
+  topCategoryName: string | null
+}
+
+export interface HouseholdSummary {
+  total: number
+  shares: HouseholdShare[]
+}
+
+/**
+ * This month's household spending split by family member.
+ * Amounts are exact paisa and add up to the total; percents are
+ * rounded to whole numbers, so they can be 1% off from 100 in total.
+ */
+export function householdSummary(data: AppData, ym: string): HouseholdSummary {
+  const totals = memberMonthTotals(data, ym)
+  const total = totals.reduce((s, t) => s + t.spent, 0)
+  const shares = totals.map((t) => ({
+    memberId: t.member.id,
+    name: t.member.name,
+    color: t.member.color,
+    spent: t.spent,
+    pct: total > 0 ? Math.round((t.spent / total) * 100) : 0,
+    topCategoryName: t.topCategory?.name ?? null,
+  }))
+  return { total, shares }
+}
+
+/* ---------------- Biggest purchase this week ---------------- */
+
+/**
+ * The single biggest expense of the last 7 days (today and the 6 days
+ * before it — documented window). Null when there is no expense.
+ */
+export function biggestPurchase(data: AppData, today: Date = new Date()): Transaction | null {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6)
+  const startKey = `${start.getFullYear()}-${`${start.getMonth() + 1}`.padStart(2, '0')}-${`${start.getDate()}`.padStart(2, '0')}`
+  const todayKey = `${today.getFullYear()}-${`${today.getMonth() + 1}`.padStart(2, '0')}-${`${today.getDate()}`.padStart(2, '0')}`
+  let best: Transaction | null = null
+  for (const t of data.transactions) {
+    if (t.type !== 'expense' || t.date < startKey || t.date > todayKey) continue
+    if (!best || t.amount > best.amount) best = t
+  }
+  return best
+}
+
+/* ---------------- When you spend most (time of day) ---------------- */
+
+export type DayPart = 'Morning' | 'Afternoon' | 'Evening' | 'Night'
+
+/**
+ * Time buckets (documented, local time of when the entry was written):
+ * Morning 5:00–11:59, Afternoon 12:00–16:59, Evening 17:00–20:59,
+ * Night 21:00–4:59. Entries with no usable time (createdAt 0) are
+ * left out and counted in `noTimeCount` — never guessed.
+ */
+export function dayPartOf(createdAt: number): DayPart | null {
+  if (!createdAt || createdAt <= 0) return null
+  const hour = new Date(createdAt).getHours()
+  if (hour >= 5 && hour < 12) return 'Morning'
+  if (hour >= 12 && hour < 17) return 'Afternoon'
+  if (hour >= 17 && hour < 21) return 'Evening'
+  return 'Night'
+}
+
+export interface SpendingTimeResult {
+  parts: { part: DayPart; total: number }[]
+  /** the part with the most spending, or null when nothing counted */
+  top: DayPart | null
+  /** expenses left out because they have no time */
+  noTimeCount: number
+}
+
+/** Expense totals by time of day for one calendar month. */
+export function spendingTime(data: AppData, ym: string): SpendingTimeResult {
+  const totals: Record<DayPart, number> = { Morning: 0, Afternoon: 0, Evening: 0, Night: 0 }
+  let noTimeCount = 0
+  for (const t of data.transactions) {
+    if (t.type !== 'expense' || monthOf(t.date) !== ym) continue
+    const part = dayPartOf(t.createdAt)
+    if (!part) {
+      noTimeCount++
+      continue
+    }
+    totals[part] += t.amount
+  }
+  const order: DayPart[] = ['Morning', 'Afternoon', 'Evening', 'Night']
+  const parts = order.map((part) => ({ part, total: totals[part] }))
+  let top: DayPart | null = null
+  for (const p of parts) {
+    if (p.total > 0 && (!top || p.total > totals[top])) top = p.part
+  }
+  return { parts, top, noTimeCount }
+}
+
+/* ---------------- Repeat expense ---------------- */
+
+export interface FrequentExpense {
+  amount: number
+  categoryId?: string
+  note: string
+  walletId: string
+  count: number
+  lastDate: string
+}
+
+/**
+ * Expenses written 2+ times with the same amount, category and note —
+ * the "quick repeat" chips on the Add screen. Most repeated first.
+ */
+export function frequentExpenses(data: AppData, limit = 5): FrequentExpense[] {
+  const map = new Map<string, FrequentExpense>()
+  for (const t of data.transactions) {
+    if (t.type !== 'expense') continue
+    const key = `${t.amount}|${t.categoryId ?? ''}|${t.note.trim().toLowerCase()}`
+    const existing = map.get(key)
+    if (existing) {
+      existing.count++
+      if (t.date > existing.lastDate) {
+        existing.lastDate = t.date
+        existing.walletId = t.walletId
+      }
+    } else {
+      map.set(key, { amount: t.amount, categoryId: t.categoryId, note: t.note, walletId: t.walletId, count: 1, lastDate: t.date })
+    }
+  }
+  return [...map.values()]
+    .filter((f) => f.count >= 2)
+    .sort((a, b) => b.count - a.count || (a.lastDate < b.lastDate ? 1 : -1))
+    .slice(0, limit)
+}
+
+/**
+ * Build a repeat of an old expense for today (same amount, category,
+ * note and wallet). The app opens it prefilled so the user can change
+ * anything before saving — documented choice. Pure.
+ */
+export function buildRepeatExpense(original: Transaction, date: string): Transaction {
+  return {
+    id: uid(),
+    type: 'expense',
+    amount: original.amount,
+    categoryId: original.categoryId,
+    walletId: original.walletId,
+    date,
+    note: original.note,
+    tags: [...original.tags],
+    createdAt: Date.now(),
+    memberId: original.memberId,
+  }
+}
+
+/* ---------------- Salary Card ---------------- */
+
+export interface SalaryCardData {
+  /** income received in this cycle, paisa */
+  income: number
+  /** spent in this cycle, paisa */
+  spent: number
+  /** top spending categories this cycle (name + paisa), biggest first */
+  topCategories: { name: string; amount: number }[]
+  /** money put into savings goals + gullak this cycle (net of take-outs), paisa */
+  saved: number
+  /** money given to people this cycle (personal khata "gave"), paisa */
+  udhaarGiven: number
+  /** income − spent − saved − udhaarGiven, paisa (can be negative) */
+  left: number
+}
+
+/**
+ * "Salary Card" — where this cycle's money went. Documented maths:
+ * saved = goal/gullak money put in minus taken out, this cycle;
+ * udhaarGiven = personal money given out this cycle (shop credit
+ * does not count); left = income − spent − saved − udhaarGiven.
+ */
+export function salaryCard(data: AppData, today: Date = new Date()): SalaryCardData {
+  const cycle = getCycle(data.cycleDay, today)
+  const income = incomeInCycle(data, cycle)
+  const spent = spentInCycle(data, cycle)
+  const byCat = spentByCategory(data, cycle)
+  const topCategories = data.categories
+    .map((c) => ({ name: c.name, amount: byCat[c.id] ?? 0 }))
+    .filter((c) => c.amount > 0)
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 3)
+  let saved = 0
+  let udhaarGiven = 0
+  for (const t of data.transactions) {
+    const d = new Date(`${t.date}T00:00:00`)
+    if (d < cycle.start || d >= cycle.endExclusive) continue
+    if (t.type === 'goal') saved += t.goalDirection === 'out' ? -t.amount : t.amount
+    else if (t.type === 'khata' && !t.shop && t.khataDirection !== 'received') udhaarGiven += t.amount
+  }
+  return { income, spent, topCategories, saved, udhaarGiven, left: income - spent - saved - udhaarGiven }
+}
+
+/* ---------------- Savings Ladder ---------------- */
+
+/** Add `n` months to a yyyy-mm month key. */
+export function shiftMonthKey(ym: string, n: number): string {
+  const [y, m] = ym.split('-').map(Number)
+  const d = new Date(y, m - 1 + n, 1)
+  return `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}`
+}
+
+/** Whole months from `from` to `to` (yyyy-mm keys). */
+export function monthsBetween(from: string, to: string): number {
+  const [fy, fm] = from.split('-').map(Number)
+  const [ty, tm] = to.split('-').map(Number)
+  return (ty - fy) * 12 + (tm - fm)
+}
+
+export interface LadderMonth {
+  ym: string
+  /** target saving for this month, paisa */
+  target: number
+  /** actual net saved (income − expenses), paisa */
+  actual: number
+  met: boolean
+  isCurrent: boolean
+}
+
+/**
+ * Savings Ladder: target rises by `stepAmount` every month from
+ * `startAmount`. Actual = net saved that month (same definition as
+ * everywhere: income − expenses). Shows from the start month to the
+ * current month, plus the next 2 months as a preview.
+ */
+export function savingsLadder(data: AppData, today: Date = new Date()): LadderMonth[] {
+  const ladder = data.savingsLadder
+  if (!ladder) return []
+  const currentYm = `${today.getFullYear()}-${`${today.getMonth() + 1}`.padStart(2, '0')}`
+  const elapsed = Math.max(0, monthsBetween(ladder.startMonth, currentYm))
+  const total = elapsed + 3 // past + current + 2 preview months
+  const out: LadderMonth[] = []
+  for (let i = 0; i < total; i++) {
+    const ym = shiftMonthKey(ladder.startMonth, i)
+    const target = ladder.startAmount + i * ladder.stepAmount
+    const actual = monthSummary(data, ym).savings
+    out.push({ ym, target, actual, met: actual >= target, isCurrent: ym === currentYm })
+  }
+  return out
+}
+
+/* ---------------- Old money warning + daily limit alert ---------------- */
+
+export interface OldUdhaarWarning {
+  personId: string
+  name: string
+  /** balance owed to me, paisa (positive) */
+  balance: number
+  ageDays: number
+}
+
+/**
+ * People who owe me money older than the red threshold (30 days),
+ * skipping anyone snoozed. Oldest first. Only money owed TO me
+ * warns — money I owe does not trigger "ask for it back".
+ */
+export function oldUdhaarWarnings(data: AppData, today: Date = new Date()): OldUdhaarWarning[] {
+  const todayKey = `${today.getFullYear()}-${`${today.getMonth() + 1}`.padStart(2, '0')}-${`${today.getDate()}`.padStart(2, '0')}`
+  const out: OldUdhaarWarning[] = []
+  for (const p of data.people) {
+    const balance = personBalance(data, p.id)
+    if (balance <= 0) continue
+    const age = personUdhaarAge(data, p.id, today)
+    if (age == null || !isOldUdhaar(age)) continue
+    const snoozeUntil = data.udhaarWarnSnooze?.[p.id]
+    if (snoozeUntil && snoozeUntil > todayKey) continue
+    out.push({ personId: p.id, name: p.name, balance, ageDays: age })
+  }
+  return out.sort((a, b) => b.ageDays - a.ageDays)
+}
+
+/**
+ * Daily Limit Alert rule (pure): the alert fires when today's
+ * spending was below Today's Limit before this expense and reaches
+ * or passes it with this expense — exactly once at the crossing.
+ */
+export function dailyLimitCrossed(spentBefore: number, newAmount: number, dailyLimit: number): boolean {
+  if (dailyLimit <= 0) return false
+  return spentBefore < dailyLimit && spentBefore + newAmount >= dailyLimit
+}
+
+/* ---------------- Star Day ---------------- */
+
+export interface StarDay {
+  date: string
+  spent: number
+  limit: number
+  star: boolean
+}
+
+/**
+ * Star Day rule (documented): a day earns a star when that day's
+ * total spending stays within the day's limit. The limit for any
+ * day = monthly budget ÷ days in that calendar month (whole paisa,
+ * floor). Days with no spending earn a star too. Only days up to
+ * today are judged. Budget 0 = no stars (no limit to stay within).
+ */
+export function starDaysInMonth(data: AppData, ym: string, today: Date = new Date()): StarDay[] {
+  const [y, m] = ym.split('-').map(Number)
+  const daysInMonth = new Date(y, m, 0).getDate()
+  const limit = data.monthlyBudget > 0 ? Math.floor(data.monthlyBudget / daysInMonth) : 0
+  const todayKey = `${today.getFullYear()}-${`${today.getMonth() + 1}`.padStart(2, '0')}-${`${today.getDate()}`.padStart(2, '0')}`
+  const spentByDay = new Map<string, number>()
+  for (const t of data.transactions) {
+    if (t.type !== 'expense' || monthOf(t.date) !== ym) continue
+    spentByDay.set(t.date, (spentByDay.get(t.date) ?? 0) + t.amount)
+  }
+  const out: StarDay[] = []
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = `${ym}-${`${d}`.padStart(2, '0')}`
+    if (date > todayKey) break
+    const spent = spentByDay.get(date) ?? 0
+    out.push({ date, spent, limit, star: limit > 0 && spent <= limit })
+  }
+  return out
+}
+
+/** How many stars in a month (days within the limit, up to today). */
+export function starCountInMonth(data: AppData, ym: string, today: Date = new Date()): number {
+  return starDaysInMonth(data, ym, today).filter((d) => d.star).length
+}
+
+/**
+ * The least-spending day of a month (up to today). Ties go to the
+ * earliest day. Null when the month has no judged days yet.
+ */
+export function leastSpendingDay(data: AppData, ym: string, today: Date = new Date()): StarDay | null {
+  const days = starDaysInMonth(data, ym, today)
+  let best: StarDay | null = null
+  for (const d of days) {
+    if (!best || d.spent < best.spent) best = d
+  }
+  return best
+}
+
+/** Total stars across the whole year (for the Year Card). */
+export function starCountInYear(data: AppData, year: number, today: Date = new Date()): number {
+  let total = 0
+  for (let m = 1; m <= 12; m++) {
+    total += starCountInMonth(data, `${year}-${`${m}`.padStart(2, '0')}`, today)
+  }
+  return total
 }

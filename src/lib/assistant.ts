@@ -1,5 +1,5 @@
 import { committeeSummary, khataTotals, qistSummary } from './features'
-import { computePace, totalBalance } from './pace'
+import { computePace, spentByCategory, totalBalance } from './pace'
 import { formatPKR } from './format'
 import type { AppData } from './types'
 
@@ -15,12 +15,14 @@ export type AssistantIntent =
   | 'todaySpent'
   | 'dailyLimit'
   | 'monthSpent'
+  | 'whereMoneyWent'
   | 'khata'
   | 'committeeDue'
   | 'qistDue'
   | 'unknown'
 
 const RULES: { intent: AssistantIntent; words: string[] }[] = [
+  { intent: 'whereMoneyWent', words: ['paisa kahan gaya', 'paisa kahan gya', 'paise kahan gaye', 'paisa kidhar gaya', 'paisa kahan', 'kharcha kahan', 'where did my money go', 'where did the money go', 'where money went', 'where did i spend', 'پیسہ کہاں گیا', 'پیسے کہاں گئے', 'خرچہ کہاں'] },
   { intent: 'dailyLimit', words: ['kitna kharch kar sakta', 'kitna kharch kar sakti', 'aaj kitna kharch kar', 'daily limit', 'roz ka limit', 'can i spend today', 'how much can i spend', 'آج کتنا خرچ کر سکتا', 'کتنا خرچ کر سکتا'] },
   { intent: 'todaySpent', words: ['aaj kitna kharch', 'aaj ka kharch', 'today spent', 'spent today', 'how much spent today', 'آج کتنا خرچ', 'آج کا خرچ'] },
   { intent: 'monthSpent', words: ['mahina kitna kharch', 'is mahine kitna kharch', 'month spent', 'this month spent', 'spent this month', 'monthly kharch', 'اس مہینے کتنا خرچ', 'مہینے کا خرچ'] },
@@ -43,6 +45,7 @@ export const ASSISTANT_EXAMPLES = [
   'Aaj kitna kharch hua?',
   'Aaj kitna kharch kar sakta hon?',
   'Is mahine kitna kharch hua?',
+  'Paisa kahan gaya?',
   'Kitna udhaar lena hai?',
   'Committee ki baari kab hai?',
   'Qist kab deni hai?',
@@ -65,13 +68,24 @@ export function answerQuestion(data: AppData, intent: AssistantIntent, today: Da
       return `Today, try to stay under ${formatPKR(Math.max(0, pace.dailyAllowance))}. ${formatPKR(Math.max(0, pace.remaining))} is left for ${pace.cycle.remainingDays} days.`
     case 'monthSpent':
       return `This month you have spent ${formatPKR(pace.spent)} of your ${formatPKR(pace.budget)} budget.`
+    case 'whereMoneyWent': {
+      const byCategory = spentByCategory(data, pace.cycle)
+      const top = data.categories
+        .map((c) => ({ name: c.name, amount: byCategory[c.id] ?? 0 }))
+        .filter((c) => c.amount > 0)
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 3)
+      if (top.length === 0 || pace.spent <= 0) return 'No spending this month yet.'
+      const parts = top.map((c, i) => (i === 0 ? `Most money went on ${c.name}: ${formatPKR(c.amount)}` : `Then ${c.name}: ${formatPKR(c.amount)}`))
+      return `${parts.join('. ')}. Total spent ${formatPKR(pace.spent)}.`
+    }
     case 'khata': {
       const totals = khataTotals(data)
-      if (totals.receivable <= 0 && totals.payable <= 0) return 'Your khata is clear. Nobody owes you, and you owe nobody.'
+      if (totals.receivable <= 0 && totals.payable <= 0) return 'Your money list is clear. Nobody owes you, and you owe nobody.'
       const parts: string[] = []
       if (totals.receivable > 0) parts.push(`people owe you ${formatPKR(totals.receivable)}`)
       if (totals.payable > 0) parts.push(`you owe people ${formatPKR(totals.payable)}`)
-      return `In khata, ${parts.join(' and ')}.`
+      return `In your money list, ${parts.join(' and ')}.`
     }
     case 'committeeDue': {
       if (data.committees.length === 0) return 'You have no committee yet.'
@@ -84,16 +98,16 @@ export function answerQuestion(data: AppData, intent: AssistantIntent, today: Da
       return lines.join(' ')
     }
     case 'qistDue': {
-      if (data.qists.length === 0) return 'You have no qist plans yet.'
+      if (data.qists.length === 0) return 'You have no installment plans yet.'
       const lines = data.qists.map((q) => {
         const s = qistSummary(q)
-        if (s.nextDueDate == null) return `${q.name}: all qists are paid.`
-        return `${q.name}: next qist of ${formatPKR(q.monthlyAmount)} is due on ${s.nextDueDate}.`
+        if (s.nextDueDate == null) return `${q.name}: all installments are paid.`
+        return `${q.name}: next installment of ${formatPKR(q.monthlyAmount)} is due on ${s.nextDueDate}.`
       })
       return lines.join(' ')
     }
     default:
-      return 'Sorry, I did not understand. You can ask about your balance, today\'s spending, daily limit, khata, committee or qist.'
+      return 'Sorry, I did not understand. You can ask about your balance, today\'s spending, daily limit, where your money went, money lent, committee or installments.'
   }
 }
 

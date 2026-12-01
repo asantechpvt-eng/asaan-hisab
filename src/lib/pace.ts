@@ -135,11 +135,43 @@ export function computePace(data: AppData, today: Date = new Date()): PaceResult
 }
 
 /**
+ * Salary-day warning (balance-based, different from Today's Limit which
+ * is budget-based):
+ * - daysToSalary = days left in this salary cycle, counting today
+ *   (salary day itself is the first day of the next cycle).
+ * - inHand = total balance across all personal wallets right now.
+ * - dailyCap = inHand ÷ daysToSalary, rounded down to whole paisa —
+ *   spend at most this per day and the money lasts until salary day.
+ * Shown on Home when salary is set AND (salary is 7 days away or less,
+ * OR the cap is tighter than Today's Limit, OR no money is left).
+ */
+export interface SalaryWarning {
+  daysToSalary: number
+  /** total balance across wallets, paisa */
+  inHand: number
+  /** max to spend per day so money lasts until salary day, paisa */
+  dailyCap: number
+  visible: boolean
+}
+
+export function salaryWarning(data: AppData, today: Date = new Date()): SalaryWarning | null {
+  if (data.salary <= 0) return null
+  const pace = computePace(data, today)
+  const daysToSalary = Math.max(1, pace.cycle.remainingDays)
+  const inHand = totalBalance(data)
+  const dailyCap = Math.floor(inHand / daysToSalary)
+  const visible = daysToSalary <= 7 || inHand <= 0 || (pace.dailyAllowance > 0 && dailyCap < pace.dailyAllowance)
+  return { daysToSalary, inHand, dailyCap, visible }
+}
+
+/**
  * Live wallet balance: starting + income - expense +/- transfers,
  * plus khata movements (gave = out, received = in) and goal movements
  * (in = wallet -> goal, out = goal -> wallet).
  * Khata and goal movements are NOT income/expense — pace and budget
  * totals above only count 'income'/'expense', so they never double-count.
+ * Shop Mode entries ('shop' type, and khata entries flagged shop) never
+ * move personal wallets — shop money has its own tally (see shop.ts).
  */
 export function walletBalance(data: AppData, walletId: string): number {
   const wallet = data.wallets.find((w) => w.id === walletId)
@@ -151,7 +183,7 @@ export function walletBalance(data: AppData, walletId: string): number {
     else if (t.type === 'transfer') {
       if (t.walletId === walletId) balance -= t.amount
       if (t.toWalletId === walletId) balance += t.amount
-    } else if (t.type === 'khata' && t.walletId === walletId) {
+    } else if (t.type === 'khata' && t.walletId === walletId && !t.shop) {
       balance += t.khataDirection === 'received' ? t.amount : -t.amount
     } else if (t.type === 'goal' && t.walletId === walletId) {
       balance += t.goalDirection === 'out' ? t.amount : -t.amount

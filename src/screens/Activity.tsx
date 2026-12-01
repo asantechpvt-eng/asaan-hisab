@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react'
 import type { Transaction } from '../lib/types'
 import { useStore } from '../lib/store'
 import { formatDateLabel, formatPKR, monthOf } from '../lib/format'
-import { extractSearchKeywords, txMemberId } from '../lib/features'
-import { speakAnswer, speechSupported, stopSpeaking, todayExpensesSpeechText } from '../lib/assistant'
+import { allLabels, extractSearchKeywords, txMemberId } from '../lib/features'
+import { speechSupported, stopSpeaking, todayExpensesSpeechText } from '../lib/assistant'
+import { speakUrdu, todayExpensesSpeechUrdu } from '../lib/urduSpeech'
 import { paidUnlocked } from '../lib/plan'
 import { deleteReceipt } from '../lib/db'
 import { Card, EmptyState, GhostButton, MiniStat, Modal, inputCls } from '../components/ui'
@@ -18,6 +19,7 @@ export function ActivityScreen() {
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [walletFilter, setWalletFilter] = useState('all')
   const [monthFilter, setMonthFilter] = useState('')
+  const [labelFilter, setLabelFilter] = useState('all')
   const [memberFilter, setMemberFilter] = useState('all')
   const [speakText, setSpeakText] = useState('')
   const [speaking, setSpeaking] = useState(false)
@@ -28,7 +30,7 @@ export function ActivityScreen() {
     setSpeakText(text)
     if (speechSupported()) {
       setSpeaking(true)
-      speakAnswer(text)
+      speakUrdu(todayExpensesSpeechUrdu(data))
       const check = window.setInterval(() => {
         if (!window.speechSynthesis.speaking) {
           setSpeaking(false)
@@ -40,6 +42,7 @@ export function ActivityScreen() {
   const showMemberFilter = data.familyMembers.length > 1 && paidUnlocked(data)
   const [selected, setSelected] = useState<Transaction | null>(null)
   const [editing, setEditing] = useState(false)
+  const [repeating, setRepeating] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const filtered = useMemo(() => {
@@ -51,6 +54,7 @@ export function ActivityScreen() {
       .filter((t) => (categoryFilter === 'all' ? true : t.categoryId === categoryFilter))
       .filter((t) => (walletFilter === 'all' ? true : t.walletId === walletFilter || t.toWalletId === walletFilter))
       .filter((t) => (!monthFilter ? true : monthOf(t.date) === monthFilter))
+      .filter((t) => (labelFilter === 'all' ? true : t.tags.includes(labelFilter)))
       .filter((t) => (memberFilter === 'all' || !showMemberFilter ? true : txMemberId(data, t) === memberFilter))
       .filter((t) => {
         if (!q) return true
@@ -62,7 +66,7 @@ export function ActivityScreen() {
         return t.note.toLowerCase().includes(q) || cat.toLowerCase().includes(q) || t.tags.some((tag) => tag.toLowerCase().includes(q))
       })
       .sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1))
-  }, [data, search, typeFilter, categoryFilter, walletFilter, monthFilter, memberFilter, showMemberFilter])
+  }, [data, search, typeFilter, categoryFilter, walletFilter, monthFilter, labelFilter, memberFilter, showMemberFilter])
 
   const totals = useMemo(() => {
     let income = 0
@@ -117,6 +121,7 @@ export function ActivityScreen() {
   function closeModal() {
     setSelected(null)
     setEditing(false)
+    setRepeating(false)
     setConfirmDelete(false)
   }
 
@@ -153,7 +158,7 @@ export function ActivityScreen() {
           <option value="expense">Expense</option>
           <option value="income">Income</option>
           <option value="transfer">Moved money</option>
-          <option value="khata">Khata</option>
+          <option value="khata">Money Lent / Borrowed</option>
           <option value="goal">Savings goal</option>
         </select>
         <input className={inputCls} type="month" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} aria-label="Filter by month" />
@@ -167,6 +172,12 @@ export function ActivityScreen() {
           <option value="all">All wallets</option>
           {data.wallets.map((w) => (
             <option key={w.id} value={w.id}>{w.name}</option>
+          ))}
+        </select>
+        <select className={inputCls} value={labelFilter} onChange={(e) => setLabelFilter(e.target.value)}>
+          <option value="all">All labels</option>
+          {allLabels(data).map((label) => (
+            <option key={label} value={label}>{label}</option>
           ))}
         </select>
         {showMemberFilter ? (
@@ -209,9 +220,15 @@ export function ActivityScreen() {
       )}
 
       {selected ? (
-        <Modal title={editing ? 'Edit Entry' : 'Entry Details'} onClose={closeModal}>
+        <Modal title={editing ? 'Edit Entry' : repeating ? 'Repeat Expense' : 'Entry Details'} onClose={closeModal}>
           {editing ? (
             <AddTransaction existing={selected} onDone={closeModal} onCancel={() => setEditing(false)} />
+          ) : repeating ? (
+            <AddTransaction
+              prefill={{ amount: selected.amount, categoryId: selected.categoryId, walletId: selected.walletId, note: selected.note }}
+              onDone={closeModal}
+              onCancel={() => setRepeating(false)}
+            />
           ) : confirmDelete ? (
             <div className="space-y-3">
               <p className="text-sm text-gray-700">Delete this entry? This cannot be undone.</p>
@@ -224,11 +241,14 @@ export function ActivityScreen() {
               {selected.tags.length > 0 ? <div className="text-sm text-gray-600">Labels: {selected.tags.join(', ')}</div> : null}
               {selected.type === 'khata' || selected.type === 'goal' ? (
                 <p className="rounded-2xl bg-[#f5f8f6] px-3.5 py-2.5 text-sm text-gray-600">
-                  This is a {selected.type === 'khata' ? 'khata' : 'savings goal'} entry. To edit it, open {selected.type === 'khata' ? 'Khata' : 'Goals'} from the Settings tab. Deleting it here is safe and updates balances.
+                  This is a {selected.type === 'khata' ? 'money lent / borrowed' : 'savings goal'} entry. To edit it, open {selected.type === 'khata' ? 'Money Lent / Borrowed' : 'Goals'} from the Settings tab. Deleting it here is safe and updates balances.
                 </p>
               ) : (
                 <GhostButton onClick={() => setEditing(true)}>Edit</GhostButton>
               )}
+              {selected.type === 'expense' ? (
+                <GhostButton onClick={() => setRepeating(true)}>Repeat This Expense</GhostButton>
+              ) : null}
               <GhostButton danger onClick={() => setConfirmDelete(true)}>Delete</GhostButton>
             </div>
           )}

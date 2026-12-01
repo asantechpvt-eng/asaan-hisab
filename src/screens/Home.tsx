@@ -1,15 +1,23 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FeatureView } from '../lib/types'
 import { useStore } from '../lib/store'
-import { computePace, spentByCategory, totalBalance } from '../lib/pace'
-import { billsNeedingAttention, currentMonth, goalBalance, khataTotals, roundUpSavedInMonth, savingsTargetStatus } from '../lib/features'
-import { speakAnswer, speechSupported, stopSpeaking, todayExpensesSpeechText } from '../lib/assistant'
+import { computePace, salaryWarning, spentByCategory, totalBalance } from '../lib/pace'
+import { billsNeedingAttention, currentMonth, goalBalance, khataTotals, monthLabel, monthSummary, oldUdhaarWarnings, roundUpSavedInMonth, savingsTargetStatus, shiftMonth } from '../lib/features'
+import { approvedNews, unseenNews } from '../lib/news'
+import { comingSoon, comingTotal } from '../lib/coming'
+import { todaysTip } from '../lib/tips'
+import { monthSmsLink, monthSmsText } from '../lib/sms'
+import { cardBillStatus } from '../lib/cardBill'
+import { chatFriends, chatReady } from '../lib/chat'
+import { PosOfferCard } from './Shop'
+import { speechSupported, stopSpeaking, todayExpensesSpeechText } from '../lib/assistant'
+import { speakUrdu, todayExpensesSpeechUrdu } from '../lib/urduSpeech'
 import { generateInsights } from '../lib/insights'
 import { generateMonthlyReport } from '../lib/report'
 import { computeStreak, noSpendStatus } from '../lib/streak'
 import { monthlyScore, scoreLine } from '../lib/score'
 import { getPlanInfo, paidUnlocked } from '../lib/plan'
-import { formatDateLabel, formatPKR } from '../lib/format'
+import { formatDateLabel, formatPKR, todayISO } from '../lib/format'
 import { Avatar, Card, EmptyState, HeroCard, HeroPill, IconTile, MiniStat, PaceRing, Pill, ProgressBar, SectionHeader } from '../components/ui'
 import { Icon, type IconName } from '../components/icons'
 import { DonutChart } from '../components/charts'
@@ -25,7 +33,7 @@ interface HomeProps {
 }
 
 export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpenSettings, onNavigate, onAdd }: HomeProps) {
-  const { data } = useStore()
+  const { data, update } = useStore()
   const [hideAmounts, setHideAmounts] = useState(false)
   const pace = useMemo(() => computePace(data), [data])
   const balance = useMemo(() => totalBalance(data), [data])
@@ -74,7 +82,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
     setSpeakText(text)
     if (speechSupported()) {
       setSpeaking(true)
-      speakAnswer(text)
+      speakUrdu(todayExpensesSpeechUrdu(data))
       // Clear the "speaking" state when the voice finishes (best-effort).
       const check = window.setInterval(() => {
         if (!window.speechSynthesis.speaking) {
@@ -85,24 +93,120 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
     }
   }
 
+  // Home quick actions: daily essentials only. Everything else lives
+  // in its section in Settings (Money / People / Reports / Shop / Help).
   const quickActions: { label: string; icon: IconName; color: string; onClick: () => void }[] = [
     { label: 'Add Income', icon: 'arrowDown', color: '#007D51', onClick: () => onAdd('income') },
     { label: 'Add Expense', icon: 'arrowUp', color: '#e11d48', onClick: () => onAdd('expense') },
     { label: 'Move Money', icon: 'swap', color: '#2563eb', onClick: onOpenWallets },
-    { label: 'Udhaar', icon: 'book', color: '#130B59', onClick: () => onNavigate('khata') },
-    { label: 'Committee', icon: 'users', color: '#0e7490', onClick: () => onNavigate('committee') },
+    { label: 'Money Lent', icon: 'book', color: '#130B59', onClick: () => onNavigate('khata') },
     { label: 'Bills', icon: 'receipt', color: '#7c3aed', onClick: () => onNavigate('bills') },
     { label: 'Goals', icon: 'target', color: '#d97706', onClick: () => onNavigate('goals') },
+    ...(chatReady() ? [{ label: 'Chat', icon: 'chat' as IconName, color: '#007D51', onClick: () => onNavigate('chat') }] : []),
     { label: 'Reports', icon: 'chart', color: '#0891b2', onClick: () => onNavigate('reports') },
-    { label: 'Tips', icon: 'spark', color: '#db2777', onClick: () => onNavigate('insights') },
+    { label: 'All Features', icon: 'grid', color: '#130B59', onClick: onOpenSettings },
   ]
+
+  const warning = useMemo(() => (unlocked ? salaryWarning(data) : null), [data, unlocked])
+  const newsItems = useMemo(() => approvedNews(data.newsCache ?? []), [data.newsCache])
+  const newNews = useMemo(() => unseenNews(data.newsCache ?? [], data.newsSeenIds), [data.newsCache, data.newsSeenIds])
+  const [showPosInfo, setShowPosInfo] = useState(false)
+
+  // Month-end card: last finished month's result, shown once.
+  const prevMonth = shiftMonth(currentMonth(), -1)
+  const prevSummary = useMemo(() => monthSummary(data, prevMonth), [data, prevMonth])
+  const showMonthEnd = unlocked && data.monthEndSeenFor !== prevMonth && (prevSummary.income > 0 || prevSummary.expense > 0)
+
+  // Today's Tip (one per day, dismissible for the day)
+  const todayKey = todayISO()
+  const tip = useMemo(() => todaysTip(data), [data])
+  const showTip = unlocked && data.tipSeenFor !== todayKey
+
+  // Old money warning (30+ days, snooze respected)
+  const oldWarnings = useMemo(() => (unlocked ? oldUdhaarWarnings(data) : []), [data, unlocked])
+
+  // Coming big expenses: keep-aside total + near items
+  const keepAside = useMemo(() => comingTotal(data), [data])
+  const nearComing = useMemo(() => comingSoon(data), [data])
+
+  // Savings Day
+  const isSavingsDay = unlocked && data.savingsDay != null && new Date().getDay() === data.savingsDay
+
+  // Chat unread badge (polled while Home is open; chat needs internet)
+  const [chatUnread, setChatUnread] = useState(0)
+  const [chatPending, setChatPending] = useState(0)
+  const chatProfile = data.chatProfile
+  useEffect(() => {
+    if (!chatReady() || !chatProfile || !unlocked) return
+    let cancelled = false
+    const load = async () => {
+      try {
+        const out = await chatFriends(chatProfile)
+        if (!cancelled) {
+          setChatUnread(out.totalUnread)
+          setChatPending(out.pendingIncoming)
+        }
+      } catch {
+        // offline — badge just stays as it was
+      }
+    }
+    void load()
+    const timer = window.setInterval(() => void load(), 15000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [chatProfile, unlocked])
+
+  // Only Expenses Mode: clean minimal screen — big Add Expense,
+  // today's total, recent expenses. No pace hero, insights, shop or
+  // chat entries. History stays reachable from the bottom tabs.
+  if (data.onlyExpensesMode) {
+    const todayTotal = data.transactions.filter((t) => t.type === 'expense' && t.date === todayKey).reduce((s, t) => s + t.amount, 0)
+    const recentExpenses = [...data.transactions].filter((t) => t.type === 'expense').sort((a, b) => b.createdAt - a.createdAt).slice(0, 10)
+    return (
+      <div className="space-y-5">
+        <header>
+          <div className="text-sm font-medium text-gray-500">Hello,</div>
+          <div className="truncate text-[24px] font-extrabold leading-tight tracking-tight text-[#222222]">{data.profileName || 'Welcome'}</div>
+          <div className="mt-0.5 text-xs font-medium text-gray-400">{todayLabel}</div>
+        </header>
+        <HeroCard>
+          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Spent Today</div>
+          <div className="mt-1.5 text-[36px] font-extrabold leading-none tracking-tight">{formatPKR(todayTotal)}</div>
+        </HeroCard>
+        <button
+          type="button"
+          onClick={() => onAdd('expense')}
+          className="flex w-full items-center justify-center gap-2.5 rounded-[20px] bg-[#007D51] px-4 py-5 text-lg font-extrabold text-white shadow-[0_10px_28px_rgba(0,125,81,0.35)] transition active:scale-[0.98]"
+        >
+          <Icon name="plus" size={24} strokeWidth={2.6} /> Add Expense
+        </button>
+        <Card>
+          <SectionHeader title="Recent Expenses" actionLabel="See all" onAction={onOpenActivity} />
+          {recentExpenses.length === 0 ? (
+            <p className="mt-2 text-sm text-gray-500">No expenses yet. Tap Add Expense to write your first one.</p>
+          ) : (
+            <div className="mt-3 space-y-2.5">
+              {recentExpenses.map((t) => (
+                <TxRow key={t.id} tx={t} />
+              ))}
+            </div>
+          )}
+        </Card>
+        <button type="button" onClick={onOpenSettings} className="block w-full text-center text-sm font-bold text-[#007D51]">
+          Full app is in Settings — Only Expenses Mode is on
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-5">
       {/* Greeting header */}
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-sm font-medium text-gray-500">Salam,</div>
+          <div className="text-sm font-medium text-gray-500">Hello,</div>
           <div className="truncate text-[24px] font-extrabold leading-tight tracking-tight text-[#222222]">{data.profileName || 'Welcome'}</div>
           <div className="mt-0.5 text-xs font-medium text-gray-400">{todayLabel}</div>
         </div>
@@ -122,6 +226,239 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
         <button type="button" onClick={onOpenSettings} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#130B59]/10 px-4 py-2 text-xs font-extrabold text-[#130B59] transition active:scale-[0.99]">
           <Icon name="lock" size={14} strokeWidth={2.2} />
           Free plan — tap to unlock all features
+        </button>
+      ) : null}
+
+      {/* One-time question: Do you run a shop? (asked once, never again) */}
+      {data.runsShop === undefined ? (
+        <Card className="!p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#007D51]/10 text-[#007D51]">
+              <Icon name="store" size={21} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="font-extrabold text-[#222222]">Do you run a shop?</div>
+              <p className="mt-0.5 text-sm text-gray-500">If yes, we will show you shop tools made for you.</p>
+            </div>
+            <button type="button" onClick={() => void update({ ...data, runsShop: false })} aria-label="No, hide this" className="shrink-0 rounded-full bg-gray-100 p-1.5 text-gray-500 transition active:scale-95">
+              <Icon name="x" size={14} strokeWidth={2.2} />
+            </button>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => { void update({ ...data, runsShop: true }); setShowPosInfo(true) }}
+              className="rounded-full bg-[#007D51] px-4 py-3 text-sm font-extrabold text-white transition active:scale-[0.98]"
+            >
+              Yes, I Do
+            </button>
+            <button type="button" onClick={() => void update({ ...data, runsShop: false })} className="rounded-full bg-[#eef3f0] px-4 py-3 text-sm font-extrabold text-[#130B59] transition active:scale-[0.98]">
+              No
+            </button>
+          </div>
+        </Card>
+      ) : null}
+      {showPosInfo ? (
+        <>
+          <PosOfferCard />
+          <button type="button" onClick={() => onNavigate('shop')} className="block w-full text-left">
+            <div className="flex items-center gap-3.5 rounded-[20px] border border-[#007D51]/25 bg-[#e2f4ec] px-4 py-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#007D51] text-white">
+                <Icon name="store" size={21} strokeWidth={2} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-extrabold text-[#14532d]">Try My Shop in this app</span>
+                <span className="mt-0.5 block text-sm text-[#14532d]/70">Daily sale, shop expenses and shop credit.</span>
+              </span>
+              <Icon name="chevronRight" size={18} className="shrink-0 text-[#007D51]" strokeWidth={2.4} />
+            </div>
+          </button>
+        </>
+      ) : null}
+
+      {/* Month-end card: last month's result, shown once (Paid Plan) */}
+      {showMonthEnd ? (
+        <Card className="!p-4">
+          <div className="flex items-start gap-3">
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${prevSummary.savings >= 0 ? 'bg-[#007D51]/10 text-[#007D51]' : 'bg-amber-100 text-amber-700'}`}>
+              <Icon name={prevSummary.savings >= 0 ? 'trophy' : 'info'} size={21} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="font-extrabold text-[#222222]">{prevSummary.savings >= 0 ? 'Well done!' : 'Last month is over'}</div>
+              <p className="mt-0.5 text-sm text-gray-600">
+                {prevSummary.savings >= 0
+                  ? `You saved ${formatPKR(prevSummary.savings)} in ${monthLabel(prevMonth)}.`
+                  : `In ${monthLabel(prevMonth)} you spent ${formatPKR(-prevSummary.savings)} more than you earned.`}
+              </p>
+            </div>
+            <button type="button" onClick={() => void update({ ...data, monthEndSeenFor: prevMonth })} aria-label="Hide" className="shrink-0 rounded-full bg-gray-100 p-1.5 text-gray-500 transition active:scale-95">
+              <Icon name="x" size={14} strokeWidth={2.2} />
+            </button>
+          </div>
+          {data.ownPhone ? (
+            <a
+              href={monthSmsLink(data.ownPhone, monthSmsText(data, prevMonth))}
+              className="mt-3 flex items-center justify-center gap-2 rounded-full bg-[#007D51] px-4 py-2.5 text-sm font-extrabold text-white transition active:scale-[0.98]"
+            >
+              <Icon name="chat" size={16} strokeWidth={2.1} />
+              Get Month SMS
+            </a>
+          ) : null}
+          {data.ownPhone ? <p className="mt-1.5 text-center text-[11px] text-gray-400">The app will open your SMS — you tap Send.</p> : null}
+        </Card>
+      ) : null}
+
+      {/* Salary-day warning: money in hand until salary day (Paid Plan) */}
+      {warning && warning.visible ? (
+        <div className="flex items-start gap-3 rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white">
+            <Icon name="alert" size={21} strokeWidth={2} />
+          </span>
+          <div className="min-w-0">
+            <div className="font-extrabold text-amber-900">Until Salary Day</div>
+            <p className="mt-0.5 text-sm leading-relaxed text-amber-900/80">
+              {warning.inHand <= 0
+                ? `Salary in ${warning.daysToSalary} day${warning.daysToSalary === 1 ? '' : 's'}. No money is left in your wallets.`
+                : `Salary in ${warning.daysToSalary} day${warning.daysToSalary === 1 ? '' : 's'}. You have ${formatPKR(warning.inHand)}. Spend max ${formatPKR(warning.dailyCap)} a day.`}
+            </p>
+            <p className="mt-1 text-[11px] font-medium text-amber-900/60">This is from money in your wallets. Today's Limit above is from your budget.</p>
+          </div>
+        </div>
+      ) : null}
+
+      {/* AsanAI News (only owner-approved items ever show) */}
+      {newsItems.length > 0 ? (
+        <button type="button" onClick={() => onNavigate('asanai')} className="block w-full text-left">
+          <Card className="!p-4">
+            <div className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#007D51]/10 text-[#007D51]">
+                <Icon name="megaphone" size={21} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-extrabold text-[#222222]">AsanAI News</span>
+                  {newNews.length > 0 ? <Pill tone="green">New</Pill> : null}
+                </div>
+                <p className="mt-0.5 text-sm text-gray-600">{newsItems[0].text}</p>
+              </div>
+              <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+            </div>
+          </Card>
+        </button>
+      ) : null}
+
+      {/* Inbox (Chat) entry with unread badge */}
+      {chatReady() && unlocked ? (
+        <button type="button" onClick={() => onNavigate('chat')} className="block w-full text-left">
+          <Card className="!p-4">
+            <div className="flex items-center gap-3.5">
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#007D51]/10 text-[#007D51]">
+                <Icon name="chat" size={21} />
+                {chatUnread + chatPending > 0 ? (
+                  <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e11d48] px-1 text-[11px] font-extrabold text-white">{chatUnread + chatPending}</span>
+                ) : null}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-extrabold text-[#222222]">Inbox</span>
+                <span className="mt-0.5 block text-sm text-gray-500">
+                  {chatProfile
+                    ? chatUnread > 0
+                      ? `${chatUnread} new message${chatUnread === 1 ? '' : 's'}`
+                      : chatPending > 0
+                        ? `${chatPending} friend request${chatPending === 1 ? '' : 's'} waiting`
+                        : 'Chat with friends in the app'
+                    : 'Set up chat with friends'}
+                </span>
+              </span>
+              <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+            </div>
+          </Card>
+        </button>
+      ) : null}
+
+      {/* Today's Tip (one per day, dismissible) */}
+      {showTip ? (
+        <Card className="!p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#d97706]/10 text-[#d97706]">
+              <Icon name="spark" size={21} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="font-extrabold text-[#222222]">Today’s Tip</div>
+              <p className="mt-0.5 text-sm text-gray-600">{tip}</p>
+            </div>
+            <button type="button" onClick={() => void update({ ...data, tipSeenFor: todayKey })} aria-label="Hide tip for today" className="shrink-0 rounded-full bg-gray-100 p-1.5 text-gray-500 transition active:scale-95">
+              <Icon name="x" size={14} strokeWidth={2.2} />
+            </button>
+          </div>
+        </Card>
+      ) : null}
+
+      {/* Old money warning: ask for it back (30+ days) */}
+      {oldWarnings.length > 0 ? (
+        <div className="rounded-[20px] border border-red-200 bg-red-50 px-4 py-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e11d48] text-white">
+              <Icon name="alert" size={21} strokeWidth={2} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="font-extrabold text-red-900">Ask for it back now</div>
+              <p className="mt-0.5 text-sm text-red-900/80">
+                {oldWarnings[0].name} owes you {formatPKR(oldWarnings[0].balance)} — {oldWarnings[0].ageDays} days old.
+                {oldWarnings.length > 1 ? ` And ${oldWarnings.length - 1} more ${oldWarnings.length === 2 ? 'person' : 'people'}.` : ''}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={() => onNavigate('khata')} className="rounded-full bg-[#e11d48] px-4 py-2.5 text-sm font-extrabold text-white transition active:scale-95">Remind Them</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const until = new Date(Date.now() + 7 * 86_400_000)
+                    const untilKey = `${until.getFullYear()}-${`${until.getMonth() + 1}`.padStart(2, '0')}-${`${until.getDate()}`.padStart(2, '0')}`
+                    void update({ ...data, udhaarWarnSnooze: { ...(data.udhaarWarnSnooze ?? {}), [oldWarnings[0].personId]: untilKey } })
+                  }}
+                  className="rounded-full bg-white px-4 py-2.5 text-sm font-extrabold text-red-800 transition active:scale-95"
+                >
+                  Remind Me in 7 Days
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Savings Day */}
+      {isSavingsDay ? (
+        <button type="button" onClick={() => onNavigate('gullak')} className="block w-full text-left">
+          <div className="flex items-center gap-3.5 rounded-[20px] border border-[#007D51]/25 bg-[#e2f4ec] px-4 py-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#007D51] text-white">
+              <Icon name="piggy" size={21} strokeWidth={2} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold text-[#14532d]">Today is your Savings Day</span>
+              <span className="mt-0.5 block text-sm text-[#14532d]/70">Put a little money in your Gullak today.</span>
+            </span>
+            <Icon name="chevronRight" size={18} className="shrink-0 text-[#007D51]" strokeWidth={2.4} />
+          </div>
+        </button>
+      ) : null}
+
+      {/* Coming big expenses: keep aside (only when one is near) */}
+      {keepAside > 0 && nearComing.length > 0 && unlocked ? (
+        <button type="button" onClick={() => onNavigate('coming')} className="block w-full text-left">
+          <Card className="!p-4">
+            <div className="flex items-center gap-3.5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#b45309]/10 text-[#b45309]">
+                <Icon name="calendar" size={21} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-extrabold text-[#222222]">Keep aside {formatPKR(keepAside)}</span>
+                <span className="mt-0.5 block text-sm text-gray-500">
+                  {nearComing.length > 0 ? `Next: ${nearComing[0].name} on ${formatDateLabel(nearComing[0].date)}` : 'For coming big expenses'}
+                </span>
+              </span>
+              <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+            </div>
+          </Card>
         </button>
       ) : null}
 
@@ -232,6 +569,29 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
         </button>
       ) : null}
 
+      {/* Card bill reminder: due soon (Paid Plan) */}
+      {unlocked && cardBillStatus(data)?.dueSoon ? (
+        <button type="button" onClick={() => onNavigate('cardbill')} className="block w-full text-left">
+          <Card className="!p-4">
+            <div className="flex items-center gap-3.5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#130B59]/10 text-[#130B59]">
+                <Icon name="card" size={21} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-extrabold text-[#222222]">Card Bill Coming</span>
+                <span className="mt-0.5 block text-sm text-gray-500">
+                  {(() => {
+                    const cb = cardBillStatus(data)!
+                    return `${formatPKR(cb.amount)} due ${formatDateLabel(cb.dueDate)} · ${formatPKR(cb.reserved)} kept aside`
+                  })()}
+                </span>
+              </span>
+              <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+            </div>
+          </Card>
+        </button>
+      ) : null}
+
       {/* Tinted mini stats */}
       <div className="grid grid-cols-3 gap-3">
         <MiniStat icon="arrowDown" label="Income" value={masked(formatPKR(pace.income))} sub="this month" bg="#e2f4ec" fg="#007D51" />
@@ -311,7 +671,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
               <div className="min-w-0 flex-1 text-sm text-[#14532d]">
                 <span className="font-extrabold">Save This Month: {formatPKR(savingsTarget.target)}</span>
                 <div className="mt-0.5 text-xs text-[#14532d]/80">
-                  Saved {formatPKR(Math.max(0, savingsTarget.saved))} · {savingsTarget.met ? 'Target reached — MashaAllah!' : `${formatPKR(savingsTarget.remaining)} left · save ${formatPKR(savingsTarget.dailyNeeded)}/day to reach it`}
+                  Saved {formatPKR(Math.max(0, savingsTarget.saved))} · {savingsTarget.met ? 'Target reached — well done!' : `${formatPKR(savingsTarget.remaining)} left · save ${formatPKR(savingsTarget.dailyNeeded)}/day to reach it`}
                 </div>
               </div>
             </div>

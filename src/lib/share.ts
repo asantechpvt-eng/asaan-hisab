@@ -26,7 +26,7 @@ export function buildMonthlyShareText(data: AppData, ym: string): string {
   }
   const khata = khataTotals(data)
   if (khata.receivable > 0 || khata.payable > 0) {
-    lines.push(`Khata: to get ${formatPKR(khata.receivable)}, to pay ${formatPKR(khata.payable)}`)
+    lines.push(`Money list: to get ${formatPKR(khata.receivable)}, to pay ${formatPKR(khata.payable)}`)
   }
   for (const c of data.committees) {
     const s = committeeSummary(c)

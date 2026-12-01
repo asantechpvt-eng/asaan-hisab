@@ -12,7 +12,8 @@ export type IconName =
   | 'copy' | 'bank' | 'cash' | 'mobile' | 'card' | 'alert' | 'info' | 'clock' | 'shield'
   | 'food' | 'cart' | 'car' | 'fuel' | 'bolt' | 'house' | 'wifi' | 'heart' | 'bookOpen'
   | 'bag' | 'users' | 'dots' | 'filter' | 'download' | 'upload' | 'key' | 'trend'
-  | 'mic' | 'chat' | 'flame' | 'scan'
+  | 'mic' | 'chat' | 'flame' | 'scan' | 'share' | 'image' | 'trophy' | 'play' | 'send'
+  | 'megaphone' | 'store' | 'handshake' | 'globe' | 'checkDouble'
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: (<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M9.5 21v-6h5v6" /></>),
@@ -78,6 +79,16 @@ const PATHS: Record<IconName, React.ReactNode> = {
   chat: (<><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z" /><path d="M8.5 10.5h7M8.5 13.5h4" /></>),
   flame: (<><path d="M12 3c.8 2.8-.6 4.4-1.9 6C8.9 10.5 8 11.8 8 13.6A4 4 0 0 0 16 13.6c0-1-.4-1.9-1-2.7-.2 1-.8 1.8-1.7 2.3.3-3.4-.2-6.6-1.3-9.2Z" /><path d="M12 21a7 7 0 0 1-7-7c0-2.2 1-4 2.2-5.6" /><path d="M19 14a7 7 0 0 1-2 4.9" /></>),
   scan: (<><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" /><path d="M4 12h16" /></>),
+  share: (<><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="5.5" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4" /></>),
+  image: (<><rect x="3.5" y="5" width="17" height="14" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="m5 17 5-4.5 3.5 3L17 12l2.5 2.5" /></>),
+  trophy: (<><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" /><path d="M8 5H5a3 3 0 0 0 3.2 4M16 5h3a3 3 0 0 1-3.2 4" /><path d="M12 13v3M8.5 20h7M10 16h4l.6 4H9.4L10 16Z" /></>),
+  play: (<><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l6-3.5-6-3.5Z" /></>),
+  megaphone: (<><path d="M4 10.5v3a1 1 0 0 0 1 1h2l9 4.5v-14L7 9.5H5a1 1 0 0 0-1 1Z" /><path d="M7 14.5v4a1.5 1.5 0 0 0 3 0v-3M19 9a4.5 4.5 0 0 1 0 6" /></>),
+  store: (<><path d="M4 10v10h16V10" /><path d="M3 6.5 5 3.5h14L21 6.5a2.6 2.6 0 0 1-5 1 2.6 2.6 0 0 1-4 0 2.6 2.6 0 0 1-4 0 2.6 2.6 0 0 1-5-1Z" /><path d="M9.5 20v-5h5v5" /></>),
+  handshake: (<><path d="m8.5 12.5 2 2a1.6 1.6 0 0 0 2.2 0l1.8-1.8" /><path d="M12 8 8.8 5.2A1.8 1.8 0 0 0 6.5 5L3 8.5l4.5 4.5a1.8 1.8 0 0 0 2.5 0l.5-.5" /><path d="m12 8 3.2-2.8A1.8 1.8 0 0 1 17.5 5L21 8.5l-4.5 4.5a1.8 1.8 0 0 1-2.5 0" /><path d="m8 16.5 1.2 1.2a1.6 1.6 0 0 0 2.3 0l.5-.5" /></>),
+  globe: (<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9S14.4 18.4 12 21c-2.4-2.6-3.6-5.6-3.6-9S9.6 5.6 12 3Z" /></>),
+  checkDouble: (<><path d="m3 13 4 4L15 9" /><path d="m11 17 1 1 8-9" /></>),
+  send: (<><path d="M21 3 10 14" /><path d="M21 3 14 21l-4-7-7-4 18-7Z" /></>),
 }
 
 export function Icon({ name, size = 22, strokeWidth = 1.9, className = '' }: { name: IconName; size?: number; strokeWidth?: number; className?: string }) {

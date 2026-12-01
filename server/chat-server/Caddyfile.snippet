@@ -1,0 +1,5 @@
+# Add this block to the VPS Caddyfile (replace the host with the real
+# chat hostname once DNS points at the VPS). Caddy gives free HTTPS.
+chat.asanaipos.com {
+	reverse_proxy 127.0.0.1:8787
+}

@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "approved": false,
+      "date": "2026-12-01",
+      "id": "news-2026-12-01-hisab",
+      "text": "Asaan Hisab is here \u2014 track your daily money on your phone."
+    },
+    {
+      "approved": false,
+      "date": "2026-12-01",
+      "id": "news-2026-12-01-pos",
+      "text": "AsanAI POS is ready for shops \u2014 billing, stock and reports."
+    }
+  ]
+}

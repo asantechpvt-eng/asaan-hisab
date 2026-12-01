@@ -7,6 +7,7 @@ import { uid } from '../lib/defaults'
 import { Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, PrimaryButton, inputCls } from '../components/ui'
 import { Icon } from '../components/icons'
 import { MiniRing } from '../components/charts'
+import { GoalCelebration } from '../components/GoalCelebration'
 
 const PALETTE = ['#007D51', '#130B59', '#e11d48', '#d97706', '#2563eb', '#7c3aed', '#0891b2', '#db2777']
 
@@ -83,7 +84,7 @@ export function GoalsScreen() {
                     </div>
                     <div className="mt-0.5 text-xs text-gray-400">
                       {saved >= g.targetAmount
-                        ? 'Goal reached — MashaAllah!'
+                        ? 'Goal reached — well done!'
                         : `${formatPKR(g.targetAmount - saved)} left${g.targetDate ? ` · by ${formatDateLabel(g.targetDate)}` : ''}${monthly ? ` · save ${formatPKR(monthly)}/month` : ''}${projected ? ` · done by ${formatDateLabel(localISO(projected))} at this speed` : ''}`}
                     </div>
                   </div>
@@ -127,6 +128,7 @@ function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
   const [moveMode, setMoveMode] = useState<'in' | 'out' | null>(null)
   const [showEdit, setShowEdit] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [showCelebration, setShowCelebration] = useState(false)
   const [error, setError] = useState('')
 
   async function deleteGoal() {
@@ -195,6 +197,11 @@ function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
           <button type="button" onClick={() => setMoveMode('out')} disabled={saved <= 0} className="rounded-full bg-white/15 px-3 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition active:scale-[0.98] disabled:opacity-40">Withdraw</button>
         </div>
         <button type="button" onClick={() => setShowEdit(true)} className="mt-2.5 w-full rounded-full bg-white/15 px-3 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition active:scale-[0.98]">Edit Goal</button>
+        {saved >= goal.targetAmount && goal.targetAmount > 0 ? (
+          <button type="button" onClick={() => setShowCelebration(true)} className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-white px-3 py-3 text-sm font-extrabold text-[#007D51] transition active:scale-[0.98]">
+            <Icon name="trophy" size={16} strokeWidth={2.1} /> Goal Done! See Picture
+          </button>
+        ) : null}
       </HeroCard>
 
       <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">History</h2>
@@ -225,6 +232,7 @@ function GoalDetail({ goal, onBack }: { goal: Goal; onBack: () => void }) {
 
       {moveMode ? <GoalMoveForm goal={goal} mode={moveMode} saved={saved} onDone={() => setMoveMode(null)} /> : null}
       {showEdit ? <GoalForm existing={goal} onDone={() => setShowEdit(false)} /> : null}
+      {showCelebration ? <GoalCelebration goal={goal} onClose={() => setShowCelebration(false)} /> : null}
 
       {confirmDelete ? (
         <Modal title="Delete Goal" onClose={() => setConfirmDelete(false)}>

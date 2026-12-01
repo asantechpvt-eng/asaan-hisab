@@ -1,4 +1,4 @@
-export type TxType = 'expense' | 'income' | 'transfer' | 'khata' | 'goal'
+export type TxType = 'expense' | 'income' | 'transfer' | 'khata' | 'goal' | 'shop'
 export type WalletKind = 'cash' | 'bank' | 'easypaisa' | 'jazzcash' | 'custom'
 export type KhataDirection = 'gave' | 'received'
 export type GoalDirection = 'in' | 'out'
@@ -14,6 +14,8 @@ export interface Wallet {
 export interface Category {
   id: string
   name: string
+  /** Urdu name shown as a small sub-label (English stays primary) */
+  urduName?: string
   color: string
   custom: boolean
 }
@@ -48,10 +50,26 @@ export interface Transaction {
   memberId?: string
   /** set when this expense was created by paying a qist (installment) */
   qistId?: string
+  /** set when this expense was auto-created by a Monthly Fixed Expense rule */
+  recurringId?: string
   /** true when this transfer/goal movement was created by Round-Up Bachat */
   roundUp?: boolean
   /** khata only: optional date the money should come back (yyyy-mm-dd) */
   dueDate?: string
+  /**
+   * Shop Mode flag. On a 'khata' entry: this is shop credit (goods given
+   * on credit / money paid back) — it does NOT move personal wallets.
+   * On a 'shop' entry: always true.
+   */
+  shop?: boolean
+  /** shop only: 'sale' or 'expense' */
+  shopKind?: 'sale' | 'expense'
+  /** shop sale only: paid in cash now, or given on credit (udhaar sale) */
+  saleType?: 'cash' | 'udhaar'
+  /** shop expense only: Stock / Rent / Electricity / Other */
+  shopCategory?: string
+  /** khata only: id of the shop sale entry this credit came from */
+  shopSaleId?: string
 }
 
 /** Round-Up Bachat settings: leftover change on every expense goes to savings. */
@@ -69,6 +87,8 @@ export interface Person {
   id: string
   name: string
   phone?: string
+  /** chat user id when this person is linked to an app friend (for "Remind in App") */
+  chatUserId?: string
   createdAt: number
 }
 
@@ -113,6 +133,59 @@ export interface Goal {
   createdAt: number
   /** event planner preset this goal was created from (undefined = plain goal) */
   preset?: GoalPreset
+  /** true once the "Goal Done!" celebration has been shown for this goal */
+  celebrated?: boolean
+}
+
+/** One recorded price for an item in Last Price (price book). */
+export interface PriceEntry {
+  id: string
+  /** price in paisa */
+  price: number
+  /** yyyy-mm-dd */
+  date: string
+  createdAt: number
+}
+
+/** An item in Last Price with its price history (oldest first). */
+export interface PriceItem {
+  id: string
+  name: string
+  createdAt: number
+  entries: PriceEntry[]
+}
+
+/** One AsanAI news line. Shows in the app only when approved is true. */
+export interface NewsItem {
+  id: string
+  /** one short line, simple words */
+  text: string
+  /** yyyy-mm-dd */
+  date: string
+  /** owner must approve before this can show */
+  approved: boolean
+}
+
+export type PromisePeriod = 'week' | 'month'
+
+/**
+ * A spending promise ("My Promise"): spend at most `limit` on one
+ * category — or on expenses whose note contains `keyword` — in each
+ * week (Mon–Sun) or each calendar month.
+ */
+export interface SpendingPromise {
+  id: string
+  name: string
+  /** match expenses in this category (set when matching by category) */
+  categoryId?: string
+  /** match expenses whose note contains this word (set when matching by word) */
+  keyword?: string
+  /** limit in paisa */
+  limit: number
+  period: PromisePeriod
+  /** first day the promise counts from, yyyy-mm-dd */
+  startDate: string
+  createdAt: number
 }
 
 /** One paid installment of a qist plan. */
@@ -218,8 +291,101 @@ export interface Committee {
   receipts: CommitteeReceipt[]
 }
 
+/** One member of a money group (Group Money). Local name only — no account. */
+export interface GroupMember {
+  id: string
+  name: string
+}
+
+/** One expense inside a money group. `shares` maps memberId -> paisa they owe for it. */
+export interface GroupExpense {
+  id: string
+  /** who paid, memberId */
+  paidBy: string
+  /** total amount in paisa */
+  amount: number
+  note: string
+  /** yyyy-mm-dd */
+  date: string
+  /** memberId -> share in paisa (adds up to amount) */
+  shares: Record<string, number>
+  createdAt: number
+}
+
+/** A settle-up payment inside a money group: `from` gave `amount` to `to`. */
+export interface GroupSettle {
+  id: string
+  from: string
+  to: string
+  amount: number
+  date: string
+  createdAt: number
+}
+
+/** A money group (trip, party…) — local only in v1, no server sync. */
+export interface MoneyGroup {
+  id: string
+  name: string
+  members: GroupMember[]
+  expenses: GroupExpense[]
+  settles: GroupSettle[]
+  createdAt: number
+}
+
+/** A big expense coming soon, written in advance ("Coming Big Expenses"). */
+export interface ComingExpense {
+  id: string
+  name: string
+  /** amount in paisa */
+  amount: number
+  /** expected date, yyyy-mm-dd */
+  date: string
+  note: string
+  createdAt: number
+}
+
+/** A Monthly Fixed Expense rule: auto-creates one expense every month. */
+export interface RecurringRule {
+  id: string
+  name: string
+  /** amount in paisa */
+  amount: number
+  categoryId: string
+  walletId: string
+  /** day of month 1–28 (28 is safe for every month) */
+  dayOfMonth: number
+  /** first month, yyyy-mm */
+  startMonth: string
+  active: boolean
+  /** months (yyyy-mm) already generated — deleting an entry never recreates it */
+  generatedMonths: string[]
+  createdAt: number
+}
+
+/** A medal earned by finishing a savings goal ("My Medals"). */
+export interface Medal {
+  id: string
+  goalId: string
+  goalName: string
+  /** amount saved, paisa */
+  amount: number
+  /** yyyy-mm-dd the goal was finished */
+  date: string
+}
+
+/** This phone's chat profile (the one online feature — see lib/chat.ts). */
+export interface ChatProfile {
+  /** server user id */
+  userId: string
+  /** normalized number, e.g. +923001234567 */
+  phone: string
+  displayName: string
+  /** device token issued by the chat server at registration */
+  token: string
+}
+
 export interface AppData {
-  version: 3
+  version: 4
   profileName: string
   /** monthly salary / income in paisa */
   salary: number
@@ -246,6 +412,46 @@ export interface AppData {
   salarySplitAppliedFor?: string
   /** Qist (installment) plans */
   qists: QistPlan[]
+  /** Last Price items (price book with history) */
+  priceItems: PriceItem[]
+  /** My Promise spending promises */
+  promises: SpendingPromise[]
+  /** Shop Mode: the shop's name (undefined = Shop Mode not set up yet) */
+  shopName?: string
+  /** Answer to "Do you run a shop?" — undefined = not asked yet */
+  runsShop?: boolean
+  /** Last news list fetched from the app website (offline copy) */
+  newsCache?: NewsItem[]
+  /** Ids of news items the user has already seen */
+  newsSeenIds?: string[]
+  /** Last finished month (yyyy-mm) whose month-end card was shown/dismissed */
+  monthEndSeenFor?: string
+  /** Group Money groups (local only) */
+  groups: MoneyGroup[]
+  /** Coming Big Expenses written in advance */
+  comingExpenses: ComingExpense[]
+  /** personId -> date (yyyy-mm-dd) until which the old-udhaar warning stays quiet */
+  udhaarWarnSnooze?: Record<string, string>
+  /** Daily Limit Alert: warn once when today's spending reaches Today's Limit */
+  dailyAlarm?: { enabled: boolean; firedFor?: string }
+  /** Chat profile (undefined = chat not set up on this phone) */
+  chatProfile?: ChatProfile
+  /** Savings Ladder: save a little more every month */
+  savingsLadder?: { startAmount: number; stepAmount: number; startMonth: string }
+  /** Date (yyyy-mm-dd) Today's Tip was dismissed for */
+  tipSeenFor?: string
+  /** Savings Day weekday (0 = Sunday … 6 = Saturday); undefined = off */
+  savingsDay?: number
+  /** Medals earned from finished savings goals */
+  medals: Medal[]
+  /** Monthly Fixed Expense rules (auto-entry every month) */
+  recurringRules: RecurringRule[]
+  /** Only Expenses Mode: clean minimal screen (big Add Expense, today's total, recent) */
+  onlyExpensesMode?: boolean
+  /** The user's own phone number for the Month Summary SMS */
+  ownPhone?: string
+  /** Card Bill Money: the one active card bill being saved for */
+  cardBill?: { amount: number; dueDate: string }
   /** when the 2-day free trial started (ms epoch); set on first launch */
   trialStartedAt?: number
   /** paid plan active until this date (yyyy-mm-dd, inclusive) */
@@ -295,7 +501,7 @@ export interface BiometricConfig {
 }
 
 /** Full-screen feature views opened from Home / More (bottom nav stays 5 tabs + Add). */
-export type FeatureView = 'khata' | 'committee' | 'bills' | 'goals' | 'zakat' | 'salary' | 'qist' | 'calendar' | 'reports' | 'insights'
+export type FeatureView = 'khata' | 'committee' | 'bills' | 'goals' | 'zakat' | 'salary' | 'qist' | 'calendar' | 'reports' | 'insights' | 'prices' | 'promise' | 'monthcard' | 'shop' | 'asanai' | 'calculator' | 'gallery' | 'chat' | 'group' | 'coming' | 'gullak' | 'ladder' | 'daycard' | 'monthvideo' | 'yearcard' | 'monthpdf' | 'helper' | 'recurring' | 'cardbill' | 'weekcard' | 'excelfile'
 
 export interface VaultRecord {
   salt: string

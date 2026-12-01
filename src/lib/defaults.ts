@@ -5,21 +5,21 @@ export function uid(): string {
 }
 
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'cat-food', name: 'Food', color: '#e11d48', custom: false },
-  { id: 'cat-grocery', name: 'Grocery', color: '#007D51', custom: false },
-  { id: 'cat-transport', name: 'Transport', color: '#2563eb', custom: false },
-  { id: 'cat-fuel', name: 'Fuel', color: '#d97706', custom: false },
-  { id: 'cat-utilities', name: 'Utilities', color: '#7c3aed', custom: false },
-  { id: 'cat-rent', name: 'Rent', color: '#130B59', custom: false },
-  { id: 'cat-mobile', name: 'Mobile & Internet', color: '#0891b2', custom: false },
-  { id: 'cat-health', name: 'Health', color: '#dc2626', custom: false },
-  { id: 'cat-education', name: 'Education', color: '#4f46e5', custom: false },
-  { id: 'cat-shopping', name: 'Shopping', color: '#db2777', custom: false },
-  { id: 'cat-family', name: 'Family', color: '#059669', custom: false },
-  { id: 'cat-committee', name: 'Committee', color: '#0e7490', custom: false },
-  { id: 'cat-zakat', name: 'Zakat', color: '#65a30d', custom: false },
-  { id: 'cat-installment', name: 'Installment', color: '#b45309', custom: false },
-  { id: 'cat-other', name: 'Other', color: '#6b7280', custom: false },
+  { id: 'cat-food', name: 'Food', urduName: 'کھانا', color: '#e11d48', custom: false },
+  { id: 'cat-grocery', name: 'Grocery', urduName: 'کریانہ', color: '#007D51', custom: false },
+  { id: 'cat-transport', name: 'Transport', urduName: 'سفر', color: '#2563eb', custom: false },
+  { id: 'cat-fuel', name: 'Fuel', urduName: 'پٹرول', color: '#d97706', custom: false },
+  { id: 'cat-utilities', name: 'Utilities', urduName: 'بجلی گیس پانی', color: '#7c3aed', custom: false },
+  { id: 'cat-rent', name: 'Rent', urduName: 'کرایہ', color: '#130B59', custom: false },
+  { id: 'cat-mobile', name: 'Mobile & Internet', urduName: 'موبائل انٹرنیٹ', color: '#0891b2', custom: false },
+  { id: 'cat-health', name: 'Health', urduName: 'صحت', color: '#dc2626', custom: false },
+  { id: 'cat-education', name: 'Education', urduName: 'تعلیم', color: '#4f46e5', custom: false },
+  { id: 'cat-shopping', name: 'Shopping', urduName: 'خریداری', color: '#db2777', custom: false },
+  { id: 'cat-family', name: 'Family', urduName: 'گھر خاندان', color: '#059669', custom: false },
+  { id: 'cat-committee', name: 'Committee', urduName: 'کمیٹی', color: '#0e7490', custom: false },
+  { id: 'cat-zakat', name: 'Zakat', urduName: 'زکوٰۃ', color: '#65a30d', custom: false },
+  { id: 'cat-installment', name: 'Installment', urduName: 'قسط', color: '#b45309', custom: false },
+  { id: 'cat-other', name: 'Other', urduName: 'دیگر', color: '#6b7280', custom: false },
 ]
 
 /** Ids of the built-in categories added after Phase 1 (backfilled on migration). */
@@ -39,7 +39,7 @@ export function defaultSalarySplit(): SalarySplitPart[] {
   return [
     { id: 'split-home', name: 'Home & Food', kind: 'percent', value: 40, categoryId: 'cat-grocery' },
     { id: 'split-bills', name: 'Bills', kind: 'percent', value: 20, categoryId: 'cat-utilities' },
-    { id: 'split-savings', name: 'Savings (Bachat)', kind: 'percent', value: 20 },
+    { id: 'split-savings', name: 'Savings', kind: 'percent', value: 20 },
     { id: 'split-personal', name: 'Personal', kind: 'percent', value: 20, categoryId: 'cat-shopping' },
   ]
 }
@@ -60,7 +60,7 @@ export function newAppData(input: {
   wallets: Wallet[]
 }): AppData {
   return {
-    version: 3,
+    version: 4,
     profileName: input.profileName,
     salary: input.salary,
     cycleDay: input.cycleDay,
@@ -76,17 +76,37 @@ export function newAppData(input: {
     familyMembers: defaultFamilyMembers(input.profileName),
     salarySplit: defaultSalarySplit(),
     qists: [],
+    priceItems: [],
+    promises: [],
+    groups: [],
+    comingExpenses: [],
+    medals: [],
+    recurringRules: [],
   }
 }
 
 /**
- * Upgrade decrypted data of any older shape to the current AppData (v3).
+ * Upgrade decrypted data of any older shape to the current AppData (v4).
  * Older blobs simply gain the new empty collections (and the two newer
  * built-in categories) — no existing record is touched, so nothing is lost.
  */
+const CATEGORY_PALETTE = ['#007D51', '#130B59', '#e11d48', '#d97706', '#2563eb', '#7c3aed', '#0891b2', '#db2777', '#059669', '#6b7280']
+
 export function migrateData(raw: unknown): AppData {
   const d = (raw ?? {}) as Partial<AppData> & { version?: number }
-  const categories = Array.isArray(d.categories) ? [...d.categories] : DEFAULT_CATEGORIES.map((c) => ({ ...c }))
+  const categories: Category[] = (Array.isArray(d.categories) ? [...d.categories] : DEFAULT_CATEGORIES.map((c) => ({ ...c }))).map((c, i) => ({
+    ...c,
+    // Older data may miss a colour — give the built-in default, else a palette colour.
+    color:
+      typeof c.color === 'string' && c.color
+        ? c.color
+        : (DEFAULT_CATEGORIES.find((def) => def.id === c.id)?.color ?? CATEGORY_PALETTE[i % CATEGORY_PALETTE.length]),
+    // Urdu names: fill built-in defaults when missing (lossless).
+    urduName:
+      typeof c.urduName === 'string' && c.urduName
+        ? c.urduName
+        : DEFAULT_CATEGORIES.find((def) => def.id === c.id)?.urduName,
+  }))
   // Backfill built-in categories added in later versions (Committee, Zakat)
   // when an older blob does not have them yet. A user's own category with
   // the same name counts as present, so we never create a duplicate.
@@ -100,7 +120,7 @@ export function migrateData(raw: unknown): AppData {
     }
   }
   return {
-    version: 3,
+    version: 4,
     profileName: d.profileName ?? '',
     salary: d.salary ?? 0,
     cycleDay: d.cycleDay ?? 1,
@@ -128,6 +148,58 @@ export function migrateData(raw: unknown): AppData {
     qists: Array.isArray(d.qists)
       ? d.qists.map((q) => ({ ...q, payments: Array.isArray(q.payments) ? q.payments : [] }))
       : [],
+    priceItems: Array.isArray(d.priceItems)
+      ? d.priceItems.map((p) => ({ ...p, entries: Array.isArray(p.entries) ? p.entries : [] }))
+      : [],
+    promises: Array.isArray(d.promises) ? d.promises : [],
+    shopName: typeof d.shopName === 'string' ? d.shopName : undefined,
+    runsShop: typeof d.runsShop === 'boolean' ? d.runsShop : undefined,
+    newsCache: Array.isArray(d.newsCache) ? d.newsCache : undefined,
+    newsSeenIds: Array.isArray(d.newsSeenIds) ? d.newsSeenIds.filter((x): x is string => typeof x === 'string') : undefined,
+    monthEndSeenFor: typeof d.monthEndSeenFor === 'string' ? d.monthEndSeenFor : undefined,
+    groups: Array.isArray(d.groups)
+      ? d.groups.map((g) => ({
+          ...g,
+          members: Array.isArray(g.members) ? g.members : [],
+          expenses: Array.isArray(g.expenses) ? g.expenses : [],
+          settles: Array.isArray(g.settles) ? g.settles : [],
+        }))
+      : [],
+    comingExpenses: Array.isArray(d.comingExpenses) ? d.comingExpenses : [],
+    udhaarWarnSnooze: d.udhaarWarnSnooze && typeof d.udhaarWarnSnooze === 'object' ? d.udhaarWarnSnooze : undefined,
+    dailyAlarm:
+      d.dailyAlarm && typeof d.dailyAlarm === 'object'
+        ? { enabled: d.dailyAlarm.enabled !== false, firedFor: typeof d.dailyAlarm.firedFor === 'string' ? d.dailyAlarm.firedFor : undefined }
+        : undefined,
+    chatProfile:
+      d.chatProfile && typeof d.chatProfile === 'object' && typeof d.chatProfile.userId === 'string' && typeof d.chatProfile.token === 'string'
+        ? {
+            userId: d.chatProfile.userId,
+            phone: typeof d.chatProfile.phone === 'string' ? d.chatProfile.phone : '',
+            displayName: typeof d.chatProfile.displayName === 'string' ? d.chatProfile.displayName : '',
+            token: d.chatProfile.token,
+          }
+        : undefined,
+    savingsLadder:
+      d.savingsLadder && typeof d.savingsLadder === 'object' && typeof d.savingsLadder.startMonth === 'string'
+        ? {
+            startAmount: typeof d.savingsLadder.startAmount === 'number' ? d.savingsLadder.startAmount : 0,
+            stepAmount: typeof d.savingsLadder.stepAmount === 'number' ? d.savingsLadder.stepAmount : 0,
+            startMonth: d.savingsLadder.startMonth,
+          }
+        : undefined,
+    tipSeenFor: typeof d.tipSeenFor === 'string' ? d.tipSeenFor : undefined,
+    savingsDay: typeof d.savingsDay === 'number' && d.savingsDay >= 0 && d.savingsDay <= 6 ? d.savingsDay : undefined,
+    medals: Array.isArray(d.medals) ? d.medals : [],
+    recurringRules: Array.isArray(d.recurringRules)
+      ? d.recurringRules.map((r) => ({ ...r, generatedMonths: Array.isArray(r.generatedMonths) ? r.generatedMonths : [] }))
+      : [],
+    onlyExpensesMode: typeof d.onlyExpensesMode === 'boolean' ? d.onlyExpensesMode : undefined,
+    ownPhone: typeof d.ownPhone === 'string' && d.ownPhone ? d.ownPhone : undefined,
+    cardBill:
+      d.cardBill && typeof d.cardBill.amount === 'number' && typeof d.cardBill.dueDate === 'string'
+        ? { amount: d.cardBill.amount, dueDate: d.cardBill.dueDate }
+        : undefined,
     trialStartedAt: typeof d.trialStartedAt === 'number' ? d.trialStartedAt : undefined,
     paidUntil: typeof d.paidUntil === 'string' ? d.paidUntil : undefined,
     lastSeenAt: typeof d.lastSeenAt === 'number' ? d.lastSeenAt : undefined,

@@ -1,0 +1,18 @@
+services:
+  chat:
+    build: .
+    container_name: asaan-hisab-chat
+    restart: unless-stopped
+    environment:
+      PORT: "8787"
+      DATA_FILE: /data/data.json
+    volumes:
+      - chat_data:/data
+    ports:
+      - "127.0.0.1:8787:8787"
+    # Keep the VPS calm: this is a tiny service.
+    cpus: "0.5"
+    mem_limit: 256m
+
+volumes:
+  chat_data:

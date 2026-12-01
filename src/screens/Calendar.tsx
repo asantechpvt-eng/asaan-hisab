@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store'
-import { calendarDays, currentMonth, expensesOnDay, monthLabel, shiftMonth, type DayBucket } from '../lib/features'
+import { calendarDays, currentMonth, expensesOnDay, leastSpendingDay, monthLabel, shiftMonth, starCountInMonth, starDaysInMonth, type DayBucket } from '../lib/features'
 import { formatDateLabel, formatPKR } from '../lib/format'
 import { Card, EmptyState, SectionHeader, inputCls } from '../components/ui'
 import { Icon } from '../components/icons'
@@ -26,6 +26,9 @@ export function CalendarScreen() {
   const days = useMemo(() => calendarDays(data, ym), [data, ym])
   const dayExpenses = useMemo(() => (selectedDay ? expensesOnDay(data, selectedDay) : []), [data, selectedDay])
   const monthTotal = days.reduce((s, d) => s + d.total, 0)
+  const starMap = useMemo(() => new Map(starDaysInMonth(data, ym).map((s) => [s.date, s.star])), [data, ym])
+  const stars = useMemo(() => starCountInMonth(data, ym), [data, ym])
+  const least = useMemo(() => leastSpendingDay(data, ym), [data, ym])
 
   // Monday-first grid: blanks before day 1.
   const [y, m] = ym.split('-').map(Number)
@@ -64,7 +67,10 @@ export function CalendarScreen() {
               className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl px-0.5 py-1 transition active:scale-95 ${selectedDay === d.date ? 'ring-2 ring-[#130B59] ring-offset-1' : ''} ${d.date === todayISO ? 'outline outline-1 outline-[#130B59]/40' : ''}`}
               style={{ backgroundColor: BUCKET_BG[d.bucket], color: BUCKET_FG[d.bucket] }}
             >
-              <span className="text-[13px] font-extrabold leading-none">{d.day}</span>
+              <span className="flex items-center gap-0.5 text-[13px] font-extrabold leading-none">
+                {d.day}
+                {starMap.get(d.date) ? <Icon name="spark" size={10} strokeWidth={2.6} className="text-[#d97706]" /> : null}
+              </span>
               {d.total > 0 ? <span className="mt-1 text-[9px] font-bold leading-none">{formatPKR(d.total).replace('Rs ', '')}</span> : null}
             </button>
           ))}
@@ -75,6 +81,14 @@ export function CalendarScreen() {
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded" style={{ backgroundColor: BUCKET_BG.heavy }} /> Heavy day</span>
         </div>
         <p className="mt-2 text-center text-xs text-gray-400">Tap a day to see its expenses.</p>
+        <div className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-[#fff4e5] px-3.5 py-2.5 text-sm font-semibold text-[#7c4a03]">
+          <Icon name="spark" size={16} strokeWidth={2.2} />
+          <span>
+            {stars} star day{stars === 1 ? '' : 's'} this month
+            {least ? ` · least spending: ${formatDateLabel(least.date)} (${formatPKR(least.spent)})` : ''}
+          </span>
+        </div>
+        <p className="mt-2 text-center text-[11px] text-gray-400">A day earns a star when spending stays within the daily limit (monthly budget ÷ days in month).</p>
       </Card>
 
       {selectedDay ? (

@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { KhataDirection, Person, Transaction } from '../lib/types'
 import { useStore } from '../lib/store'
-import { dueCountdown, khataEntries, khataTotals, normalizePhonePK, personBalance, personDueCountdown, whatsappLink } from '../lib/features'
+import { dueCountdown, isOldUdhaar, khataEntries, khataTotals, normalizePhonePK, personBalance, personDueCountdown, personUdhaarAge, udhaarAgeDays, whatsappLink } from '../lib/features'
+import { buildSharedKhata, decodeSharedKhata, encodeSharedKhata, importSharedKhata, previewSharedKhataImport, sharedKhataStatement, type SharedKhataFile } from '../lib/sharedKhata'
+import { ChatError, chatFindByPhone, chatReady, chatSendReminder } from '../lib/chat'
+import { downloadBlob } from '../lib/cardImage'
 import { formatDateLabel, formatPKR, parseRupees, paisaToInput, todayISO } from '../lib/format'
 import { uid } from '../lib/defaults'
 import { Avatar, Card, EmptyState, Field, GhostButton, HeroCard, HeroPill, IconTile, Modal, Pill, PrimaryButton, SmallButton, inputCls } from '../components/ui'
@@ -12,6 +15,7 @@ export function KhataScreen() {
   const totals = useMemo(() => khataTotals(data), [data])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showAddPerson, setShowAddPerson] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [personName, setPersonName] = useState('')
   const [personPhone, setPersonPhone] = useState('')
   const [error, setError] = useState('')
@@ -38,7 +42,7 @@ export function KhataScreen() {
   return (
     <div className="space-y-5">
       <HeroCard>
-        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Khata Summary</div>
+        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Money Summary</div>
         <div className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">
           {net >= 0 ? '+' : '−'}{formatPKR(Math.abs(net))}
         </div>
@@ -51,7 +55,7 @@ export function KhataScreen() {
 
       {data.people.length === 0 ? (
         <Card>
-          <EmptyState icon="book" title="No people in your khata yet" body="Add a person to track udhaar — money you gave or received." />
+          <EmptyState icon="book" title="No people in your list yet" body="Add a person to track money you gave or received." />
         </Card>
       ) : (
         <div className="space-y-3">
@@ -65,6 +69,7 @@ export function KhataScreen() {
             .map((p) => {
             const balance = personBalance(data, p.id)
             const countdown = personDueCountdown(data, p.id)
+            const age = personUdhaarAge(data, p.id)
             return (
               <button key={p.id} type="button" onClick={() => setSelectedId(p.id)} className="block w-full text-left">
                 <Card className="flex items-center gap-3.5 !p-4">
@@ -72,11 +77,14 @@ export function KhataScreen() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-extrabold text-[#222222]">{p.name}</div>
                     <div className="text-xs font-medium text-gray-400">{p.phone ?? 'No phone saved'}</div>
-                    {countdown ? (
-                      <span className="mt-1.5 inline-flex">
+                    <span className="mt-1.5 flex flex-wrap gap-1.5">
+                      {countdown ? (
                         <Pill tone={countdown.overdue ? 'red' : countdown.dueToday ? 'amber' : 'neutral'}>Money back: {countdown.label}</Pill>
-                      </span>
-                    ) : null}
+                      ) : null}
+                      {age != null ? (
+                        <Pill tone={isOldUdhaar(age) ? 'red' : 'neutral'}>{age} day{age === 1 ? '' : 's'} old</Pill>
+                      ) : null}
+                    </span>
                   </div>
                   {balance > 0 ? (
                     <div className="text-right">
@@ -100,6 +108,10 @@ export function KhataScreen() {
       )}
 
       <PrimaryButton onClick={() => { setError(''); setShowAddPerson(true) }}>Add Person</PrimaryButton>
+      <GhostButton onClick={() => setShowImport(true)}>Add Shared List</GhostButton>
+      <p className="-mt-2 px-1 text-center text-xs text-gray-400">Did someone share their money list with you? Add it here — both phones will show the same balance.</p>
+
+      {showImport ? <ImportSharedForm onDone={() => setShowImport(false)} /> : null}
 
       {showAddPerson ? (
         <Modal title="Add Person" onClose={() => setShowAddPerson(false)}>
@@ -131,6 +143,7 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
   const [confirmDeleteEntry, setConfirmDeleteEntry] = useState<Transaction | null>(null)
   const [copied, setCopied] = useState(false)
   const [reminderText, setReminderText] = useState<string | null>(null)
+  const [showShare, setShowShare] = useState(false)
   const [name, setName] = useState(person.name)
   const [phone, setPhone] = useState(person.phone ?? '')
   const [error, setError] = useState('')
@@ -156,8 +169,8 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
   }
 
   const reminderMessage =
-    `Assalam-o-Alaikum ${person.name}, this is a gentle reminder about the ${formatPKR(balance)} ` +
-    `pending in our khata. Please let me know when you can settle it. JazakAllah.`
+    `Hello ${person.name}, this is a gentle reminder about the ${formatPKR(balance)} ` +
+    `pending between us. Please let me know when you can settle it. Thank you.`
 
   async function copyReminder() {
     try {
@@ -170,6 +183,48 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
   }
 
   const hasPhone = Boolean(person.phone && normalizePhonePK(person.phone))
+
+  // Remind in App: send a money-reminder card in chat (friends only —
+  // the server refuses anyone else). Link this person to a friend by
+  // finding their number once.
+  const [appRemindBusy, setAppRemindBusy] = useState(false)
+  const [appRemindMsg, setAppRemindMsg] = useState('')
+  const chatProfile = data.chatProfile
+
+  async function remindInApp() {
+    if (!chatReady() || !chatProfile) {
+      setAppRemindMsg('Chat is not ready yet. Use the WhatsApp reminder for now.')
+      return
+    }
+    setAppRemindBusy(true)
+    setAppRemindMsg('')
+    try {
+      let friendId = person.chatUserId
+      if (!friendId) {
+        if (!person.phone) {
+          setAppRemindMsg('This person is not your friend in the app yet. Add their phone number, then add them as a friend in Chat.')
+          return
+        }
+        const found = await chatFindByPhone(chatProfile, person.phone)
+        if (found.state !== 'friends') {
+          setAppRemindMsg('This person is not your friend in the app yet. Add them as a friend in Chat first — then the reminder can go in the app.')
+          return
+        }
+        friendId = found.user.id
+        await update({ ...data, people: data.people.map((p) => (p.id === person.id ? { ...p, chatUserId: friendId } : p)) })
+      }
+      await chatSendReminder(chatProfile, friendId, {
+        amount: balance,
+        note: `Money pending between us — ${person.name} owes ${formatPKR(balance)}`,
+        date: todayISO(),
+      })
+      setAppRemindMsg('Reminder sent in the app. They will see it in your chat.')
+    } catch (e) {
+      setAppRemindMsg(e instanceof ChatError ? e.message : 'Reminder could not be sent. Use the WhatsApp reminder for now.')
+    } finally {
+      setAppRemindBusy(false)
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -227,6 +282,11 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
                 Add Phone for WhatsApp Reminder
               </button>
             )}
+            <button type="button" onClick={() => void remindInApp()} disabled={appRemindBusy} className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-3 py-3 text-sm font-extrabold text-[#007D51] transition active:scale-[0.98] disabled:opacity-60">
+              <Icon name="chat" size={16} strokeWidth={2.1} />
+              {appRemindBusy ? 'Sending…' : 'Remind in App'}
+            </button>
+            {appRemindMsg ? <p className="text-center text-xs font-semibold text-white">{appRemindMsg}</p> : null}
             <button type="button" onClick={() => void copyReminder()} className="flex w-full items-center justify-center gap-2 rounded-full bg-white/15 px-3 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition active:scale-[0.98]">
               <Icon name="copy" size={16} strokeWidth={2.1} />
               {copied ? 'Copied — paste it in WhatsApp' : 'Copy Reminder Text'}
@@ -234,6 +294,10 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
             <p className="text-center text-[11px] font-medium text-white/60">WhatsApp opens with the message ready — you tap Send yourself. Nothing is sent automatically.</p>
           </div>
         ) : null}
+        <button type="button" onClick={() => setShowShare(true)} className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-white/15 px-3 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition active:scale-[0.98]">
+          <Icon name="share" size={16} strokeWidth={2.1} /> Share This List
+        </button>
+        <p className="mt-1.5 text-center text-[11px] font-medium text-white/60">Share this list — {person.name} can add it in their app and see the same balance.</p>
       </HeroCard>
 
       <h2 className="px-0.5 text-[17px] font-extrabold tracking-tight text-[#222222]">History</h2>
@@ -251,6 +315,11 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-bold text-[#222222]">{gave ? 'I gave' : 'I received'}{tx.note ? ` — ${tx.note}` : ''}</div>
                     <div className="truncate text-xs text-gray-400">{wallet?.name ?? ''} · {formatDateLabel(tx.date)}</div>
+                    {balance !== 0 ? (
+                      <span className="mt-1 inline-flex">
+                        <Pill tone={isOldUdhaar(udhaarAgeDays(tx.date)) ? 'red' : 'neutral'}>{udhaarAgeDays(tx.date)} day{udhaarAgeDays(tx.date) === 1 ? '' : 's'} old</Pill>
+                      </span>
+                    ) : null}
                     {tx.dueDate ? (
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {(() => {
@@ -263,7 +332,7 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
                         })()}
                         {gave && person.phone && balance > 0 ? (
                           <a
-                            href={whatsappLink(person.phone, `Assalam-o-Alaikum ${person.name}, gentle reminder: ${formatPKR(tx.amount)} udhaar wapsi date is ${formatDateLabel(tx.dueDate)}. Please return it on time. Thank you.`)}
+                            href={whatsappLink(person.phone, `Hello ${person.name}, gentle reminder: ${formatPKR(tx.amount)} money-back date is ${formatDateLabel(tx.dueDate)}. Please return it on time. Thank you.`)}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-2.5 py-1 text-[11px] font-bold text-white"
@@ -311,7 +380,7 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
         <Modal title="Delete Person" onClose={() => setConfirmDeletePerson(false)}>
           <div className="space-y-3">
             <p className="text-sm text-gray-700">
-              Delete {person.name} and all {entries.length} khata {entries.length === 1 ? 'entry' : 'entries'}? Wallet balances will change accordingly. This cannot be undone.
+              Delete {person.name} and all {entries.length} money {entries.length === 1 ? 'entry' : 'entries'}? Wallet balances will change accordingly. This cannot be undone.
             </p>
             <GhostButton danger onClick={() => void deletePerson()}>Yes, Delete Person</GhostButton>
             <GhostButton onClick={() => setConfirmDeletePerson(false)}>Cancel</GhostButton>
@@ -322,7 +391,7 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
       {confirmDeleteEntry ? (
         <Modal title="Delete Entry" onClose={() => setConfirmDeleteEntry(null)}>
           <div className="space-y-3">
-            <p className="text-sm text-gray-700">Delete this khata entry of {formatPKR(confirmDeleteEntry.amount)}? This cannot be undone.</p>
+            <p className="text-sm text-gray-700">Delete this money entry of {formatPKR(confirmDeleteEntry.amount)}? This cannot be undone.</p>
             <GhostButton danger onClick={() => void deleteEntry(confirmDeleteEntry)}>Yes, Delete</GhostButton>
             <GhostButton onClick={() => setConfirmDeleteEntry(null)}>Cancel</GhostButton>
           </div>
@@ -338,7 +407,160 @@ function PersonDetail({ person, onBack }: { person: Person; onBack: () => void }
           </div>
         </Modal>
       ) : null}
+
+      {showShare ? <ShareListForm person={person} onDone={() => setShowShare(false)} /> : null}
     </div>
+  )
+}
+
+/**
+ * Share this person's money list: a simple statement for WhatsApp, a
+ * file to send, or a code to copy. The other person adds it in their
+ * app with "Add Shared List" and both phones show the same balance.
+ * This is not live sync — share again when new entries are added.
+ */
+function ShareListForm({ person, onDone }: { person: Person; onDone: () => void }) {
+  const { data } = useStore()
+  const [copied, setCopied] = useState('')
+  const file = buildSharedKhata(data, person.id)
+  const statement = sharedKhataStatement(data, person.id)
+  const code = file ? encodeSharedKhata(file) : ''
+
+  async function copyText(text: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(label)
+      setTimeout(() => setCopied(''), 2500)
+    } catch {
+      setCopied('')
+    }
+  }
+
+  function downloadFile() {
+    if (!file) return
+    const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' })
+    downloadBlob(blob, `asaan-hisab-list-${person.name.replace(/\s+/g, '-').toLowerCase()}.json`)
+  }
+
+  return (
+    <Modal title={`Share List — ${person.name}`} onClose={onDone}>
+      <div className="space-y-4">
+        <p className="text-sm leading-relaxed text-gray-600">
+          Send this to {person.name}. In their Asaan Hisab they tap <span className="font-bold text-[#222222]">Add Shared List</span> — then both phones show the same balance.
+        </p>
+        <div>
+          <div className="mb-1.5 text-sm font-bold text-[#222222]">Statement (for WhatsApp)</div>
+          <textarea className={inputCls} rows={5} readOnly value={statement} onFocus={(e) => e.target.select()} />
+          <div className="mt-2 flex gap-2">
+            <SmallButton tone="primary" onClick={() => void copyText(statement, 'statement')}>{copied === 'statement' ? 'Copied' : 'Copy Statement'}</SmallButton>
+            {person.phone ? (
+              <a href={whatsappLink(person.phone, statement)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-2 text-xs font-bold text-white">
+                <Icon name="chat" size={13} strokeWidth={2.2} /> WhatsApp
+              </a>
+            ) : null}
+          </div>
+        </div>
+        <div>
+          <div className="mb-1.5 text-sm font-bold text-[#222222]">List file (for the app)</div>
+          <div className="flex flex-wrap gap-2">
+            <SmallButton tone="primary" onClick={downloadFile}>Save List File</SmallButton>
+            <SmallButton onClick={() => void copyText(code, 'code')}>{copied === 'code' ? 'Copied' : 'Copy List Code'}</SmallButton>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-gray-400">
+            Send the file or the code to {person.name} any way you like. Adding the same list twice is safe — nothing is added twice.
+          </p>
+        </div>
+        <GhostButton onClick={onDone}>Close</GhostButton>
+      </div>
+    </Modal>
+  )
+}
+
+/** Add a shared money list: pick the file or paste the code, check, then add. */
+function ImportSharedForm({ onDone }: { onDone: () => void }) {
+  const { data, update } = useStore()
+  const [code, setCode] = useState('')
+  const [file, setFile] = useState<SharedKhataFile | null>(null)
+  const [walletId, setWalletId] = useState(data.wallets[0]?.id ?? '')
+  const [error, setError] = useState('')
+  const [done, setDone] = useState('')
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  function readText(text: string) {
+    const parsed = decodeSharedKhata(text)
+    if (!parsed) {
+      setFile(null)
+      setError('This does not look like a shared list. Please check and try again.')
+      return
+    }
+    setError('')
+    setFile(parsed)
+  }
+
+  async function onPickFile(picked: File | undefined) {
+    if (!picked) return
+    readText(await picked.text())
+  }
+
+  const preview = file ? previewSharedKhataImport(data, file, walletId) : null
+
+  async function doImport() {
+    if (!file || !walletId) return
+    const result = importSharedKhata(data, file, walletId)
+    await update(result.data)
+    setDone(
+      result.added > 0
+        ? `Added ${result.added} ${result.added === 1 ? 'entry' : 'entries'}${result.skipped > 0 ? ` (${result.skipped} already on this phone)` : ''}.`
+        : 'Nothing new — this list is already on this phone.',
+    )
+    setFile(null)
+    setCode('')
+  }
+
+  return (
+    <Modal title="Add Shared List" onClose={onDone}>
+      <div className="space-y-4">
+        <p className="text-sm leading-relaxed text-gray-600">Pick the list file someone sent you, or paste the list code.</p>
+        <input ref={fileRef} type="file" accept=".json,application/json,text/plain" className="hidden" onChange={(e) => void onPickFile(e.target.files?.[0])} />
+        <button type="button" onClick={() => fileRef.current?.click()} className="flex w-full flex-col items-center gap-1.5 rounded-[18px] border-2 border-dashed border-[#cfe0d7] bg-[#f8faf9] py-5 text-sm font-bold text-gray-500 transition active:scale-[0.99]">
+          <Icon name="upload" size={24} />
+          Pick list file
+        </button>
+        <Field label="Or paste the list code">
+          <textarea className={inputCls} rows={3} value={code} onChange={(e) => { setCode(e.target.value); if (e.target.value.trim()) readText(e.target.value) }} placeholder="Paste code here" />
+        </Field>
+        {error ? <div className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</div> : null}
+        {done ? <div className="rounded-2xl bg-[#e2f4ec] px-3.5 py-2.5 text-sm font-semibold text-[#14532d]">{done}</div> : null}
+
+        {file && preview ? (
+          <div className="space-y-3 rounded-[18px] border border-[#e6ece9] bg-[#f8faf9] p-4">
+            <div className="font-extrabold text-[#222222]">List from {preview.personName}</div>
+            <div className="space-y-1 text-sm text-gray-600">
+              <div>{preview.totalEntries} {preview.totalEntries === 1 ? 'entry' : 'entries'} · {preview.newEntries} new{preview.alreadyHave > 0 ? ` · ${preview.alreadyHave} already here` : ''}</div>
+              <div>
+                After adding:{' '}
+                {preview.balanceAfter > 0
+                  ? `${preview.personName} will owe you ${formatPKR(preview.balanceAfter)}`
+                  : preview.balanceAfter < 0
+                    ? `you will owe ${preview.personName} ${formatPKR(-preview.balanceAfter)}`
+                    : 'all settled'}
+              </div>
+              {preview.willCreatePerson ? <div>A new person “{preview.personName}” will be added to your list.</div> : null}
+              {preview.isOwnFile ? <div className="font-semibold text-amber-700">This looks like a list you sent yourself.</div> : null}
+            </div>
+            <Field label="Wallet for these entries">
+              <select className={inputCls} value={walletId} onChange={(e) => setWalletId(e.target.value)}>
+                {data.wallets.map((w) => (
+                  <option key={w.id} value={w.id}>{w.name}</option>
+                ))}
+              </select>
+            </Field>
+            <PrimaryButton onClick={() => void doImport()}>Add to My List</PrimaryButton>
+          </div>
+        ) : null}
+        <GhostButton onClick={onDone}>Close</GhostButton>
+      </div>
+    </Modal>
   )
 }
 
@@ -376,7 +598,7 @@ function KhataEntryForm({ person, existing, onDone }: { person: Person; existing
   }
 
   return (
-    <Modal title={existing ? 'Edit Khata Entry' : `Khata Entry — ${person.name}`} onClose={onDone}>
+    <Modal title={existing ? 'Edit Money Entry' : `Money Entry — ${person.name}`} onClose={onDone}>
       <div className="space-y-4">
         <div className="grid grid-cols-2 rounded-full bg-[#eef3f0] p-1.5">
           {(['gave', 'received'] as const).map((d) => (
