@@ -102,17 +102,12 @@ function ChatSetup({ onDone }: { onDone: (p: ChatProfile) => void }) {
 
   return (
     <div className="space-y-5">
-      <HeroCard>
-        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Chat</div>
-        <div className="mt-1.5 text-[24px] font-extrabold leading-tight tracking-tight">Talk with friends in the app</div>
-        <div className="mt-1.5 text-xs font-medium text-white/75">Find friends by number. Chat opens only after they accept your request.</div>
-      </HeroCard>
       <Card>
         <div className="space-y-3.5">
           <Field label="Your mobile number">
             <input className={inputCls} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0300 1234567" />
           </Field>
-          <Field label="Your name (friends will see this)">
+          <Field label="Your name">
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
           </Field>
           {error ? <p className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</p> : null}
