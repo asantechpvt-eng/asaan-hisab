@@ -14,11 +14,12 @@ interface HomeProps {
   onOpenActivity: () => void
   onOpenBudgets: () => void
   onOpenWallets: () => void
+  onOpenSettings: () => void
   onNavigate: (view: FeatureView) => void
   onAdd: (type: 'expense' | 'income') => void
 }
 
-export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onNavigate, onAdd }: HomeProps) {
+export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpenSettings, onNavigate, onAdd }: HomeProps) {
   const { data } = useStore()
   const [hideAmounts, setHideAmounts] = useState(false)
   const pace = useMemo(() => computePace(data), [data])
@@ -67,7 +68,7 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onNav
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-medium text-gray-500">Salam,</div>
-          <div className="truncate text-[24px] font-extrabold leading-tight tracking-tight text-[#222222]">{data.profileName}</div>
+          <div className="truncate text-[24px] font-extrabold leading-tight tracking-tight text-[#222222]">{data.profileName || 'Welcome'}</div>
           <div className="mt-0.5 text-xs font-medium text-gray-400">{todayLabel}</div>
         </div>
         <div className="flex shrink-0 items-center gap-2 pt-1">
@@ -100,6 +101,22 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onNav
           <HeroPill label="Expenses" value={masked(formatPKR(pace.spent))} icon="arrowUp" />
         </div>
       </HeroCard>
+
+      {/* Set-income prompt (only until an income is saved in Settings) */}
+      {data.salary <= 0 ? (
+        <button type="button" onClick={onOpenSettings} className="block w-full text-left">
+          <div className="flex items-center gap-3.5 rounded-[20px] border border-[#007D51]/25 bg-[#e2f4ec] px-4 py-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#007D51] text-white">
+              <Icon name="cash" size={21} strokeWidth={2} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold text-[#14532d]">Set your monthly income to see your daily allowance</span>
+              <span className="mt-0.5 block text-sm text-[#14532d]/75">Add it in Settings — it takes a few seconds, and you can change it anytime.</span>
+            </span>
+            <Icon name="chevronRight" size={18} className="shrink-0 text-[#007D51]" strokeWidth={2.4} />
+          </div>
+        </button>
+      ) : null}
 
       {/* Tinted mini stats */}
       <div className="grid grid-cols-3 gap-3">

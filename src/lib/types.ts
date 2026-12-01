@@ -143,4 +143,11 @@ export interface VaultRecord {
   salt: string
   iv: string
   ciphertext: string
+  /**
+   * How the vault key is obtained:
+   * 'pin' = PBKDF2 key derived from the user's PIN (salt is used).
+   * 'device' = random device key kept in IndexedDB (salt is empty).
+   * Records written before PIN became optional have no mode — treat as 'pin'.
+   */
+  mode?: 'pin' | 'device'
 }

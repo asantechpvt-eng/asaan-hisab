@@ -1,14 +1,23 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AppData, VaultRecord } from './types'
-import { decryptData, encryptData } from './crypto'
-import { loadVault, saveVault } from './db'
+import { decryptData, encryptData, encryptDataWithDeviceKey } from './crypto'
+import { ensureDeviceKeyRaw, loadVault, saveVault } from './db'
+
+export type VaultMode = 'device' | 'pin'
 
 interface StoreState {
   data: AppData
+  /** 'device' = no PIN set (vault encrypted with the device key); 'pin' = PIN lock active. */
+  vaultMode: VaultMode
   /** Persist a mutated copy of the data (re-encrypts the whole vault). */
   update: (next: AppData) => Promise<void>
+  /** Set a PIN for the first time (device mode -> pin mode). */
+  setPin: (newPin: string) => Promise<void>
+  /** Change the PIN (pin mode only; caller verifies the current PIN first). */
   changePin: (newPin: string) => Promise<void>
-  /** True when the given PIN decrypts the current vault (used before sensitive settings changes). */
+  /** Remove the PIN (pin mode -> device mode). Returns false if the PIN is wrong. */
+  removePin: (currentPin: string) => Promise<boolean>
+  /** True when the given PIN decrypts the current vault (pin mode only). */
   verifyPin: (pin: string) => Promise<boolean>
   exportBackup: () => Promise<VaultRecord>
   lock: () => void
@@ -24,42 +33,83 @@ export function useStore(): StoreState {
 
 interface Props {
   initialData: AppData
-  pin: string
-  salt: string
+  initialMode: VaultMode
+  /** Present in pin mode. */
+  pin?: string
+  salt?: string
+  /** Present in device mode. */
+  deviceKeyRaw?: Uint8Array
   onLock: () => void
   children: ReactNode
 }
 
-export function StoreProvider({ initialData, pin, salt, onLock, children }: Props) {
+export function StoreProvider({ initialData, initialMode, pin, salt, deviceKeyRaw, onLock, children }: Props) {
   const [data, setData] = useState<AppData>(initialData)
-  const pinRef = useRef(pin)
-  const saltRef = useRef(salt)
+  const [vaultMode, setVaultMode] = useState<VaultMode>(initialMode)
+  const modeRef = useRef<VaultMode>(initialMode)
+  const pinRef = useRef(pin ?? '')
+  const saltRef = useRef(salt ?? '')
+  const deviceKeyRef = useRef<Uint8Array | undefined>(deviceKeyRaw)
+
+  const encryptCurrent = useCallback(async (next: AppData): Promise<VaultRecord> => {
+    if (modeRef.current === 'pin') {
+      const record = await encryptData(next, pinRef.current, saltRef.current || undefined)
+      saltRef.current = record.salt
+      return record
+    }
+    if (!deviceKeyRef.current) deviceKeyRef.current = await ensureDeviceKeyRaw()
+    return encryptDataWithDeviceKey(next, deviceKeyRef.current)
+  }, [])
 
   const update = useCallback(async (next: AppData) => {
     setData(next)
-    const record = await encryptData(next, pinRef.current, saltRef.current)
-    saltRef.current = record.salt
+    const record = await encryptCurrent(next)
     await saveVault(record)
-  }, [])
+  }, [encryptCurrent])
+
+  const setPin = useCallback(async (newPin: string) => {
+    const record = await encryptData(data, newPin)
+    pinRef.current = newPin
+    saltRef.current = record.salt
+    modeRef.current = 'pin'
+    setVaultMode('pin')
+    await saveVault(record)
+  }, [data])
 
   const changePin = useCallback(async (newPin: string) => {
     const record = await encryptData(data, newPin)
     pinRef.current = newPin
     saltRef.current = record.salt
+    modeRef.current = 'pin'
+    setVaultMode('pin')
     await saveVault(record)
   }, [data])
 
-  const verifyPin = useCallback(async (pin: string) => {
-    if (pin === pinRef.current) return true
+  const verifyPin = useCallback(async (candidate: string) => {
+    if (modeRef.current !== 'pin') return false
+    if (candidate === pinRef.current) return true
     try {
       const record = await loadVault()
-      if (!record) return false
-      await decryptData(record, pin)
+      if (!record || record.mode === 'device') return false
+      await decryptData(record, candidate)
       return true
     } catch {
       return false
     }
   }, [])
+
+  const removePin = useCallback(async (currentPin: string) => {
+    if (!(await verifyPin(currentPin))) return false
+    const raw = deviceKeyRef.current ?? (await ensureDeviceKeyRaw())
+    deviceKeyRef.current = raw
+    const record = await encryptDataWithDeviceKey(data, raw)
+    modeRef.current = 'device'
+    pinRef.current = ''
+    saltRef.current = ''
+    setVaultMode('device')
+    await saveVault(record)
+    return true
+  }, [data, verifyPin])
 
   const exportBackup = useCallback(async () => {
     const record = await loadVault()
@@ -68,8 +118,8 @@ export function StoreProvider({ initialData, pin, salt, onLock, children }: Prop
   }, [])
 
   const value = useMemo<StoreState>(
-    () => ({ data, update, changePin, verifyPin, exportBackup, lock: onLock }),
-    [data, update, changePin, verifyPin, exportBackup, onLock],
+    () => ({ data, vaultMode, update, setPin, changePin, removePin, verifyPin, exportBackup, lock: onLock }),
+    [data, vaultMode, update, setPin, changePin, removePin, verifyPin, exportBackup, onLock],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

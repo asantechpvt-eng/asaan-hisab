@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { AppData, FeatureView } from './lib/types'
-import { decryptData } from './lib/crypto'
-import { loadVault } from './lib/db'
+import { decryptData, decryptDataWithDeviceKey, encryptDataWithDeviceKey } from './lib/crypto'
+import { deleteVault, ensureDeviceKeyRaw, loadDeviceKeyRaw, loadVault, saveVault } from './lib/db'
 import { disableBiometric, getBiometricConfig, unlockWithBiometric } from './lib/biometric'
-import { migrateData } from './lib/defaults'
+import { defaultWallets, migrateData, newAppData } from './lib/defaults'
 import { billsNeedingAttention } from './lib/features'
 import { formatPKR } from './lib/format'
-import { StoreProvider } from './lib/store'
-import { LockScreen, Onboarding } from './screens/Auth'
+import { StoreProvider, type VaultMode } from './lib/store'
+import { LockScreen } from './screens/Auth'
 import { HomeScreen } from './screens/Home'
 import { AddTransaction } from './screens/AddTransaction'
 import { ActivityScreen } from './screens/Activity'
@@ -23,12 +23,14 @@ import { Logo, Modal } from './components/ui'
 import { Icon, type IconName } from './components/icons'
 
 type Tab = 'home' | 'activity' | 'budgets' | 'wallets' | 'more'
-type Phase = 'loading' | 'onboarding' | 'locked' | 'ready'
+type Phase = 'loading' | 'locked' | 'ready' | 'error'
 
 interface Session {
   data: AppData
-  pin: string
-  salt: string
+  mode: VaultMode
+  pin?: string
+  salt?: string
+  deviceKeyRaw?: Uint8Array
 }
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -73,15 +75,62 @@ export default function App() {
   const [bioAvailable, setBioAvailable] = useState(false)
 
   useEffect(() => {
-    void loadVault().then((record) => setPhase(record ? 'locked' : 'onboarding'))
+    void (async () => {
+      try {
+        const record = await loadVault()
+        if (!record) {
+          // First launch: create a PIN-less vault with defaults and open
+          // straight on Home. Name, income and PIN are set later in Settings.
+          const data = newAppData({ profileName: '', salary: 0, cycleDay: 1, wallets: defaultWallets() })
+          const raw = await ensureDeviceKeyRaw()
+          await saveVault(await encryptDataWithDeviceKey(data, raw))
+          setSession({ data, mode: 'device', deviceKeyRaw: raw })
+          setPhase('ready')
+          return
+        }
+        if (record.mode === 'device') {
+          const raw = await loadDeviceKeyRaw()
+          if (!raw) {
+            setPhase('error')
+            return
+          }
+          const data = migrateData(await decryptDataWithDeviceKey(record, raw))
+          setSession({ data, mode: 'device', deviceKeyRaw: raw })
+          setPhase('ready')
+          return
+        }
+        // PIN vault (including legacy records without a mode field).
+        setPhase('locked')
+      } catch {
+        setPhase('error')
+      }
+    })()
   }, [])
 
   useEffect(() => {
     if (phase !== 'locked') return
     let cancelled = false
-    void getBiometricConfig().then((config) => {
+    void (async () => {
+      // Safety: if the vault on disk is PIN-less, never sit on the lock screen.
+      const record = await loadVault().catch(() => undefined)
+      if (record?.mode === 'device') {
+        const raw = await loadDeviceKeyRaw().catch(() => undefined)
+        if (raw) {
+          try {
+            const data = migrateData(await decryptDataWithDeviceKey(record, raw))
+            if (!cancelled) {
+              setSession({ data, mode: 'device', deviceKeyRaw: raw })
+              setPhase('ready')
+            }
+            return
+          } catch {
+            // fall through to the lock screen / biometric check
+          }
+        }
+      }
+      const config = await getBiometricConfig()
       if (!cancelled) setBioAvailable(Boolean(config))
-    })
+    })()
     return () => { cancelled = true }
   }, [phase])
 
@@ -92,12 +141,25 @@ export default function App() {
   async function unlock(pin: string): Promise<boolean> {
     const record = await loadVault()
     if (!record) {
-      setPhase('onboarding')
+      setPhase('error')
       return false
+    }
+    if (record.mode === 'device') {
+      // PIN-less vault — open with the device key instead of a PIN.
+      const raw = await loadDeviceKeyRaw()
+      if (!raw) return false
+      try {
+        const data = migrateData(await decryptDataWithDeviceKey(record, raw))
+        setSession({ data, mode: 'device', deviceKeyRaw: raw })
+        setPhase('ready')
+        return true
+      } catch {
+        return false
+      }
     }
     try {
       const data = migrateData(await decryptData(record, pin))
-      setSession({ data, pin, salt: record.salt })
+      setSession({ data, mode: 'pin', pin, salt: record.salt })
       setPhase('ready')
       return true
     } catch {
@@ -145,14 +207,22 @@ export default function App() {
     )
   }
 
-  if (phase === 'onboarding') {
+  if (phase === 'error') {
     return (
-      <Onboarding
-        onDone={(data, pin, salt) => {
-          setSession({ data: migrateData(data), pin, salt })
-          setPhase('ready')
-        }}
-      />
+      <div className="auth-gradient flex min-h-screen flex-col items-center justify-center px-5 py-10 text-center">
+        <Logo light />
+        <h1 className="mt-6 text-[22px] font-extrabold tracking-tight text-white">Your saved data could not be opened</h1>
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/75">
+          The encrypted data on this device appears to be damaged or its key is missing. If you have a backup file, start fresh and import it from Settings.
+        </p>
+        <button
+          type="button"
+          onClick={() => void deleteVault().then(() => window.location.reload())}
+          className="mt-7 rounded-full bg-white px-8 py-3.5 font-extrabold text-[#007D51] shadow-[0_10px_28px_rgba(0,0,0,0.3)] transition active:scale-95"
+        >
+          Start Fresh
+        </button>
+      </div>
     )
   }
 
@@ -161,7 +231,7 @@ export default function App() {
   }
 
   return (
-    <StoreProvider initialData={session.data} pin={session.pin} salt={session.salt} onLock={lock}>
+    <StoreProvider initialData={session.data} initialMode={session.mode} pin={session.pin} salt={session.salt} deviceKeyRaw={session.deviceKeyRaw} onLock={lock}>
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-[#f5f8f6]">
         <main className="flex-1 px-5 pb-32 pt-6">
           {view ? (
@@ -190,6 +260,7 @@ export default function App() {
                   onOpenActivity={() => goTab('activity')}
                   onOpenBudgets={() => goTab('budgets')}
                   onOpenWallets={() => goTab('wallets')}
+                  onOpenSettings={() => goTab('more')}
                   onNavigate={setView}
                   onAdd={openAdd}
                 />
