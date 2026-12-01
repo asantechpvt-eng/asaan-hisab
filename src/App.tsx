@@ -274,23 +274,22 @@ export default function App() {
         </main>
 
         <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md border-t border-[#e6ece9] bg-white/95 shadow-[0_-8px_24px_rgba(19,11,89,0.06)] backdrop-blur" aria-label="Main navigation">
-          <div className="relative grid grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)]">
+          <div className="relative grid grid-cols-6 px-1 pb-[env(safe-area-inset-bottom)]">
             {TABS.slice(0, 2).map((t) => (
               <NavButton key={t.id} tab={t} active={!view && tab === t.id} onClick={() => goTab(t.id)} />
             ))}
-            <div className="flex items-start justify-center">
-              <button
-                type="button"
-                onClick={() => openAdd('expense')}
-                aria-label="Add transaction"
-                className="fab-shadow -mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#007D51] text-white ring-[5px] ring-[#f5f8f6] transition active:scale-95"
-              >
-                <Icon name="plus" size={30} strokeWidth={2.4} />
-              </button>
-            </div>
+            <div aria-hidden="true" />
             {TABS.slice(2).map((t) => (
               <NavButton key={t.id} tab={t} active={!view && tab === t.id} onClick={() => goTab(t.id)} />
             ))}
+            <button
+              type="button"
+              onClick={() => openAdd('expense')}
+              aria-label="Add transaction"
+              className="fab-shadow absolute -top-6 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-[#007D51] text-white ring-[5px] ring-[#f5f8f6] transition active:scale-95"
+            >
+              <Icon name="plus" size={30} strokeWidth={2.4} />
+            </button>
           </div>
         </nav>
 
@@ -310,10 +309,10 @@ function NavButton({ tab, active, onClick }: { tab: { id: Tab; label: string; ic
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex flex-col items-center gap-1 py-3 text-[11px] font-bold transition ${active ? 'text-[#007D51]' : 'text-gray-400'}`}
+      className={`flex min-w-0 flex-col items-center gap-1 px-0 py-3 text-[10px] font-bold transition ${active ? 'text-[#007D51]' : 'text-gray-400'}`}
     >
-      <Icon name={tab.icon} size={23} strokeWidth={active ? 2.2 : 1.9} />
-      {tab.label}
+      <Icon name={tab.icon} size={22} strokeWidth={active ? 2.2 : 1.9} />
+      <span className="whitespace-nowrap leading-none">{tab.label}</span>
     </button>
   )
 }
