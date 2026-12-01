@@ -66,12 +66,13 @@ interface Session {
   deviceKeyRaw?: Uint8Array
 }
 
+// Bottom bar stays clean: 4 tabs (2 + 2) around the centered + button.
+// Settings lives in the top corner (gear button in the header).
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'home', label: 'Home', icon: 'home' },
   { id: 'activity', label: 'History', icon: 'activity' },
   { id: 'budgets', label: 'Budget', icon: 'pie' },
   { id: 'wallets', label: 'Wallets', icon: 'wallet' },
-  { id: 'more', label: 'Settings', icon: 'settings' },
 ]
 
 const VIEW_TITLES: Record<FeatureView, string> = {
@@ -492,6 +493,23 @@ export default function App() {
     <StoreProvider initialData={session.data} initialMode={session.mode} pin={session.pin} salt={session.salt} deviceKeyRaw={session.deviceKeyRaw} onLock={lock}>
       <AppWatchers />
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-[#f5f8f6]">
+        {!view ? (
+          <header className="flex items-center justify-between px-5 pt-5">
+            <Logo />
+            {tab !== 'more' ? (
+              <button
+                type="button"
+                onClick={() => goTab('more')}
+                aria-label="Settings"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e6ece9] bg-white text-[#130B59] card-shadow transition active:scale-95"
+              >
+                <Icon name="settings" size={21} strokeWidth={2} />
+              </button>
+            ) : (
+              <span className="w-11 shrink-0" />
+            )}
+          </header>
+        ) : null}
         <main className="flex-1 px-5 pb-32 pt-6">
           {view ? (
             <div className="space-y-5">

@@ -46,7 +46,7 @@ for (const w of [360, 375, 390]) {
   const diff = Math.abs(spacerCenter - w / 2)
   check(`FAB center == nav center at ${w}px (diff ${diff.toFixed(2)}px)`, diff <= 1)
   const leftTab = group / 2
-  const rightTab = group / 3
+  const rightTab = group / 2
   check(`left tab width at ${w}px = ${leftTab.toFixed(1)}px (>= 44px)`, leftTab >= 44)
   check(`right tab width at ${w}px = ${rightTab.toFixed(1)}px (>= 44px)`, rightTab >= 44)
   // FAB spans center ± fabTotal/2; spacer spans center ± spacer/2 → clearance
@@ -54,9 +54,11 @@ for (const w of [360, 375, 390]) {
   check(`FAB clearance to nearest tab at ${w}px = ${clearance.toFixed(1)}px each side (> 0)`, clearance > 0)
 }
 
-for (const label of ['Home', 'History', 'Budget', 'Wallets', 'Settings']) {
+for (const label of ['Home', 'History', 'Budget', 'Wallets']) {
   check(`tab "${label}" present`, src.includes(`label: '${label}'`))
 }
+check('Settings NOT in bottom bar (owner order)', !src.includes(`label: 'Settings'`))
+check('Settings gear button in header (top corner)', src.includes('aria-label="Settings"') && src.includes(`goTab('more')`))
 check('FAB positioned left-1/2 -translate-x-1/2 (true center)', src.includes('left-1/2') && src.includes('-translate-x-1/2'))
 check('main content has bottom padding for nav (pb-32)', src.includes('pb-32'))
 
