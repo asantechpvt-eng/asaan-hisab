@@ -13,7 +13,7 @@ export type IconName =
   | 'food' | 'cart' | 'car' | 'fuel' | 'bolt' | 'house' | 'wifi' | 'heart' | 'bookOpen'
   | 'bag' | 'users' | 'dots' | 'filter' | 'download' | 'upload' | 'key' | 'trend'
   | 'mic' | 'chat' | 'flame' | 'scan' | 'share' | 'image' | 'trophy' | 'play' | 'send'
-  | 'megaphone' | 'store' | 'handshake' | 'globe' | 'checkDouble'
+  | 'megaphone' | 'store' | 'handshake' | 'globe' | 'checkDouble' | 'moon' | 'ball'
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: (<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M9.5 21v-6h5v6" /></>),
@@ -88,6 +88,8 @@ const PATHS: Record<IconName, React.ReactNode> = {
   handshake: (<><path d="m8.5 12.5 2 2a1.6 1.6 0 0 0 2.2 0l1.8-1.8" /><path d="M12 8 8.8 5.2A1.8 1.8 0 0 0 6.5 5L3 8.5l4.5 4.5a1.8 1.8 0 0 0 2.5 0l.5-.5" /><path d="m12 8 3.2-2.8A1.8 1.8 0 0 1 17.5 5L21 8.5l-4.5 4.5a1.8 1.8 0 0 1-2.5 0" /><path d="m8 16.5 1.2 1.2a1.6 1.6 0 0 0 2.3 0l.5-.5" /></>),
   globe: (<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9S14.4 18.4 12 21c-2.4-2.6-3.6-5.6-3.6-9S9.6 5.6 12 3Z" /></>),
   checkDouble: (<><path d="m3 13 4 4L15 9" /><path d="m11 17 1 1 8-9" /></>),
+  moon: (<><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5Z" /></>),
+  ball: (<><circle cx="12" cy="12" r="9" /><path d="M5.5 5.5c2.5 2 2.5 11 0 13M18.5 5.5c-2.5 2-2.5 11 0 13" /></>),
   send: (<><path d="M21 3 10 14" /><path d="M21 3 14 21l-4-7-7-4 18-7Z" /></>),
 }
 

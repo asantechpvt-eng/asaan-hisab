@@ -49,6 +49,11 @@ import { RecurringScreen } from './screens/Recurring'
 import { CardBillScreen } from './screens/CardBill'
 import { WeekCardScreen } from './screens/WeekCard'
 import { ExcelFileScreen } from './screens/ExcelFile'
+import { NamazScreen } from './screens/Namaz'
+import { RatesScreen } from './screens/Rates'
+import { CricketScreen } from './screens/Cricket'
+import { IdeasScreen } from './screens/Ideas'
+import { DEFAULT_CITY, fetchNamazDay, formatTime12, namazCacheFresh, prayerDueNow, readNamazCache, writeNamazCache, type PrayerName } from './lib/namaz'
 import { runRecurringRules } from './lib/recurring'
 import { GoalCelebration } from './components/GoalCelebration'
 import { goalsToCelebrate } from './lib/cards'
@@ -110,6 +115,10 @@ const VIEW_TITLES: Record<FeatureView, string> = {
   weekcard: 'Week Card',
   excelfile: 'Excel File',
   allfeatures: 'All Features',
+  namaz: 'Namaz Times',
+  rates: "Today's Rates",
+  cricket: 'Live Cricket',
+  ideas: 'Business Ideas',
 }
 
 /** Paid Plan gate: shows a clean locked state after the free trial. Data is never touched. */
@@ -377,6 +386,76 @@ function AppWatchers() {
   )
 }
 
+/**
+ * Azan reminder (free for everyone): while the app is open, at prayer
+ * time it shows a banner + a notification (if allowed). There is no
+ * background push — the reminder works when the app is open.
+ * Today's times are kept fresh on the phone (fetched on open if stale).
+ */
+function AzanReminder() {
+  const { data } = useStore()
+  const [due, setDue] = useState<{ name: PrayerName; time: string } | null>(null)
+  const city = data.namazCity || DEFAULT_CITY
+  const enabled = data.azanReminder !== false
+
+  // Keep today's times on the phone so the reminder can work.
+  useEffect(() => {
+    if (!enabled) return
+    if (namazCacheFresh(readNamazCache(), city)) return
+    void fetchNamazDay(city).then((day) => {
+      if (day) writeNamazCache(day)
+    })
+  }, [city, enabled])
+
+  useEffect(() => {
+    if (!enabled) return
+    const check = () => {
+      const day = readNamazCache()
+      if (!day || !namazCacheFresh(day, city)) return
+      const name = prayerDueNow(day)
+      if (!name) return
+      const key = `asaan-hisab-azan-${day.dateISO}-${name}`
+      try {
+        if (localStorage.getItem(key)) return
+        localStorage.setItem(key, '1')
+      } catch {
+        return
+      }
+      setDue({ name, time: day.timings[name] })
+      try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          new Notification(`Namaz time: ${name}`, { body: `${name} time is ${formatTime12(day.timings[name])} in ${city}.` })
+        }
+      } catch {
+        // notifications are best-effort
+      }
+    }
+    check()
+    const t = window.setInterval(check, 20_000)
+    return () => window.clearInterval(t)
+  }, [city, enabled])
+
+  if (!due) return null
+  return (
+    <div className="fixed inset-x-0 top-0 z-50 mx-auto w-full max-w-md px-4 pt-4">
+      <button
+        type="button"
+        onClick={() => setDue(null)}
+        className="flex w-full items-center gap-3 rounded-[20px] bg-[#007D51] px-4 py-3.5 text-left text-white shadow-[0_16px_36px_rgba(0,125,81,0.4)] transition active:scale-[0.99]"
+      >
+        <Icon name="moon" size={22} strokeWidth={2} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-extrabold">Namaz time: {due.name}</span>
+          <span className="block text-[12px] font-medium text-white/80">
+            {formatTime12(due.time)} · {city} — tap to close
+          </span>
+        </span>
+        <Icon name="x" size={17} strokeWidth={2.2} />
+      </button>
+    </div>
+  )
+}
+
 const INTRO_SLIDES: { icon: IconName; title: string; text: string }[] = [
   { icon: 'home', title: 'Welcome to Asaan Hisab', text: 'Your daily money, simple and clear. No tension, no confusion.' },
   { icon: 'chart', title: 'Know your limit', text: 'See how much you can spend today. Your money stays in control.' },
@@ -626,6 +705,7 @@ export default function App() {
   return (
     <StoreProvider initialData={session.data} initialMode={session.mode} pin={session.pin} salt={session.salt} deviceKeyRaw={session.deviceKeyRaw} onLock={lock}>
       <AppWatchers />
+      <AzanReminder />
       <IntroScreens />
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-[#f5f8f6]">
         {!view ? (
@@ -679,6 +759,10 @@ export default function App() {
               {view === 'excelfile' ? <PaidGate featureName="Excel File" onOpenPlan={() => goTab('more')}><ExcelFileScreen /></PaidGate> : null}
               {view === 'asanai' ? <AsanAIScreen /> : null}
               {view === 'allfeatures' ? <AllFeaturesScreen onNavigate={setView} /> : null}
+              {view === 'namaz' ? <NamazScreen /> : null}
+              {view === 'rates' ? <RatesScreen /> : null}
+              {view === 'cricket' ? <CricketScreen /> : null}
+              {view === 'ideas' ? <IdeasScreen /> : null}
             </div>
           ) : (
             <>

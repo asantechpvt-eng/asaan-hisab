@@ -27,6 +27,15 @@ type FeatureMenuItem = { view: FeatureView; title: string; sub: string; icon: Ic
  */
 const FEATURE_SECTIONS: { title: string; items: FeatureMenuItem[] }[] = [
   {
+    title: 'Daily',
+    items: [
+      { view: 'namaz', title: 'Namaz Times', sub: 'Today’s prayer times and azan reminder', icon: 'moon', color: '#007D51' },
+      { view: 'rates', title: "Today's Rates", sub: 'Dollar, gold and petrol rates', icon: 'trend', color: '#d97706' },
+      { view: 'cricket', title: 'Live Cricket', sub: 'Live scores, updated every minute', icon: 'ball', color: '#130B59' },
+      { view: 'ideas', title: 'Business Ideas', sub: '12 new earning ideas every day', icon: 'spark', color: '#db2777' },
+    ],
+  },
+  {
     title: 'Money',
     items: [
       { view: 'salary', title: 'Salary Day', sub: 'Split your salary into budgets in one tap', icon: 'cash', color: '#007D51' },

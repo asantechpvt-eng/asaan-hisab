@@ -228,5 +228,7 @@ export function migrateData(raw: unknown): AppData {
     driveBackupPin: typeof d.driveBackupPin === 'string' && d.driveBackupPin ? d.driveBackupPin : undefined,
     driveNeedsTap: typeof d.driveNeedsTap === 'boolean' ? d.driveNeedsTap : undefined,
     backupWhatsAppNumber: typeof d.backupWhatsAppNumber === 'string' && d.backupWhatsAppNumber ? d.backupWhatsAppNumber : undefined,
+    namazCity: typeof d.namazCity === 'string' && d.namazCity ? d.namazCity : undefined,
+    azanReminder: typeof d.azanReminder === 'boolean' ? d.azanReminder : undefined,
   }
 }

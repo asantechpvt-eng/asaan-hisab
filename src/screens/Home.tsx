@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FeatureView } from '../lib/types'
 import { useStore } from '../lib/store'
 import { computePace, salaryWarning, spentByCategory, totalBalance } from '../lib/pace'
@@ -9,6 +9,9 @@ import { todaysTip } from '../lib/tips'
 import { monthSmsLink, monthSmsText } from '../lib/sms'
 import { cardBillStatus } from '../lib/cardBill'
 import { chatReady } from '../lib/chat'
+import { DEFAULT_CITY, fetchNamazDay, formatTime12, namazCacheFresh, nextPrayer, readNamazCache, writeNamazCache, type NamazDay } from '../lib/namaz'
+import { fetchRates, formatRateRs, readRatesCache, type RatesData } from '../lib/rates'
+import { fetchCricket, matchScoreLine, readCricketCache, type CricketData } from '../lib/cricket'
 import { PosOfferCard } from './Shop'
 import { speechSupported, stopSpeaking, todayExpensesSpeechText } from '../lib/assistant'
 import { speakUrdu, todayExpensesSpeechUrdu } from '../lib/urduSpeech'
@@ -35,6 +38,30 @@ interface HomeProps {
 export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpenSettings, onNavigate, onAdd }: HomeProps) {
   const { data, update } = useStore()
   const [hideAmounts, setHideAmounts] = useState(false)
+
+  // Daily shortcuts (Namaz / Rates / Cricket): saved copies show at once,
+  // fresh copies load quietly in the background.
+  const namazCity = data.namazCity || DEFAULT_CITY
+  const [namazDay, setNamazDay] = useState<NamazDay | null>(() => readNamazCache())
+  const [rates, setRates] = useState<RatesData | null>(() => readRatesCache())
+  const [cricket, setCricket] = useState<CricketData | null>(() => readCricketCache())
+  useEffect(() => {
+    if (!namazCacheFresh(readNamazCache(), namazCity)) {
+      void fetchNamazDay(namazCity).then((day) => {
+        if (day) {
+          writeNamazCache(day)
+          setNamazDay(day)
+        }
+      })
+    }
+    void fetchRates().then(setRates)
+    void fetchCricket().then((next) => {
+      if (next) setCricket(next)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [namazCity])
+  const nextNamaz = namazDay ? nextPrayer(namazDay) : null
+  const liveMatch = cricket?.matches.find((m) => m.status === 'live') ?? null
   const pace = useMemo(() => computePace(data), [data])
   const balance = useMemo(() => totalBalance(data), [data])
   const byCategory = useMemo(() => spentByCategory(data, pace.cycle), [data, pace.cycle])
@@ -336,6 +363,45 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
             <span className="mt-0.5 block text-[11px] font-medium leading-snug text-gray-500">Say it — it does it for you</span>
           </button>
         </div>
+      </div>
+
+      {/* Daily shortcuts: Namaz, Rates, Cricket — small and clean */}
+      <div>
+        <div className="flex items-center gap-2 px-0.5">
+          <Icon name="clock" size={15} className="shrink-0 text-[#007D51]" strokeWidth={2.2} />
+          <h2 className="text-[15px] font-extrabold tracking-tight text-[#222222]">Today</h2>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => onNavigate('namaz')} className="rounded-[20px] border border-[#e6ece9] bg-white p-4 text-left shadow-[0_6px_18px_rgba(19,11,89,0.06)] transition active:scale-[0.98]">
+            <IconTile icon="moon" color="#007D51" size={40} iconSize={19} />
+            <span className="mt-3 block truncate text-[14px] font-extrabold leading-tight text-[#222222]">Namaz Times</span>
+            <span className="mt-0.5 block truncate text-[12px] font-semibold leading-snug text-[#007D51]">
+              {nextNamaz ? `Next: ${nextNamaz.name} · ${formatTime12(nextNamaz.time)}` : 'Tap to see times'}
+            </span>
+          </button>
+          <button type="button" onClick={() => onNavigate('rates')} className="rounded-[20px] border border-[#e6ece9] bg-white p-4 text-left shadow-[0_6px_18px_rgba(19,11,89,0.06)] transition active:scale-[0.98]">
+            <IconTile icon="trend" color="#d97706" size={40} iconSize={19} />
+            <span className="mt-3 block truncate text-[14px] font-extrabold leading-tight text-[#222222]">Today’s Rates</span>
+            <span className="mt-1 block space-y-0.5 text-[11px] font-semibold leading-snug text-gray-500">
+              <span className="block truncate">Dollar {rates?.usdPkr ? formatRateRs(rates.usdPkr, 2) : '—'}</span>
+              <span className="block truncate">Gold {rates?.goldTolaPkr ? formatRateRs(rates.goldTolaPkr) : '—'}</span>
+              <span className="block truncate">Petrol {rates?.petrolPkr ? formatRateRs(rates.petrolPkr, 2) : '—'}</span>
+            </span>
+          </button>
+        </div>
+        <button type="button" onClick={() => onNavigate('cricket')} className="mt-3 block w-full rounded-[20px] border border-[#e6ece9] bg-white p-4 text-left shadow-[0_6px_18px_rgba(19,11,89,0.06)] transition active:scale-[0.99]">
+          <span className="flex items-center gap-3">
+            <IconTile icon="ball" color="#130B59" size={40} iconSize={19} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-extrabold leading-tight text-[#222222]">Live Cricket</span>
+              <span className="mt-0.5 block truncate text-[12px] font-semibold leading-snug text-gray-500">
+                {liveMatch ? matchScoreLine(liveMatch) : 'No live match right now'}
+              </span>
+            </span>
+            {liveMatch ? <Pill tone="red">Live</Pill> : null}
+            <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+          </span>
+        </button>
       </div>
 
       {/* Plan chip */}

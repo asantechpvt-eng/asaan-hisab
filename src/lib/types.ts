@@ -486,6 +486,10 @@ export interface AppData {
   driveNeedsTap?: boolean
   /** WhatsApp number the user sends backup files to */
   backupWhatsAppNumber?: string
+  /** City for Namaz times (undefined = Hasilpur) */
+  namazCity?: string
+  /** Azan reminder while the app is open (undefined = on) */
+  azanReminder?: boolean
 }
 
 /**
@@ -513,7 +517,7 @@ export interface BiometricConfig {
 }
 
 /** Full-screen feature views opened from Home / More (bottom nav stays 5 tabs + Add). */
-export type FeatureView = 'khata' | 'committee' | 'bills' | 'goals' | 'zakat' | 'salary' | 'qist' | 'calendar' | 'reports' | 'insights' | 'prices' | 'promise' | 'monthcard' | 'shop' | 'asanai' | 'calculator' | 'gallery' | 'chat' | 'group' | 'coming' | 'gullak' | 'ladder' | 'daycard' | 'monthvideo' | 'yearcard' | 'monthpdf' | 'helper' | 'recurring' | 'cardbill' | 'weekcard' | 'excelfile' | 'allfeatures'
+export type FeatureView = 'khata' | 'committee' | 'bills' | 'goals' | 'zakat' | 'salary' | 'qist' | 'calendar' | 'reports' | 'insights' | 'prices' | 'promise' | 'monthcard' | 'shop' | 'asanai' | 'calculator' | 'gallery' | 'chat' | 'group' | 'coming' | 'gullak' | 'ladder' | 'daycard' | 'monthvideo' | 'yearcard' | 'monthpdf' | 'helper' | 'recurring' | 'cardbill' | 'weekcard' | 'excelfile' | 'allfeatures' | 'namaz' | 'rates' | 'cricket' | 'ideas'
 
 export interface VaultRecord {
   salt: string
