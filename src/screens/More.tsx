@@ -520,7 +520,7 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#007D51]/10 text-[#007D51]">
           <Icon name="settings" size={22} strokeWidth={2} />
         </span>
-        <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">More</h1>
+        <h1 className="text-[24px] font-extrabold tracking-tight text-[#222222]">Settings</h1>
       </div>
       {message ? <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div> : null}
       {error ? <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
@@ -540,20 +540,21 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
         </div>
       </HeroCard>
 
-      {/* Features, grouped in clear sections — one place per feature */}
+      {/* Settings list (Easypaisa style): clear sections, one row per
+          setting — icon, clear label, small line, arrow. */}
       {FEATURE_SECTIONS.map((section) => (
         <div key={section.title}>
-          <SectionHeader title={section.title} />
-          <Card className="mt-2.5 !p-2">
-            <div className="divide-y divide-[#f0f4f1]">
+          <p className="px-1 text-[12px] font-extrabold uppercase tracking-[0.08em] text-gray-400">{section.title}</p>
+          <Card className="mt-2 !p-1.5">
+            <div className="divide-y divide-[#eef2f0]">
               {section.items.map((item) => (
-                <button key={item.view} type="button" onClick={() => onNavigate(item.view)} className="flex w-full items-center gap-3.5 px-3 py-3.5 text-left transition active:opacity-70">
-                  <IconTile icon={item.icon} color={item.color} pastel size={46} iconSize={21} />
+                <button key={item.view} type="button" onClick={() => onNavigate(item.view)} className="flex min-h-[58px] w-full items-center gap-3 px-2.5 py-2.5 text-left transition active:opacity-70">
+                  <IconTile icon={item.icon} color={item.color} size={40} iconSize={19} />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-extrabold text-[#222222]">{item.title}</span>
-                    <span className="block truncate text-xs text-gray-400">{item.sub}</span>
+                    <span className="block text-[15px] font-bold leading-snug text-[#222222]">{item.title}</span>
+                    <span className="mt-0.5 block truncate text-[13px] leading-snug text-gray-500">{item.sub}</span>
                   </span>
-                  <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+                  <Icon name="chevronRight" size={18} className="shrink-0 text-gray-300" strokeWidth={2.2} />
                 </button>
               ))}
             </div>
@@ -563,15 +564,15 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
 
       {/* Ask by voice */}
       <button type="button" onClick={() => setAssistantOpen(true)} className="block w-full text-left">
-        <Card className="!p-4">
-          <div className="flex items-center gap-3.5">
-            <IconTile icon="mic" color="#130B59" size={46} iconSize={21} />
+        <Card className="!p-1.5">
+          <div className="flex min-h-[58px] items-center gap-3 px-2.5 py-2.5">
+            <IconTile icon="mic" color="#130B59" size={40} iconSize={19} />
             <span className="min-w-0 flex-1">
-              <span className="block font-extrabold text-[#222222]">Ask by Voice</span>
-              <span className="block truncate text-xs text-gray-400">"Mera balance kitna hai?" — ask and hear the answer</span>
+              <span className="block text-[15px] font-bold leading-snug text-[#222222]">Ask by Voice</span>
+              <span className="mt-0.5 block truncate text-[13px] leading-snug text-gray-500">"Mera balance kitna hai?" — ask and hear the answer</span>
             </span>
             {!unlocked ? <Pill tone="navy">Paid</Pill> : null}
-            <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
+            <Icon name="chevronRight" size={18} className="shrink-0 text-gray-300" strokeWidth={2.2} />
           </div>
         </Card>
       </button>
