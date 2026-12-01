@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { FeatureView } from '../lib/types'
 import { useStore } from '../lib/store'
 import { computePace, salaryWarning, spentByCategory, totalBalance } from '../lib/pace'
@@ -8,7 +8,7 @@ import { comingSoon, comingTotal } from '../lib/coming'
 import { todaysTip } from '../lib/tips'
 import { monthSmsLink, monthSmsText } from '../lib/sms'
 import { cardBillStatus } from '../lib/cardBill'
-import { chatFriends, chatReady } from '../lib/chat'
+import { chatReady } from '../lib/chat'
 import { PosOfferCard } from './Shop'
 import { speechSupported, stopSpeaking, todayExpensesSpeechText } from '../lib/assistant'
 import { speakUrdu, todayExpensesSpeechUrdu } from '../lib/urduSpeech'
@@ -131,32 +131,6 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
 
   // Savings Day
   const isSavingsDay = unlocked && data.savingsDay != null && new Date().getDay() === data.savingsDay
-
-  // Chat unread badge (polled while Home is open; chat needs internet)
-  const [chatUnread, setChatUnread] = useState(0)
-  const [chatPending, setChatPending] = useState(0)
-  const chatProfile = data.chatProfile
-  useEffect(() => {
-    if (!chatReady() || !chatProfile || !unlocked) return
-    let cancelled = false
-    const load = async () => {
-      try {
-        const out = await chatFriends(chatProfile)
-        if (!cancelled) {
-          setChatUnread(out.totalUnread)
-          setChatPending(out.pendingIncoming)
-        }
-      } catch {
-        // offline — badge just stays as it was
-      }
-    }
-    void load()
-    const timer = window.setInterval(() => void load(), 15000)
-    return () => {
-      cancelled = true
-      window.clearInterval(timer)
-    }
-  }, [chatProfile, unlocked])
 
   // Only Expenses Mode: clean minimal screen — big Add Expense,
   // today's total, recent expenses. No pace hero, insights, shop or
@@ -344,35 +318,6 @@ export function HomeScreen({ onOpenActivity, onOpenBudgets, onOpenWallets, onOpe
                 </div>
                 <p className="mt-0.5 text-sm text-gray-600">{newsItems[0].text}</p>
               </div>
-              <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
-            </div>
-          </Card>
-        </button>
-      ) : null}
-
-      {/* Inbox (Chat) entry with unread badge */}
-      {chatReady() && unlocked ? (
-        <button type="button" onClick={() => onNavigate('chat')} className="block w-full text-left">
-          <Card className="!p-4">
-            <div className="flex items-center gap-3.5">
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#007D51]/10 text-[#007D51]">
-                <Icon name="chat" size={21} />
-                {chatUnread + chatPending > 0 ? (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e11d48] px-1 text-[11px] font-extrabold text-white">{chatUnread + chatPending}</span>
-                ) : null}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-extrabold text-[#222222]">Inbox</span>
-                <span className="mt-0.5 block text-sm text-gray-500">
-                  {chatProfile
-                    ? chatUnread > 0
-                      ? `${chatUnread} new message${chatUnread === 1 ? '' : 's'}`
-                      : chatPending > 0
-                        ? `${chatPending} friend request${chatPending === 1 ? '' : 's'} waiting`
-                        : 'Chat with friends in the app'
-                    : 'Set up chat with friends'}
-                </span>
-              </span>
               <Icon name="chevronRight" size={17} className="shrink-0 text-gray-300" strokeWidth={2.2} />
             </div>
           </Card>
