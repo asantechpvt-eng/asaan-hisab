@@ -773,10 +773,10 @@ export function MoreScreen({ onNavigate }: { onNavigate: (view: FeatureView) => 
         </div>
         <p className="mt-2.5 text-sm leading-relaxed text-gray-600">
           {plan.status === 'paid'
-            ? 'All features are unlocked. Thank you for supporting AsanAI.'
+            ? 'All features are unlocked, and your app is ad-free. Thank you for supporting AsanAI.'
             : plan.status === 'trial'
-              ? 'Everything is free during your 2-day trial. After that, basic money tracking stays free and full features are Rs 2,000/month.'
-              : 'Basic money tracking (entries, balance, wallets, history) is free forever. Full features — money list, committee, installments, reports, voice and more — are Rs 2,000/month.'}
+              ? 'Everything is free during your 2-day trial, with no ads. After that, basic money tracking stays free and full features are Rs 2,000/month.'
+              : 'Basic money tracking (entries, balance, wallets, history) is free forever. Full features — money list, committee, installments, reports, voice and more — are Rs 2,000/month, with no ads.'}
         </p>
         <div className="mt-3.5 space-y-2.5">
           <Field label="Activation code">

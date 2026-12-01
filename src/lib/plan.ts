@@ -76,6 +76,15 @@ export function paidUnlocked(data: AppData, now: number = Date.now()): boolean {
   return getPlanInfo(data, now).unlocked
 }
 
+/**
+ * Ads rule (owner decision Dec 1, 2026): if ads are ever added, they show
+ * ONLY on the free plan. Paid plan and the 2-day trial are ad-free.
+ * Any future ad placement must check this first.
+ */
+export function adsAllowed(data: AppData, now: number = Date.now()): boolean {
+  return getPlanInfo(data, now).status === 'free'
+}
+
 // ---------------------------------------------------------------------------
 // Activation codes: AH-YYYYMMDD-XXXXXX
 // XXXXXX = first 6 base36 chars of SHA-256(secret | expiry).
